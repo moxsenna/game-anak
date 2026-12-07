@@ -1,0 +1,62 @@
+"use client";
+
+import { TactileButton } from "@/components/ui";
+
+export interface TargetPoolTrayProps {
+  pool: number[];
+  selectedIndices: number[];
+  trayLabel?: string;
+  isSolved: boolean;
+  onToggleIndex: (index: number) => void;
+  onReset: () => void;
+}
+
+/**
+ * Tactile pool of number cards with selection state and quick reset action.
+ */
+export function TargetPoolTray({
+  pool,
+  selectedIndices,
+  trayLabel,
+  isSolved,
+  onToggleIndex,
+  onReset,
+}: TargetPoolTrayProps) {
+  return (
+    <div className="text-center">
+      {trayLabel ? <p className="mb-2 text-sm font-bold">{trayLabel}</p> : null}
+      <div className="flex flex-wrap justify-center gap-2">
+        {pool.map((num, idx) => {
+          const isSelected = selectedIndices.includes(idx);
+          return (
+            <TactileButton
+              key={`pool-${idx}-${num}`}
+              variant={isSelected ? "primary" : "amber"}
+              size="tile"
+              className="h-13! min-w-11! flex-[1_1_44px] px-2!"
+              aria-disabled={isSolved}
+              onClick={() => {
+                if (!isSolved) onToggleIndex(idx);
+              }}
+              aria-pressed={isSelected}
+              aria-label={
+                isSelected ? `Lepas kartu angka ${num}` : `Pilih kartu angka ${num}`
+              }
+            >
+              {num}
+            </TactileButton>
+          );
+        })}
+      </div>
+      {selectedIndices.length > 0 && !isSolved ? (
+        <button
+          type="button"
+          onClick={onReset}
+          className="mt-2 min-h-11 cursor-pointer px-3 text-sm font-extrabold text-emerald-900 underline underline-offset-4"
+        >
+          Kosongkan pilihan
+        </button>
+      ) : null}
+    </div>
+  );
+}

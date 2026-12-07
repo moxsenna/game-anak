@@ -8,6 +8,11 @@
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
 	},
+	"observability": { "enabled": true },
+	"ratelimits": [
+		{ "name": "AUTH_RATE_LIMITER", "namespace_id": "49101", "simple": { "limit": 15, "period": 60 } },
+		{ "name": "CHECKOUT_RATE_LIMITER", "namespace_id": "49102", "simple": { "limit": 5, "period": 60 } }
+	],
 	"services": [
 		{
 			"binding": "WORKER_SELF_REFERENCE",

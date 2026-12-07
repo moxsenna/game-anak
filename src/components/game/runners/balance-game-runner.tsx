@@ -1,0 +1,371 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { GameHud, GameStageCard, LevelStepper, WinModal, WinResultButton } from "@/components/game";
+import { BalanceScaleBoard } from "@/components/game/boards";
+import { useGameAudio } from "@/components/game/game-audio-provider";
+import { BALANCE_LEVELS } from "@/data/levels";
+import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useLevelAttempt } from "@/hooks/use-level-attempt";
+import { useLocalProgress } from "@/hooks/use-local-progress";
+import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
+
+export function BalanceGameRunner() {
+  const router = useRouter();
+  const audio = useGameAudio();
+  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
+  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const { progress, totalStars, recordLevelComplete } = useLocalProgress();
+  const attempt = useLevelAttempt();
+  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [placedValue, setPlacedValue] = useState<number | null>(null);
+  const [placedValues, setPlacedValues] = useState<(number | null)[]>([null, null]);
+  const [movedBlock, setMovedBlock] = useState<{ from: "left" | "right"; index: number } | null>(null);
+  const [removedBlock, setRemovedBlock] = useState<{ side: "left" | "right"; index: number } | null>(null);
+  const [eitherAction, setEitherAction] = useState<"move" | "replace">("move");
+
+  const completed = progress.completed.balance;
+  const firstUnfinished = BALANCE_LEVELS.findIndex(({ id }) => !completed.includes(id));
+  const currentIndex = getPlayableLevelIndex(BALANCE_LEVELS, firstUnfinished, chosenLevel, isPaidUnlocked);
+  const level = BALANCE_LEVELS[currentIndex];
+  const mode = level.mode ?? "fill";
+  const slotCount = level.slotCount ?? 1;
+  const slotSide = level.slotSide ?? "right";
+
+  const leftSum = level.left.reduce((sum, value) => sum + value, 0);
+  const rightSum = level.rightFixed.reduce((sum, value) => sum + value, 0);
+
+  // Determine whether the current state solves the level
+  const isSolved = (() => {
+    if (mode === "mystery") {
+      return placedValue !== null && placedValue === level.mysteryValue;
+    }
+    if (mode === "two-scales") {
+      const mystery = level.mysteryValue ?? 0;
+      const target =
+        slotSide === "left"
+          ? rightSum - (leftSum + mystery)
+          : leftSum + mystery - rightSum;
+      return placedValue !== null && placedValue === target;
+    }
+    if (mode === "move" || (mode === "either" && eitherAction === "move" && movedBlock !== null)) {
+      if (!movedBlock) return false;
+      const val =
+        movedBlock.from === "left"
+          ? level.left[movedBlock.index]
+          : level.rightFixed[movedBlock.index];
+      const newLeft = movedBlock.from === "left" ? leftSum - val : leftSum + val;
+      const newRight = movedBlock.from === "right" ? rightSum - val : rightSum + val;
+      return newLeft === newRight;
+    }
+    if (mode === "replace" || (mode === "either" && eitherAction === "replace" && removedBlock !== null)) {
+      if (!removedBlock || placedValue === null) return false;
+      const oldVal =
+        removedBlock.side === "left"
+          ? level.left[removedBlock.index]
+          : level.rightFixed[removedBlock.index];
+      const newLeft = removedBlock.side === "left" ? leftSum - oldVal + placedValue : leftSum;
+      const newRight = removedBlock.side === "right" ? rightSum - oldVal + placedValue : rightSum;
+      return newLeft === newRight;
+    }
+    if (slotCount === 2) {
+      if (placedValues[0] === null || placedValues[1] === null) return false;
+      const newLeft =
+        leftSum +
+        (slotSide === "left"
+          ? placedValues[0] + placedValues[1]
+          : slotSide === "both"
+            ? placedValues[0]
+            : 0);
+      const newRight =
+        rightSum +
+        (slotSide === "right"
+          ? placedValues[0] + placedValues[1]
+          : slotSide === "both"
+            ? placedValues[1]
+            : 0);
+      return newLeft === newRight;
+    }
+    const answer = slotSide === "left" ? rightSum - leftSum : leftSum - rightSum;
+    return placedValue === answer;
+  })();
+
+  const nextIndex = currentIndex + 1 < BALANCE_LEVELS.length
+    ? currentIndex + 1
+    : BALANCE_LEVELS.findIndex(({ id }, index) => index < currentIndex && !completed.includes(id));
+  const nextLevel = BALANCE_LEVELS[nextIndex];
+
+  function resetBoardState() {
+    setPlacedValue(null);
+    setPlacedValues([null, null]);
+    setMovedBlock(null);
+    setRemovedBlock(null);
+    setEitherAction("move");
+  }
+
+  function changeLevel(index: number) {
+    audio.playTap();
+    attempt.reset();
+    setChosenLevel(index);
+    resetBoardState();
+  }
+
+  function completeCurrentLevel() {
+    recordLevelComplete("balance", level.id, attempt.finish(420));
+  }
+
+  function placeChoice(value: number) {
+    if (isSolved) return;
+    setChosenLevel(currentIndex);
+
+    if (mode === "fill" && slotCount === 2) {
+      const emptyIdx = placedValues[0] === null ? 0 : placedValues[1] === null ? 1 : -1;
+      if (emptyIdx === -1) return;
+      const nextSlots = [...placedValues];
+      nextSlots[emptyIdx] = value;
+      setPlacedValues(nextSlots);
+
+      if (nextSlots[0] !== null && nextSlots[1] !== null) {
+        const newLeft =
+          leftSum +
+          (slotSide === "left"
+            ? nextSlots[0] + nextSlots[1]
+            : slotSide === "both"
+              ? nextSlots[0]
+              : 0);
+        const newRight =
+          rightSum +
+          (slotSide === "right"
+            ? nextSlots[0] + nextSlots[1]
+            : slotSide === "both"
+              ? nextSlots[1]
+              : 0);
+        if (newLeft === newRight) {
+          completeCurrentLevel();
+        } else {
+          attempt.recordMistake();
+        }
+      }
+      return;
+    }
+
+    setPlacedValue(value);
+
+    if (mode === "mystery") {
+      if (value === level.mysteryValue) {
+        completeCurrentLevel();
+      } else {
+        attempt.recordMistake();
+      }
+      return;
+    }
+
+    if (mode === "two-scales") {
+      const mystery = level.mysteryValue ?? 0;
+      const target =
+        slotSide === "left"
+          ? rightSum - (leftSum + mystery)
+          : leftSum + mystery - rightSum;
+      if (value === target) {
+        completeCurrentLevel();
+      } else {
+        attempt.recordMistake();
+      }
+      return;
+    }
+
+    if (mode === "replace" || (mode === "either" && eitherAction === "replace")) {
+      if (!removedBlock) return;
+      const oldVal =
+        removedBlock.side === "left"
+          ? level.left[removedBlock.index]
+          : level.rightFixed[removedBlock.index];
+      const newLeft = removedBlock.side === "left" ? leftSum - oldVal + value : leftSum;
+      const newRight = removedBlock.side === "right" ? rightSum - oldVal + value : rightSum;
+      if (newLeft === newRight) {
+        completeCurrentLevel();
+      } else {
+        attempt.recordMistake();
+      }
+      return;
+    }
+
+    const answer = slotSide === "left" ? rightSum - leftSum : leftSum - rightSum;
+    if (value === answer) {
+      completeCurrentLevel();
+    } else {
+      attempt.recordMistake();
+    }
+  }
+
+  function handleMoveBlock(from: "left" | "right", index: number) {
+    if (isSolved || movedBlock !== null) return;
+    setChosenLevel(currentIndex);
+    setMovedBlock({ from, index });
+    const val = from === "left" ? level.left[index] : level.rightFixed[index];
+    const newLeft = from === "left" ? leftSum - val : leftSum + val;
+    const newRight = from === "right" ? rightSum - val : rightSum + val;
+    if (newLeft === newRight) {
+      completeCurrentLevel();
+    } else {
+      attempt.recordMistake();
+    }
+  }
+
+  function handleSelectReplaceable(side: "left" | "right", index: number) {
+    if (isSolved) return;
+    audio.playTap();
+    setChosenLevel(currentIndex);
+    setRemovedBlock({ side, index });
+    setPlacedValue(null);
+  }
+
+  const effectiveBoardMode =
+    mode === "either" ? eitherAction : mode;
+
+  return (
+    <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
+      <main className="flex w-full max-w-md flex-col gap-2.5">
+        <GameHud stars={totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+        <LevelStepper
+          levels={BALANCE_LEVELS.map(({ id, free }) => ({
+            levelNumber: id,
+            isFree: free,
+            isCompleted: completed.includes(id),
+            stars: progress.starsByModule.balance[id],
+          }))}
+          currentLevel={level.id}
+          isPaidUnlocked={isPaidUnlocked}
+          onSelectLevel={(id, isLocked) => {
+            if (isLocked) {
+              audio.playTap();
+              setShowUnlockFlow(true);
+              return;
+            }
+            changeLevel(BALANCE_LEVELS.findIndex((item) => item.id === id));
+          }}
+        />
+        <GameStageCard
+          levelTag={`LEVEL ${level.id} • TIMBANGAN AJAIB`}
+          title={level.title ?? "Seimbangkan Timbangan!"}
+          hint={level.hint}
+          tagTone="indigo"
+          mascotPose={isSolved ? "merayakan" : placedValue === null && movedBlock === null ? "berpikir" : "kaget"}
+        >
+          {mode === "either" ? (
+            <div className="mb-2.5 flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSolved) return;
+                  audio.playTap();
+                  setEitherAction("move");
+                  setRemovedBlock(null);
+                  setPlacedValue(null);
+                }}
+                className={[
+                  "rounded-full border-2 px-3 py-1 text-xs font-extrabold transition",
+                  eitherAction === "move"
+                    ? "border-indigo-700 bg-indigo-600 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300",
+                ].join(" ")}
+              >
+                Pindah Balok
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSolved) return;
+                  audio.playTap();
+                  setEitherAction("replace");
+                  setMovedBlock(null);
+                }}
+                className={[
+                  "rounded-full border-2 px-3 py-1 text-xs font-extrabold transition",
+                  eitherAction === "replace"
+                    ? "border-indigo-700 bg-indigo-600 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300",
+                ].join(" ")}
+              >
+                Ganti Balok
+              </button>
+            </div>
+          ) : null}
+
+          <BalanceScaleBoard
+            leftBlocks={level.left}
+            rightFixedBlocks={level.rightFixed}
+            placedValue={placedValue}
+            placedValues={placedValues}
+            choices={effectiveBoardMode === "move" ? [] : level.choices}
+            showSums={level.showSums}
+            slotSide={slotSide}
+            slotCount={slotCount}
+            mode={effectiveBoardMode}
+            movedBlock={movedBlock}
+            onMoveBlock={handleMoveBlock}
+            onResetMove={() => {
+              if (isSolved) return;
+              audio.playRemove();
+              setMovedBlock(null);
+            }}
+            replaceableSide={level.replaceableSide}
+            removedBlock={removedBlock}
+            onSelectReplaceable={handleSelectReplaceable}
+            mysteryValue={level.mysteryValue}
+            mysteryLabel={level.mysteryLabel}
+            clueScale={level.clueScale}
+            isSolvedOverride={isSolved}
+            onPlaceChoice={placeChoice}
+            onRemovePlaced={() => {
+              if (isSolved) return;
+              audio.playRemove();
+              setPlacedValue(null);
+            }}
+            onRemovePlacedAt={(idx) => {
+              if (isSolved) return;
+              audio.playRemove();
+              setPlacedValues((prev) => {
+                const next = [...prev];
+                next[idx] = null;
+                return next;
+              });
+            }}
+          />
+          {attempt.canReopenWin ? <WinResultButton onClick={attempt.openWin} /> : null}
+        </GameStageCard>
+      </main>
+
+      <WinModal
+        open={attempt.showWin}
+        onClose={attempt.closeWin}
+        starsEarned={attempt.starsEarned}
+        title={nextLevel ? "Hebat! Timbangan Seimbang!" : "Semua Level Selesai!"}
+        message={`Level ${level.id} selesai. Kamu meraih ${attempt.starsEarned} bintang.`}
+        nextLevelLabel={nextLevel ? `Lanjut ke Level ${nextLevel.id}` : "Pilih Dunia Lain"}
+        onNextLevel={() => {
+          if (nextLevel && !isFreeLevel(nextLevel) && !isPaidUnlocked) {
+            attempt.closeWin();
+            setShowUnlockFlow(true);
+            return;
+          }
+          if (nextLevel) {
+            changeLevel(nextIndex);
+          } else {
+            audio.playTap();
+            router.push("/play#worlds-heading");
+          }
+        }}
+        onReplay={() => changeLevel(currentIndex)}
+      />
+      <PaidUnlockFlow
+        open={showUnlockFlow}
+        authenticated={authenticated}
+        onRefreshEntitlements={refresh}
+        onClose={() => setShowUnlockFlow(false)}
+      />
+    </div>
+  );
+}

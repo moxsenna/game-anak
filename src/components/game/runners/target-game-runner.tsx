@@ -1,0 +1,294 @@
+"use client";
+
+import { useState } from "react";
+import {
+  GameHud,
+  GameStageCard,
+  LevelStepper,
+  PaidUnlockFlow,
+  WinModal,
+  WinResultButton,
+} from "@/components/game";
+import { TargetNumberBoard } from "@/components/game/boards";
+import { useGameAudio } from "@/components/game/game-audio-provider";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useLevelAttempt } from "@/hooks/use-level-attempt";
+import { useLocalProgress } from "@/hooks/use-local-progress";
+import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
+import type { LevelStepItem, TargetLevelConfig } from "@/lib/game-types";
+import { comboSignature, evaluateTargetSelection } from "@/lib/target-selection";
+
+export interface TargetGameRunnerProps {
+  levels: TargetLevelConfig[];
+}
+
+export function TargetGameRunner({ levels }: TargetGameRunnerProps) {
+  const audio = useGameAudio();
+  const { progress, totalStars, recordLevelComplete } = useLocalProgress();
+  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
+
+  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  const [signs, setSigns] = useState<Record<number, 1 | -1>>({});
+  const [blankValue, setBlankValue] = useState<number | null>(null);
+  const [targetPhase, setTargetPhase] = useState<1 | 2>(1);
+  const [consumedIndices, setConsumedIndices] = useState<number[]>([]);
+  const [foundCombos, setFoundCombos] = useState<string[]>([]);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [bonusAchieved, setBonusAchieved] = useState(false);
+
+  const attempt = useLevelAttempt();
+
+  const nextUnfinished = levels.findIndex((item) => !progress.completed.target.includes(item.id));
+  const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
+  const level = levels[currentIdx];
+
+  const activeTarget =
+    level.secondTarget !== undefined && targetPhase === 2 ? level.secondTarget : level.target;
+
+  const evalResult = evaluateTargetSelection(level, selectedIndices, {
+    signs,
+    blankValue,
+    activeTarget,
+  });
+
+  // Level is fully solved when:
+  // - For Bab 6 (secondTarget): phase 2 is solved
+  // - For Bab 7 (distinctCombos > 1): foundCombos.length >= distinctCombos
+  // - Otherwise: evalResult.isSolved
+  const isFullySolved =
+    level.secondTarget !== undefined
+      ? targetPhase === 2 && evalResult.isSolved
+      : level.distinctCombos !== undefined && level.distinctCombos > 1
+        ? foundCombos.length >= level.distinctCombos
+        : evalResult.isSolved;
+
+  const isLastLevel = currentIdx === levels.length - 1 && nextUnfinished < 0;
+
+  const steps: LevelStepItem[] = levels.map((lvl) => ({
+    levelNumber: lvl.id,
+    isFree: isFreeLevel(lvl),
+    isCompleted: progress.completed.target.includes(lvl.id),
+    stars: progress.starsByModule.target[lvl.id],
+  }));
+
+  const resetBoardState = () => {
+    setSelectedIndices([]);
+    setSigns({});
+    setBlankValue(null);
+    setTargetPhase(1);
+    setConsumedIndices([]);
+    setFoundCombos([]);
+    setStatusNote(null);
+    setBonusAchieved(false);
+  };
+
+  const goToLevel = (idx: number) => {
+    attempt.reset();
+    setChosenLevel(idx);
+    resetBoardState();
+  };
+
+  const handleEvaluation = (
+    nextIndices: number[],
+    nextSigns: Record<number, 1 | -1>,
+    nextBlank: number | null,
+    isRemoving: boolean,
+  ) => {
+    const result = evaluateTargetSelection(level, nextIndices, {
+      signs: nextSigns,
+      blankValue: nextBlank,
+      activeTarget,
+    });
+
+    if (result.isSolved) {
+      // Bab 6: two targets from one pool
+      if (level.secondTarget !== undefined && targetPhase === 1) {
+        audio.playTap();
+        setConsumedIndices((prev) => [...prev, ...nextIndices]);
+        setSelectedIndices([]);
+        setSigns({});
+        setTargetPhase(2);
+        setStatusNote(`Target 1 tercapai! Sekarang capai Target 2: ${level.secondTarget}.`);
+        return;
+      }
+
+      // Bab 7: distinct combinations
+      if (level.distinctCombos !== undefined && level.distinctCombos > 1) {
+        const sig = comboSignature(level.pool, nextIndices, nextSigns);
+        if (foundCombos.includes(sig)) {
+          setStatusNote("Kombinasi angka ini sudah ditemukan. Coba kombinasi lain!");
+          audio.playTap();
+          return;
+        }
+        const updatedCombos = [...foundCombos, sig];
+        setFoundCombos(updatedCombos);
+        if (updatedCombos.length < level.distinctCombos) {
+          audio.playTap();
+          setSelectedIndices([]);
+          setSigns({});
+          setStatusNote(
+            `Bagus! Kombinasi ${updatedCombos.length} ditemukan. Cari ${level.distinctCombos - updatedCombos.length} lagi!`,
+          );
+          return;
+        }
+      }
+
+      // Bab 8: bonus check
+      if (level.bonusMinCards !== undefined && nextIndices.length <= level.bonusMinCards) {
+        setBonusAchieved(true);
+      }
+
+      setStatusNote(null);
+      recordLevelComplete("target", level.id, attempt.finish(320));
+    } else if (!isRemoving && result.isWrong) {
+      attempt.recordMistake();
+    } else {
+      setStatusNote(null);
+      audio.playTap();
+    }
+  };
+
+  const handleToggleIndex = (idx: number) => {
+    if (isFullySolved || consumedIndices.includes(idx)) return;
+
+    setChosenLevel(currentIdx);
+    const isRemoving = selectedIndices.includes(idx);
+    const nextIndices = isRemoving
+      ? selectedIndices.filter((item) => item !== idx)
+      : [...selectedIndices, idx];
+
+    const nextSigns = { ...signs };
+    if (isRemoving) {
+      delete nextSigns[idx];
+    }
+
+    setSelectedIndices(nextIndices);
+    setSigns(nextSigns);
+    handleEvaluation(nextIndices, nextSigns, blankValue, isRemoving);
+  };
+
+  const handleToggleSign = (idx: number) => {
+    if (isFullySolved) return;
+    const currentSign = signs[idx] ?? 1;
+    const nextSigns: Record<number, 1 | -1> = { ...signs, [idx]: currentSign === 1 ? -1 : 1 };
+    setSigns(nextSigns);
+    handleEvaluation(selectedIndices, nextSigns, blankValue, false);
+  };
+
+  const handleSelectBlank = (val: number | null) => {
+    if (isFullySolved) return;
+    setBlankValue(val);
+    handleEvaluation(selectedIndices, signs, val, val === null);
+  };
+
+  return (
+    <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
+      <main className="flex w-full max-w-md flex-col gap-2.5">
+        <GameHud
+          stars={totalStars}
+          isMuted={audio.isMuted}
+          onToggleMute={audio.toggleMute}
+        />
+
+        <LevelStepper
+          levels={steps}
+          currentLevel={level.id}
+          isPaidUnlocked={isPaidUnlocked}
+          onSelectLevel={(levelNumber, isLocked) => {
+            if (isLocked) {
+              audio.playTap();
+              setShowUnlockFlow(true);
+              return;
+            }
+            audio.playTap();
+            const targetIdx = levels.findIndex((item) => item.id === levelNumber);
+            if (targetIdx >= 0) goToLevel(targetIdx);
+          }}
+        />
+
+        <GameStageCard
+          levelTag={`LEVEL ${level.id} • TARGET ANGKA`}
+          title={level.title ?? `Capai Angka ${level.target}!`}
+          hint={level.hint}
+          tagTone="emerald"
+          mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
+        >
+          {statusNote && (
+            <div className="mb-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-center text-xs font-bold text-sky-800">
+              {statusNote}
+            </div>
+          )}
+          <TargetNumberBoard
+            target={level.target}
+            pool={level.pool}
+            selectedIndices={selectedIndices}
+            requiredCount={level.requiredCount}
+            fixedCards={level.fixedCards}
+            allowSubtract={level.allowSubtract}
+            signs={signs}
+            onToggleSign={handleToggleSign}
+            blankCard={level.blankCard}
+            blankChoices={level.blankChoices}
+            blankValue={blankValue}
+            onSelectBlank={handleSelectBlank}
+            secondTarget={level.secondTarget}
+            targetPhase={targetPhase}
+            consumedIndices={consumedIndices}
+            distinctCombos={level.distinctCombos}
+            foundCombos={foundCombos}
+            bonusMinCards={level.bonusMinCards}
+            onToggleIndex={handleToggleIndex}
+            onReset={() => {
+              if (isFullySolved) return;
+              audio.playRemove();
+              setSelectedIndices([]);
+              setSigns({});
+              setBlankValue(null);
+              setStatusNote(null);
+            }}
+          />
+          {attempt.canReopenWin ? <WinResultButton onClick={attempt.openWin} /> : null}
+        </GameStageCard>
+      </main>
+
+      <WinModal
+        open={attempt.showWin}
+        onClose={attempt.closeWin}
+        starsEarned={attempt.starsEarned}
+        isLastLevel={isLastLevel}
+        title={isLastLevel ? "Semua Level Selesai!" : "Hebat! Tepat Sasaran!"}
+        message={
+          isLastLevel
+            ? `Luar biasa! Kamu menamatkan semua ${levels.length} level Target Angka!`
+            : `Level ${level.id} selesai! Kamu meraih ${attempt.starsEarned} Bintang.${
+                bonusAchieved ? " Bonus Strategi Hemat tercapai!" : ""
+              }`
+        }
+        onNextLevel={() => {
+          audio.playTap();
+          const nextIdx = currentIdx + 1 < levels.length ? currentIdx + 1 : Math.max(0, nextUnfinished);
+          const nextLvl = levels[nextIdx];
+          if (nextLvl && !isFreeLevel(nextLvl) && !isPaidUnlocked) {
+            attempt.closeWin();
+            setShowUnlockFlow(true);
+            return;
+          }
+          goToLevel(nextIdx);
+        }}
+        onReplay={() => {
+          audio.playTap();
+          goToLevel(currentIdx);
+        }}
+      />
+
+      <PaidUnlockFlow
+        open={showUnlockFlow}
+        authenticated={authenticated}
+        onRefreshEntitlements={refresh}
+        onClose={() => setShowUnlockFlow(false)}
+      />
+    </div>
+  );
+}

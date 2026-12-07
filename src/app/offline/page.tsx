@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+
 
 export default function OfflinePage() {
   function handleRetry() {
@@ -34,12 +34,12 @@ export default function OfflinePage() {
             Coba Lagi
           </button>
 
-          <Link
-            href="/"
+          <a
+            href="/play"
             className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--bg-card)] px-5 py-3 text-sm font-extrabold text-[var(--text)] transition-colors hover:bg-slate-50"
           >
             Kembali ke Beranda
-          </Link>
+          </a>
         </div>
       </main>
     </div>

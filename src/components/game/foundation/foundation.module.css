@@ -1,0 +1,75 @@
+/* Shared visual tokens for the chapter and puzzle components. */
+.gallery {
+  --puzzle-paper: #fcfcf0;
+  --puzzle-surface: #eef2df;
+  --puzzle-line: #c9d8b8;
+  --puzzle-ink: #164e43;
+  --puzzle-selected: #e3efd5;
+  --puzzle-wood: #935c3d;
+  --puzzle-radius: 1rem;
+  --puzzle-tap: 2.75rem;
+}
+
+.surface {
+  border: 1px solid var(--puzzle-line);
+  border-radius: var(--puzzle-radius);
+  background: var(--puzzle-surface);
+  color: var(--puzzle-ink);
+}
+
+.choice {
+  min-inline-size: var(--puzzle-tap);
+  min-block-size: var(--puzzle-tap);
+  border: 1px solid var(--puzzle-line);
+  border-radius: calc(var(--puzzle-radius) * 0.75);
+  background: var(--puzzle-paper);
+  color: var(--puzzle-ink);
+}
+
+button.choice {
+  cursor: pointer;
+}
+
+button.choice:hover {
+  border-color: var(--puzzle-ink);
+}
+
+button.choice:focus-visible {
+  outline: 2px solid var(--puzzle-ink);
+  outline-offset: 2px;
+}
+
+.choice[data-state="selected"] {
+  border-color: var(--puzzle-ink);
+  background: var(--puzzle-selected);
+}
+
+.choice[data-state="correct"] {
+  border-color: #28724a;
+  background: #e5f5e9;
+}
+
+.choice[data-state="incorrect"] {
+  border-color: #9f3c30;
+  background: #f9e4dc;
+}
+
+.choice[data-state="empty"] {
+  border-style: dashed;
+}
+
+.pan {
+  border-radius: 0 0 9999px 9999px;
+  background: var(--puzzle-wood);
+}
+
+.beam {
+  transform: rotate(var(--tilt));
+  transition: transform 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    transition: none;
+  }
+}

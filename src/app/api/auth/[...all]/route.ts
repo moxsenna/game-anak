@@ -1,6 +1,12 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { getAuth } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
-export const { GET, POST } = toNextJsHandler((request) =>
-  getAuth().handler(request)
-);
+const handlers = toNextJsHandler((request) => getAuth().handler(request));
+
+export const GET = handlers.GET;
+
+export async function POST(request: Request) {
+  const client = request.headers.get("cf-connecting-ip") || "unknown";
+  return (await enforceRateLimit("AUTH_RATE_LIMITER", client)) ?? handlers.POST(request);
+}

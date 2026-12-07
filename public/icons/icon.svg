@@ -1,46 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bg-grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4F46E5" />
-      <stop offset="100%" stop-color="#3730A3" />
+    <linearGradient id="logiko-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#164E43" />
+      <stop offset="55%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#4F46E5" />
     </linearGradient>
-    <linearGradient id="gold-grad" x1="160" y1="90" x2="352" y2="410" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FCD34D" />
-      <stop offset="100%" stop-color="#F59E0B" />
+    <linearGradient id="kiko-fur-icon" x1="160" y1="120" x2="350" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E08738" />
+      <stop offset="100%" stop-color="#B45A18" />
     </linearGradient>
+    <clipPath id="icon-clip">
+      <rect width="512" height="512" rx="116" />
+    </clipPath>
   </defs>
 
-  <!-- Rounded app icon background -->
-  <rect width="512" height="512" rx="112" fill="url(#bg-grad)" />
+  <!-- App icon background -->
+  <rect width="512" height="512" rx="116" fill="url(#logiko-bg)" />
+  <rect x="24" y="24" width="464" height="464" rx="94" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6" />
 
-  <!-- Subtle inner glow ring -->
-  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="6" />
+  <!-- Ambient sparkles -->
+  <circle cx="96" cy="112" r="10" fill="#FDE68A" fill-opacity="0.85" />
+  <circle cx="414" cy="392" r="9" fill="#7DD3FC" fill-opacity="0.8" />
 
-  <!-- Playful sparkles -->
-  <circle cx="108" cy="116" r="12" fill="#FDE68A" fill-opacity="0.85" />
-  <circle cx="410" cy="132" r="9" fill="#FDE68A" fill-opacity="0.7" />
-  <circle cx="394" cy="392" r="11" fill="#FDE68A" fill-opacity="0.75" />
+  <!-- Cute Kiko mascot inside icon -->
+  <g clip-path="url(#icon-clip)">
+    <!-- Left & Right Ears -->
+    <ellipse cx="122" cy="168" rx="54" ry="74" transform="rotate(-30 122 168)" fill="#C97128" stroke="#451A03" stroke-width="11" />
+    <ellipse cx="126" cy="172" rx="32" ry="48" transform="rotate(-30 126 172)" fill="#F7A188" />
+    <ellipse cx="390" cy="168" rx="54" ry="74" transform="rotate(30 390 168)" fill="#C97128" stroke="#451A03" stroke-width="11" />
+    <ellipse cx="386" cy="172" rx="32" ry="48" transform="rotate(30 386 172)" fill="#F7A188" />
 
-  <!-- Balance scale base & pillar (Timbangan Ajaib motif) -->
-  <rect x="176" y="380" width="160" height="32" rx="16" fill="#FFFFFF" />
-  <rect x="240" y="196" width="32" height="196" rx="16" fill="#FFFFFF" />
+    <!-- Green neckerchief -->
+    <path d="M148 392 C190 348 322 348 364 392 L392 520 H120 Z" fill="#65A30D" stroke="#451A03" stroke-width="11" stroke-linejoin="round" />
+    <circle cx="256" cy="422" r="22" fill="#FBBF24" stroke="#451A03" stroke-width="8" />
 
-  <!-- Scale beam -->
-  <rect x="104" y="196" width="304" height="24" rx="12" fill="url(#gold-grad)" />
+    <!-- Head -->
+    <path d="M126 266 C126 176 184 128 256 128 C328 128 386 176 386 266 C386 338 330 386 256 386 C182 386 126 338 126 266 Z" fill="url(#kiko-fur-icon)" stroke="#451A03" stroke-width="11" />
+    <!-- Tuft -->
+    <path d="M226 132 L248 84 L268 124 L294 94 L288 136 Z" fill="#E08738" stroke="#451A03" stroke-width="9" stroke-linejoin="round" />
 
-  <!-- Left & right scale pans -->
-  <path d="M126 220 L98 292 H186 L158 220" stroke="#FDE68A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M88 292 C88 320 196 320 196 292 Z" fill="url(#gold-grad)" />
+    <!-- Cream muzzle -->
+    <ellipse cx="256" cy="322" rx="88" ry="56" fill="#FDE6C4" />
+    <!-- Eyes -->
+    <ellipse cx="198" cy="256" rx="30" ry="36" fill="#3B1D0A" />
+    <ellipse cx="314" cy="256" rx="30" ry="36" fill="#3B1D0A" />
+    <circle cx="208" cy="242" r="11" fill="#FFFFFF" />
+    <circle cx="324" cy="242" r="11" fill="#FFFFFF" />
+    <!-- Eyebrows -->
+    <path d="M168 206 Q198 190 226 206" stroke="#451A03" stroke-width="10" stroke-linecap="round" />
+    <path d="M286 206 Q314 190 344 206" stroke="#451A03" stroke-width="10" stroke-linecap="round" />
+    <!-- Nose & Smile -->
+    <ellipse cx="256" cy="296" rx="22" ry="14" fill="#451A03" />
+    <path d="M220 322 Q256 358 292 322" stroke="#451A03" stroke-width="10" stroke-linecap="round" fill="#E15B64" />
+  </g>
 
-  <path d="M354 220 L326 292 H414 L386 220" stroke="#FDE68A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M316 292 C316 320 424 320 424 292 Z" fill="url(#gold-grad)" />
-
-  <!-- Golden star crown at top of scale -->
+  <!-- Golden star crown -->
   <path
-    d="M256 78 L275 117 L318 123 L287 153 L294 196 L256 176 L218 196 L225 153 L194 123 L237 117 Z"
-    fill="url(#gold-grad)"
+    d="M406 62 L421 96 L458 101 L431 127 L438 164 L406 146 L374 164 L381 127 L354 101 L391 96 Z"
+    fill="#FDE047"
     stroke="#FFFFFF"
-    stroke-width="8"
+    stroke-width="7"
     stroke-linejoin="round"
   />
 </svg>

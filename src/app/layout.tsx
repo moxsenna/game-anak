@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { GameAudioProvider } from "@/components/game/game-audio-provider";
 import { PwaRegister } from "@/components/pwa-register";
+import { GameWorldBackdrop } from "@/components/ui/game-world-backdrop";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -19,16 +21,16 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: {
-    default: "Petualangan Logika — Game Matematika Anak",
-    template: "%s | Petualangan Logika",
+    default: "Logiko — Game Logika & Matematika Anak",
+    template: "%s | Logiko",
   },
   description:
-    "Petualangan logika dan matematika seru untuk anak usia 6–9 tahun. 100% bebas iklan, aman, dan bisa dimainkan offline.",
-  applicationName: "Petualangan Logika",
+    "Logiko adalah game petualangan logika dan matematika seru untuk anak usia 6–9 tahun. 100% bebas iklan, aman, dan bisa dimainkan offline.",
+  applicationName: "Logiko",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "LogikaAnak",
+    title: "Logiko",
   },
 };
 
@@ -45,9 +47,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${fredoka.variable} ${nunito.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans text-[var(--text)]">
-        {children}
-        <PwaRegister />
+      <body className="min-h-dvh flex flex-col font-sans text-[var(--text)] selection:bg-amber-200">
+        <GameWorldBackdrop />
+        <PwaRegister>
+          <GameAudioProvider>{children}</GameAudioProvider>
+        </PwaRegister>
       </body>
     </html>
   );

@@ -25,6 +25,16 @@ export const gameModuleEnum = pgEnum("game_module", [
   "balance",
   "pattern",
   "target",
+  "maze",
+  "sorting",
+  "story",
+]);
+
+export const paymentOrderStatusEnum = pgEnum("payment_order_status", [
+  "pending",
+  "paid",
+  "failed",
+  "expired",
 ]);
 
 // Better Auth core tables (parent accounts)
@@ -35,6 +45,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  childDataConsentAt: timestamp("child_data_consent_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -137,8 +148,47 @@ export const entitlements = pgTable(
     validUntil: timestamp("valid_until"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("entitlements_user_id_idx").on(table.userId)]
+  (table) => [
+    index("entitlements_user_id_idx").on(table.userId),
+    uniqueIndex("entitlements_provider_ref_uidx").on(table.paymentProviderRef),
+  ]
 );
+
+export const paymentOrders = pgTable(
+  "payment_orders",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    externalOrderId: text("external_order_id").notNull().unique(),
+    paycoreOrderId: text("paycore_order_id").unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    planType: planTypeEnum("plan_type").notNull(),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull().default("IDR"),
+    paymentMethod: text("payment_method"),
+    status: paymentOrderStatusEnum("status").notNull().default("pending"),
+    checkoutUrl: text("checkout_url"),
+    metaUserAgent: text("meta_user_agent"),
+    metaPurchaseSentAt: timestamp("meta_purchase_sent_at"),
+    expiresAt: timestamp("expires_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("payment_orders_user_id_idx").on(table.userId)]
+);
+
+export const processedPaymentEvents = pgTable("processed_payment_events", {
+  eventId: text("event_id").primaryKey(),
+  eventType: text("event_type").notNull(),
+  orderId: text("order_id").notNull().unique(),
+  processedAt: timestamp("processed_payment_at").defaultNow().notNull(),
+});
 
 export const levelProgress = pgTable(
   "level_progress",
@@ -171,6 +221,7 @@ export const userRelations = relations(user, ({ many }) => ({
   accounts: many(account),
   childProfiles: many(childProfiles),
   entitlements: many(entitlements),
+  paymentOrders: many(paymentOrders),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -201,6 +252,13 @@ export const childProfilesRelations = relations(
 export const entitlementsRelations = relations(entitlements, ({ one }) => ({
   user: one(user, {
     fields: [entitlements.userId],
+    references: [user.id],
+  }),
+}));
+
+export const paymentOrdersRelations = relations(paymentOrders, ({ one }) => ({
+  user: one(user, {
+    fields: [paymentOrders.userId],
     references: [user.id],
   }),
 }));

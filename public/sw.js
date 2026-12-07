@@ -1,101 +1,104 @@
-const CACHE_NAME = "logika-anak-v1";
-const PRECACHE_URLS = [
-  "/",
+const CACHE_NAME = "logika-anak-v3";
+const PLAY_ROUTES = new Set([
+  "/play",
+  ...["balance", "pattern", "target", "maze", "sorting", "story"].map((world) => "/play/" + world),
   "/offline",
+]);
+const KIKO_DIR = "/mascots/kiko/";
+const GAME_ASSETS = [
+  "/images/logiko-logo.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon.svg",
+  "/audio/aku-kiko-yuk-kita-main.mp3",
+  "/audio/hampir-yuk-coba-lagi.mp3",
+  "/audio/win/kamu-hebat.mp3",
+  "/audio/win/luar-biasa.mp3",
+  "/audio/bgm/main.mp3",
+  "/audio/bgm/pattern.mp3",
+  "/audio/bgm/balance.mp3",
+  KIKO_DIR + "kiko-menyapa.gif",
+  ...["menyapa", "berpikir", "kaget", "merayakan"].map((pose) => KIKO_DIR + "kiko-" + pose + ".webp"),
 ];
+const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then(async (cache) => {
-        await Promise.allSettled(
-          PRECACHE_URLS.map(async (url) => {
-            const response = await fetch(url, { cache: "reload" });
-            if (response.ok) {
-              await cache.put(url, response);
-            }
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const chunks = new Map();
+    function precacheChunk(url) {
+      if (!chunks.has(url)) {
+        // Attach the rejection handler immediately while the other HTML requests finish.
+        chunks.set(url, fetch(url, { cache: "reload", credentials: "omit" })
+          .then((response) => {
+            if (!response.ok) throw new Error("Unavailable static asset");
+            return cache.put(url, response);
           })
-        );
-      })
-      .then(() => self.skipWaiting())
-  );
+          .then(() => true, () => false));
+      }
+      return chunks.get(url);
+    }
+
+    await Promise.allSettled(PRECACHE_URLS.map(async (url) => {
+      const response = await fetch(url, { cache: "reload", credentials: "omit" });
+      if (!response.ok || response.redirected) return;
+      if (PLAY_ROUTES.has(url)) {
+        const html = await response.clone().text();
+        // First visits offline still need the JS and CSS referenced by the HTML.
+        const assets = [...html.matchAll(/\b(?:src|href)="(\/_next\/static\/[^"]+)"/g)];
+        const ready = await Promise.all(assets.map((match) => precacheChunk(match[1])));
+        if (ready.includes(false)) return;
+      }
+      await cache.put(url, response);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith("logika-anak-") && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-
-  // Skip non-GET requests
-  if (request.method !== "GET") {
-    return;
-  }
-
   const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  // Skip cross-origin requests and /api/ routes
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
-    return;
-  }
-
-  // Network-first with /offline fallback for navigation requests
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          const offlineFallback = await caches.match("/offline");
-          if (offlineFallback) return offlineFallback;
-          return (await caches.match("/")) || Response.error();
-        })
-    );
+    const cachePromise = caches.open(CACHE_NAME);
+    const network = fetch(request);
+    event.waitUntil(network.then(async (response) => {
+      if (PLAY_ROUTES.has(url.pathname) && response.ok && !response.redirected) {
+        const copy = response.clone();
+        await (await cachePromise).put(url.pathname, copy);
+      }
+    }).catch(() => undefined));
+    event.respondWith(network.catch(async () => {
+      const cache = await cachePromise;
+      return await cache.match(url.pathname) || await cache.match("/offline") || Response.error();
+    }));
     return;
   }
 
-  // Stale-while-revalidate for static assets (/_next/static/, /icons/)
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/")
-  ) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => undefined);
-
-        return cached || (await networkPromise) || Response.error();
-      })
-    );
+  if (url.pathname.startsWith("/_next/static/") || GAME_ASSETS.includes(url.pathname)) {
+    const cachePromise = caches.open(CACHE_NAME);
+    const network = fetch(request);
+    event.waitUntil(network.then(async (response) => {
+      if (response.ok && response.status !== 206) {
+        const copy = response.clone();
+        await (await cachePromise).put(request, copy);
+      }
+    }).catch(() => undefined));
+    event.respondWith(cachePromise.then(async (cache) => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      return await network.catch(() => Response.error());
+    }));
   }
 });
