@@ -5,7 +5,7 @@ export interface GameStageCardProps {
   levelTag: string;
   title: string;
   headingAs?: "h1" | "h2";
-  hint: string;
+  hint?: string;
   tagTone?: "indigo" | "amber" | "emerald";
   mascotPose?: KikoPose;
   children: ReactNode;
@@ -36,7 +36,7 @@ export function GameStageCard({
           <Heading className="mt-0.5 text-[clamp(1.4rem,6vw,1.9rem)] leading-tight font-semibold text-balance">
             {title}
           </Heading>
-          <p className="mt-1 text-sm leading-snug font-bold text-[var(--text)]">{hint}</p>
+          {hint ? <p className="mt-1 text-sm leading-snug font-bold text-[var(--text)]">{hint}</p> : null}
         </div>
         {mascotPose ? (
           <KikoMascot pose={mascotPose} size={60} className="size-12 shrink-0 object-contain sm:size-15" />

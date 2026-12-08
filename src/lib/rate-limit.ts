@@ -24,6 +24,9 @@ export async function enforceRateLimit(binding: Binding, key: string): Promise<R
       { status: 429, headers: { "Retry-After": "60" } }
     );
   } catch {
+    // The local Next.js server uses Wrangler's binding proxy.
+    if (process.env.NODE_ENV === "development") return;
+
     logServerFailure("rate_limit_unavailable");
     return Response.json({ error: "Layanan sedang tidak tersedia." }, { status: 503 });
   }

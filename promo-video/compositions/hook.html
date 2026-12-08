@@ -1,0 +1,98 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("assets/fonts/Fredoka.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+    }
+    .hook-stage {
+      position: absolute;
+      inset: 0;
+    }
+    .hook-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+    }
+    .hook-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 17, 32, 0.72) 0%, rgba(11, 17, 32, 0.1) 42%, rgba(11, 17, 32, 0.55) 100%);
+      pointer-events: none;
+    }
+    .hook-clock {
+      position: absolute;
+      top: 112px;
+      right: 90px;
+      width: 108px;
+      height: 108px;
+      opacity: 0.8;
+    }
+    .hook-title-wrap {
+      position: absolute;
+      top: 130px;
+      left: 84px;
+      right: 210px;
+      text-align: left;
+    }
+    .hook-title {
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 700;
+      font-size: 68px;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+    .hook-title span {
+      color: #38bdf8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1350">
+    <div class="hook-stage" id="hook-stage">
+      <img class="hook-bg" id="hook-bg" src="assets/hook-child.jpg" alt="Anak menatap layar tablet di ruang redup" />
+      <div class="hook-scrim"></div>
+
+      <svg class="hook-clock" viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="52" fill="#1E293B" stroke="#475569" stroke-width="6" />
+        <g transform="translate(60, 60)">
+          <g id="hook-clock-hour">
+            <circle cx="0" cy="0" r="30" fill="none" />
+            <line x1="0" y1="0" x2="0" y2="-26" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <g id="hook-clock-min">
+            <circle cx="0" cy="0" r="30" fill="none" />
+            <line x1="0" y1="0" x2="24" y2="0" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" />
+          </g>
+          <circle cx="0" cy="0" r="4.5" fill="#94A3B8" />
+        </g>
+      </svg>
+
+      <div class="hook-title-wrap">
+        <h1 class="hook-title" id="hook-title">
+          Terus menatap<br /><span>layar pasif?</span>
+        </h1>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#hook-bg", { scale: 1.0, y: 0 }, { scale: 1.08, y: -14, duration: 6.1, ease: "power1.inOut" }, 0);
+    tl.fromTo("#hook-title", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, 0.7);
+    tl.fromTo("#hook-clock-min", { rotation: 0, transformOrigin: "50% 50%" }, { rotation: 180, duration: 6.0, ease: "none" }, 0);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

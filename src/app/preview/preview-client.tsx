@@ -6,7 +6,6 @@ import {
   GameStageCard,
   InstallGuideModal,
   LevelStepper,
-  ParentalGateModal,
   PaywallModal,
   WinModal,
 } from "@/components/game";
@@ -16,11 +15,12 @@ import {
   TargetNumberBoard,
 } from "@/components/game/boards";
 import { useGameAudio } from "@/components/game/game-audio-provider";
+import { ParentHandoffModal } from "@/components/game/parent-handoff-modal";
 import { BadgePill, NumberTile, TactileButton } from "@/components/ui";
 import { BALANCE_LEVELS } from "@/data/levels";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
-import type { GameModuleId, LevelStepItem, PatternToken } from "@/lib/game-types";
+import type { CoreGameModuleId, LevelStepItem, PatternToken } from "@/lib/game-types";
 import { evaluateTargetSelection } from "@/lib/target-selection";
 
 const SAMPLE_STEPS: LevelStepItem[] = [
@@ -67,7 +67,7 @@ const TARGET_EXAMPLES: Record<TargetVariantId, TargetExample> = {
   },
 };
 
-type PreviewTab = GameModuleId | "modals";
+type PreviewTab = CoreGameModuleId | "modals";
 type PatternVariantId = "number" | "shape";
 
 interface PatternExample {
@@ -479,12 +479,11 @@ export default function ComponentsPreviewPage() {
         message="Level contoh selesai!"
       />
 
-      <ParentalGateModal
+      <ParentHandoffModal
         open={openModal === "gate"}
         onClose={() => setOpenModal(null)}
-        onWrongAnswer={() => audio.playError()}
-        onVerified={() => {
-          audio.playPlace();
+        onContinue={() => {
+          audio.playTap();
           setOpenModal("paywall");
         }}
       />

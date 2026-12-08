@@ -13,7 +13,12 @@ const eslintConfig = defineConfig([
     ".wrangler/**",
     "out/**",
     "build/**",
+    "test-results/**",
+    "playwright-report/**",
     "next-env.d.ts",
+    "homepage-teaser/.capture/**",
+    "homepage-teaser/capture-game.cjs",
+    "homepage-teaser/assets/gsap.min.js",
   ]),
 ]);
 

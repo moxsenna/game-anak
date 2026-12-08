@@ -6,6 +6,7 @@ import { getAuth } from "@/lib/auth";
 import { hasChildDataConsent } from "@/lib/child-data-consent";
 import {
   GAME_MODULE_IDS,
+  MAX_PROGRESS_SYNC_ENTRIES,
   type GameModuleId,
   type LevelStars,
 } from "@/lib/game-types";
@@ -149,7 +150,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (!body || !Array.isArray(body.entries) || body.entries.length > 1200 ||
+  if (!body || !Array.isArray(body.entries) || body.entries.length > MAX_PROGRESS_SYNC_ENTRIES ||
       (body.profileId !== undefined && (typeof body.profileId !== "string" || !body.profileId))) {
     return NextResponse.json({ error: "Data progres tidak valid." }, { status: 400 });
   }

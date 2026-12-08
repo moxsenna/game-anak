@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
 import { PatternGameRunner } from "@/components/game/runners/pattern-game-runner";
 import { PATTERN_LEVELS } from "@/data/levels";
+import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
-export const metadata: Metadata = {
-  title: "Jembatan Pola",
-  description:
-    "Susun kepingan pola yang hilang agar jembatan tersambung untuk anak usia 6–9 tahun.",
-};
+export function generateMetadata() {
+  return getPublishedGameMetadata("pattern");
+}
 
-export default function PlayPatternPage() {
-  return <PatternGameRunner levels={PATTERN_LEVELS} />;
+export default async function PlayPatternPage() {
+  const game = await getPublishedGame("pattern");
+  return <PatternGameRunner levels={PATTERN_LEVELS} worldTitle={game.title} />;
 }

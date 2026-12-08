@@ -3,167 +3,135 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { TactileButton } from "@/components/ui";
+import { ParentAuthModal } from "@/components/game/parent-auth-modal";
+import { parentButton } from "@/components/marketing/parent-page";
 
-interface OrderStatusPayload {
-  externalOrderId: string;
-  paycoreOrderId: string | null;
-  planType: string;
-  amount: number;
-  status: "pending" | "paid" | "failed" | "expired";
-  checkoutUrl: string | null;
-}
+type Order = { status: "pending" | "paid" | "failed" | "expired"; checkoutUrl: string | null };
+type Check = { kind: "checking" | "sign-in" | "missing" | "unavailable" | "paused" } | { kind: "order"; order: Order };
+
+const CHECK_LIMIT = 21;
+const CHECK_INTERVAL = 3000;
 
 export function PaymentReturnStatus() {
-  const searchParams = useSearchParams();
-  const orderId =
-    searchParams.get("external_order_id") || searchParams.get("order_id");
+  const params = useSearchParams();
+  const orderId = params.get("external_order_id") || params.get("order_id");
+  return <OrderStatus key={orderId ?? ""} orderId={orderId} />;
+}
 
-  const [order, setOrder] = useState<OrderStatusPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
+function OrderStatus({ orderId }: { orderId: string | null }) {
+  const [check, setCheck] = useState<Check>({ kind: "checking" });
+  const [attempt, setAttempt] = useState(0);
+  const [showSignIn, setShowSignIn] = useState(false);
+
+  function retry() {
+    setCheck({ kind: "checking" });
+    setAttempt((value) => value + 1);
+  }
 
   useEffect(() => {
     if (!orderId) return;
+    const controller = new AbortController();
+    let count = 0;
+    let transientFailures = 0;
+    let pendingCheckoutUrl: string | null = null;
+    let timer: ReturnType<typeof setTimeout>;
 
-    let cancelled = false;
-    let attempts = 0;
-    const maxAttempts = 20;
+    function schedule() {
+      timer = setTimeout(() => void poll(), CHECK_INTERVAL);
+    }
 
     async function poll() {
+      count += 1;
       try {
-        const res = await fetch(
-          `/api/payments/orders/${encodeURIComponent(orderId!)}`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) {
-          if (!cancelled) {
-            setError(
-              res.status === 401
-                ? "Silakan masuk akun orang tua untuk memeriksa status pembayaran."
-                : "Data transaksi tidak ditemukan."
-            );
-          }
-          return;
-        }
-        const data = (await res.json()) as OrderStatusPayload;
-        if (cancelled) return;
-        setOrder(data);
+        const response = await fetch("/api/payments/orders/" + encodeURIComponent(orderId!), {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) return setCheck({ kind: "sign-in" });
+        if (response.status === 404) return setCheck({ kind: "missing" });
+        if (!response.ok) throw new Error("Order status unavailable");
 
-        if (data.status === "pending" && attempts < maxAttempts) {
-          attempts += 1;
-          setTimeout(poll, 3000);
-        }
+        const order = await response.json() as Order;
+        if (controller.signal.aborted) return;
+        transientFailures = 0;
+        if (order.status !== "pending") return setCheck({ kind: "order", order });
+        pendingCheckoutUrl = order.checkoutUrl;
+        if (count >= CHECK_LIMIT) return setCheck({ kind: "paused" });
+        setCheck({ kind: "order", order });
+        schedule();
       } catch {
-        if (!cancelled && attempts < maxAttempts) {
-          attempts += 1;
-          setTimeout(poll, 3000);
+        if (controller.signal.aborted) return;
+        transientFailures += 1;
+        if (transientFailures >= 3 || count >= CHECK_LIMIT) {
+          setCheck({ kind: "unavailable" });
+        } else {
+          setCheck(pendingCheckoutUrl ? { kind: "order", order: { status: "pending", checkoutUrl: pendingCheckoutUrl } } : { kind: "checking" });
+          schedule();
         }
       }
     }
 
     void poll();
     return () => {
-      cancelled = true;
+      controller.abort();
+      clearTimeout(timer);
     };
-  }, [orderId]);
+  }, [orderId, attempt]);
 
-  if (!orderId) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm font-bold text-[var(--muted)]">
-          ID pesanan tidak ditemukan di URL.
-        </p>
-        <Link href="/play">
-          <TactileButton variant="primary" fullWidth>
-            Kembali ke Beranda
-          </TactileButton>
-        </Link>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm font-bold text-rose-700">{error}</p>
-        <Link href="/play">
-          <TactileButton variant="primary" fullWidth>
-            Kembali ke Beranda
-          </TactileButton>
-        </Link>
-      </div>
-    );
-  }
-
-  const status = order?.status ?? "pending";
-
-  if (status === "paid") {
-    return (
-      <div className="space-y-4">
-        <div className="text-5xl" aria-hidden="true">
-          🎉
-        </div>
-        <h1 className="font-display text-2xl font-bold text-[var(--success-dark)]">
-          Pembayaran QRIS Berhasil!
-        </h1>
-        <p className="text-sm font-bold text-[var(--muted)]">
-          Akses penuh Logiko sudah aktif untuk akun Anda.
-        </p>
-        <Link href="/play">
-          <TactileButton variant="success" fullWidth>
-            Mulai Bermain Sekarang ▶
-          </TactileButton>
-        </Link>
-      </div>
-    );
-  }
-
-  if (status === "failed" || status === "expired") {
-    return (
-      <div className="space-y-4">
-        <div className="text-5xl" aria-hidden="true">
-          ⏳
-        </div>
-        <h1 className="font-display text-2xl font-bold text-[var(--text)]">
-          Pembayaran Belum Selesai
-        </h1>
-        <p className="text-sm font-bold text-[var(--muted)]">
-          Status transaksi: {status === "expired" ? "kedaluwarsa" : "gagal"}.
-          Anda bisa membuat transaksi QRIS baru kapan saja.
-        </p>
-        <Link href="/play">
-          <TactileButton variant="primary" fullWidth>
-            Kembali ke Beranda
-          </TactileButton>
-        </Link>
-      </div>
-    );
+  const order = check.kind === "order" ? check.order : null;
+  const paid = order?.status === "paid";
+  const unsuccessful = order?.status === "failed" || order?.status === "expired";
+  let title = "Menunggu Konfirmasi QRIS";
+  let message = order?.checkoutUrl
+    ? "Status diperiksa otomatis. Jika belum membayar, buka kembali halaman QRIS."
+    : "Status sedang diperiksa otomatis. Jika sudah membayar, tunggu konfirmasi akses.";
+  if (!orderId || check.kind === "missing") {
+    title = "Pesanan tidak ditemukan";
+    message = "Periksa tautan yang diberikan saat memulai pembayaran. Hubungi bantuan jika sudah membayar.";
+  } else if (paid) {
+    title = "Pembayaran QRIS Berhasil!";
+    message = "Akses penuh Logiko sudah aktif untuk akun Anda.";
+  } else if (unsuccessful) {
+    title = "Pembayaran Belum Selesai";
+    message = order.status === "expired"
+      ? "Pesanan kedaluwarsa. Anda bisa kembali ke pilihan paket untuk membuat pesanan baru."
+      : "Pembayaran gagal. Jika saldo terpotong, periksa status kembali atau hubungi bantuan sebelum membayar lagi.";
+  } else if (check.kind === "sign-in") {
+    title = "Masuk untuk memeriksa pesanan";
+    message = "Gunakan akun orang tua yang membuat pesanan ini.";
+  } else if (check.kind === "paused" || check.kind === "unavailable") {
+    title = check.kind === "paused" ? "Pemeriksaan otomatis dijeda" : "Status pembayaran belum bisa diperiksa";
+    message = "Periksa kembali status pesanan. Jika sudah membayar, gunakan referensi ini untuk menghubungi bantuan.";
   }
 
   return (
     <div className="space-y-4">
-      <div className="text-5xl animate-pulse" aria-hidden="true">
-        📲
+      <div role="status" aria-atomic="true" className="space-y-2">
+        <h1 className="font-display text-2xl font-bold text-emerald-950">{title}</h1>
+        <p className="text-sm font-bold text-[var(--muted)]">{message}</p>
       </div>
-      <h1 className="font-display text-2xl font-bold text-[var(--text)]">
-        Menunggu Konfirmasi QRIS
-      </h1>
-      <p className="text-sm font-bold text-[var(--muted)]">
-        Halaman ini otomatis memeriksa konfirmasi pembayaran dari PayCore. Jika
-        QRIS belum dibayar, lanjutkan melalui tautan di bawah.
-      </p>
-      {order?.checkoutUrl ? (
-        <a href={order.checkoutUrl} target="_self" rel="noopener noreferrer">
-          <TactileButton variant="amber" fullWidth>
-            Buka Halaman Pembayaran QRIS
-          </TactileButton>
-        </a>
+      {orderId ? <p className="text-sm wrap-anywhere">Referensi pesanan <strong>{orderId}</strong></p> : null}
+      <div className="flex flex-wrap justify-center gap-2">
+        {paid ? <Link href="/play" className={parentButton}>Mulai Bermain Sekarang ▶</Link> : null}
+        {check.kind === "sign-in" ? <button className={parentButton} type="button" onClick={() => setShowSignIn(true)}>Masuk ke akun orang tua</button> : null}
+        {orderId && (check.kind === "unavailable" || check.kind === "paused" || unsuccessful) ? (
+          <button className={parentButton} type="button" onClick={retry}>Periksa lagi</button>
+        ) : null}
+        {unsuccessful ? <Link href="/checkout" className={parentButton}>Lihat pilihan paket</Link> : null}
+        {order?.status === "pending" && order.checkoutUrl ? <a className={parentButton} href={order.checkoutUrl}>Buka Halaman Pembayaran QRIS</a> : null}
+        {!paid ? <Link className="inline-flex min-h-11 items-center px-2 font-bold underline" href="/support">Bantuan pembayaran</Link> : null}
+      </div>
+      {showSignIn ? (
+        <ParentAuthModal
+          open
+          loginOnly
+          resetHref={"/reset-password?pesanan=" + encodeURIComponent(orderId ?? "")}
+          subtitle="Setelah masuk, kami akan memeriksa pesanan yang sama."
+          onClose={() => setShowSignIn(false)}
+          onAuthenticated={() => { setShowSignIn(false); retry(); }}
+        />
       ) : null}
-      <Link href="/play" className="block pt-1">
-        <TactileButton variant="surface" size="sm" fullWidth>
-          Kembali ke Beranda
-        </TactileButton>
-      </Link>
     </div>
   );
 }

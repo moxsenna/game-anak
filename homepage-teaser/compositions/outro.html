@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id"><body><template>
+<style>#root { position: absolute; inset: 0; }</style>
+<div id="root" data-composition-id="outro" data-width="1920" data-height="1080" data-duration="3" style="--paper:#fff0d6;--ink:#342252;--light:#fee1ad;--shade:#754ab5;--rim:#b78be6">
+<div id="outro-stage" class="art bookend" data-layout-allow-overflow data-layout-allow-overlap>
+<div class="dots"></div><div class="ring"></div><img class="wordmark hero-logo" src="assets/logiko-logo.svg" alt="LoGiko"><div class="hero-orb outro-orb"></div><img class="outro-kiko" src="assets/kiko-merayakan.webp" alt="Kiko"><i class="spark" style="left:958px;top:253px;--size:68px;--spark:#b48ae7"></i><i class="spark" style="left:1734px;top:122px;--size:76px;--spark:#f6bb64"></i><i class="spark" style="left:1732px;top:825px;--size:96px;--spark:#b48ae7"></i><i class="spark" style="left:874px;top:812px;--size:44px;--spark:#ecb364"></i><i class="spark" style="left:1032px;top:931px;--size:37px;--spark:#b48ae7"></i><div class="outro-copy"><h2><span>Coba 30 level</span><span><strong>gratis!</strong></span></h2><p>Mulai tanpa akun</p></div>
+</div></div>
+<script>
+{
+const view = document.getElementById("outro-stage");
+const q = (selector) => view.querySelector(selector);
+const qa = (selector) => [...view.querySelectorAll(selector)];
+const tl = gsap.timeline({ paused: true });
+tl.fromTo(q(".hero-orb"), {scale:0.8,opacity:0}, {scale:1,opacity:1,duration:0.62,ease:"back.out(1.25)"},0);
+tl.fromTo(q(".outro-kiko"), {x:54,y:102,scale:0.86,rotation:9,opacity:0}, {x:0,y:0,scale:1,rotation:0,opacity:1,duration:0.63,ease:"back.out(1.5)"},0.06);
+tl.to(q(".outro-kiko"), {x:-14,y:-23,rotation:-3,duration:1.43,ease:"sine.inOut"},0.7);
+tl.fromTo(qa(".outro-copy h2 span"), {y:78,rotation:3,opacity:0}, {y:0,rotation:0,opacity:1,duration:0.43,stagger:0.18,ease:"back.out(1.45)"},0.08);
+tl.fromTo(q(".outro-copy p"), {y:32,opacity:0}, {y:0,opacity:1,duration:0.32,ease:"power2.out"},0.56);
+tl.fromTo(qa(".spark"), {rotation:-20,scale:0,opacity:0}, {rotation:12,scale:1,opacity:1,stagger:0.075,duration:0.39,ease:"back.out(1.75)"},0.2);
+tl.to(qa(".spark"), {rotation:47,scale:0.8,duration:0.86,stagger:0.08,yoyo:true,repeat:1,ease:"sine.inOut"},0.63);
+tl.fromTo(q(".hero-logo"), {y:24,opacity:0}, {y:0,opacity:1,duration:0.4,ease:"power2.out"},0.06);
+window.__timelines = window.__timelines || {};
+window.__timelines["outro"] = tl;
+}
+</script>
+</template></body></html>

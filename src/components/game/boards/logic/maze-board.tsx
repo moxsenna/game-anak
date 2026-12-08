@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { KikoMascot } from "@/components/game/kiko-mascot";
-import { DirectionPad, type Direction } from "@/components/game/foundation/direction-pad";
+import { DIRECTIONS, DirectionPad, type Direction } from "@/components/game/foundation/direction-pad";
 import type { MazeLevel } from "@/data/logic-levels";
 import { LogicFeedback, type LogicGameActions } from "./logic-feedback";
 
@@ -81,6 +81,14 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
     }
     return null;
   }
+
+  const currentOneWay = ONE_WAY_DIRS[level.rows[position.y][position.x]];
+  const surroundings = DIRECTIONS.map(({ label, dx, dy }) => {
+    const blockage = currentOneWay && (currentOneWay.dx !== dx || currentOneWay.dy !== dy)
+      ? "petak satu arah"
+      : checkTileBlocked(position.x + dx, position.y + dy, dx, dy, switchOpen, collapsedBridges, hasKey, checkpointStage);
+    return label + ": " + (blockage?.split(/[.!]/)[0] ?? "bisa lewat");
+  }).join(". ");
 
   function move({ dx, dy }: Direction) {
     if (solved) return;
@@ -278,7 +286,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
       ) : null}
 
       <LogicFeedback message={feedback.text} wrong={feedback.wrong} />
-      <span role="status" className="sr-only">Kiko di {coordinates(position)}.</span>
+      <span role="status" className="sr-only">Kiko di {coordinates(position)}. {surroundings}.</span>
     </div>
   );
 }

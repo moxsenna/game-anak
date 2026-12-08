@@ -330,16 +330,16 @@ function buildBab7FixWrong(): SortingLevel[] {
     }
     const title =
       pos === 1
-        ? "Bab 7: Periksa Keranjang"
+        ? "Bab 7: Periksa Kotak"
         : pos === 25
           ? "Ujian Bab 7: Rapikan Gudang"
           : `Perbaiki ${wrongCount} Kartu`;
     const hint =
       pos === 1
-        ? `Ada kartu yang salah keranjang! Ketuk kartu yang salah, lalu pindahkan sesuai ${set.desc}.`
+        ? `Ada kartu yang salah tempat! Pilih kartunya, lalu pindahkan sesuai ${set.desc}.`
         : pos === 25
           ? `Tantangan akhir Bab 7! Temukan ${wrongCount} kartu salah tempat berdasarkan ${set.desc}.`
-          : `Cek semua keranjang dan pindahkan kartu yang tidak sesuai ${set.desc}.`;
+          : `Cek semua kotak dan pindahkan kartu yang tidak sesuai ${set.desc}.`;
     return {
       id,
       mode: "fix-wrong",
@@ -403,10 +403,10 @@ function buildBab8Infer(): SortingLevel[] {
           : `Detektif Aturan #${pos}`;
     const hint =
       pos === 1
-        ? "Amati kartu Diterima dan Ditolak, temukan kesamaannya, lalu pilah kartu baru!"
+        ? "Lihat contoh kartu yang boleh masuk. Apa persamaannya?"
         : pos === 25
           ? "Level 200! Simpulkan aturan tersembunyi dari contoh untuk menyelesaikan seluruh mode."
-          : "Bandingkan contoh Diterima dan Ditolak untuk menebak aturan keranjang.";
+          : "Bandingkan contoh kartu yang boleh masuk dengan yang tidak boleh masuk.";
     return {
       id,
       mode: "infer",
@@ -425,8 +425,8 @@ export const SORTING_LEVELS: SortingLevel[] = [
   // === BAB 1 (Level 1-25): Pilah satu ciri (bentuk atau warna) ===
   {
     id: 1,
-    title: "Keranjang Lingkaran",
-    hint: "Pilih keranjang lingkaran untuk semua kartu bulat.",
+    title: "Kotak Lingkaran",
+    hint: "Pilih kotak lingkaran untuk semua kartu bulat.",
     rule: { shape: "lingkaran" },
     cards: [
       { shape: "lingkaran", color: "biru" },
@@ -451,7 +451,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 3,
     title: "Kotak Persegi",
-    hint: "Masukkan semua kartu berbentuk persegi ke keranjang.",
+    hint: "Masukkan semua kartu berbentuk persegi ke kotak.",
     rule: { shape: "persegi" },
     cards: [
       { shape: "persegi", color: "hijau" },
@@ -464,7 +464,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 4,
     title: "Semua Segitiga",
-    hint: "Pilih keranjang segitiga untuk kartu bersudut tiga.",
+    hint: "Pilih kotak segitiga untuk kartu bersudut tiga.",
     rule: { shape: "segitiga" },
     cards: [
       { shape: "segitiga", color: "merah" },
@@ -514,7 +514,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 8,
     title: "Puncak Segitiga",
-    hint: "Semua segitiga masuk keranjang, bentuk lain ke Lainnya.",
+    hint: "Semua segitiga masuk kotak, bentuk lain ke Lainnya.",
     rule: { shape: "segitiga" },
     cards: [
       { shape: "segitiga", color: "hijau" },
@@ -581,7 +581,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 13,
     title: "Biru Laut",
-    hint: "Semua kartu biru masuk keranjang, bentuk apa saja boleh.",
+    hint: "Semua kartu biru masuk kotak, bentuk apa saja boleh.",
     rule: { color: "biru" },
     cards: [
       { shape: "segitiga", color: "hijau" },
@@ -668,7 +668,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 19,
     title: "Kumpulan Persegi",
-    hint: "Hanya bentuk persegi yang masuk keranjang.",
+    hint: "Hanya bentuk persegi yang masuk kotak.",
     rule: { shape: "persegi" },
     cards: [
       { shape: "lingkaran", color: "merah" },
@@ -766,11 +766,11 @@ export const SORTING_LEVELS: SortingLevel[] = [
     ],
   },
 
-  // === BAB 2 (Level 26-50): Tiga keranjang dan ciri ukuran (kecil, sedang, besar) ===
+  // === BAB 2 (Level 26-50): Tiga kotak dan ciri ukuran (kecil, sedang, besar) ===
   {
     id: 26,
     title: "Tiga Ukuran",
-    hint: "Bab baru! Pilah kartu ke keranjang Kecil, Sedang, atau Besar.",
+    hint: "Bab baru! Pilah kartu ke kotak Kecil, Sedang, atau Besar.",
     rule: {},
     bins: SIZE_BINS,
     cards: [
@@ -783,7 +783,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 27,
     title: "Persegi Tiga Ukuran",
-    hint: "Lihat besar kecilnya persegi, lalu masukkan ke keranjang yang pas.",
+    hint: "Lihat besar kecilnya persegi, lalu masukkan ke kotak yang pas.",
     rule: {},
     bins: SIZE_BINS,
     cards: [
@@ -796,7 +796,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 28,
     title: "Segitiga Bertingkat",
-    hint: "Cocokkan ukuran setiap segitiga ke keranjang Kecil, Sedang, atau Besar.",
+    hint: "Cocokkan ukuran setiap segitiga ke kotak Kecil, Sedang, atau Besar.",
     rule: {},
     bins: SIZE_BINS,
     cards: [
@@ -824,7 +824,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 30,
     title: "Semua Warna, Tiga Ukuran",
-    hint: "Jangan terkecoh warna! Pilih keranjang sesuai ukuran kartu.",
+    hint: "Jangan terkecoh warna! Pilih kotak sesuai ukuran kartu.",
     rule: {},
     bins: SIZE_BINS,
     cards: [
@@ -942,7 +942,7 @@ export const SORTING_LEVELS: SortingLevel[] = [
   {
     id: 38,
     title: "Taman Hijau",
-    hint: "Semua kartu hijau, pilah ke keranjang Kecil, Sedang, atau Besar.",
+    hint: "Semua kartu hijau, pilah ke kotak Kecil, Sedang, atau Besar.",
     rule: {},
     bins: SIZE_BINS,
     cards: [

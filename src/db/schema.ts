@@ -9,6 +9,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { GAME_MODULE_IDS } from "../lib/game-types";
 
 export const planTypeEnum = pgEnum("plan_type", [
   "lifetime_49k",
@@ -21,14 +22,14 @@ export const entitlementStatusEnum = pgEnum("entitlement_status", [
   "expired",
 ]);
 
-export const gameModuleEnum = pgEnum("game_module", [
-  "balance",
-  "pattern",
-  "target",
-  "maze",
-  "sorting",
-  "story",
-]);
+export const gameModuleEnum = pgEnum("game_module", GAME_MODULE_IDS);
+
+export const gameSettings = pgTable("game_settings", {
+  module: gameModuleEnum("module").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  published: boolean("published").notNull().default(true),
+});
 
 export const paymentOrderStatusEnum = pgEnum("payment_order_status", [
   "pending",
@@ -115,6 +116,13 @@ export const verification = pgTable(
 );
 
 // Petualangan Logika domain tables
+
+export const parentPurchasePins = pgTable("parent_purchase_pins", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  pinHash: text("pin_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until"),
+});
 
 export const childProfiles = pgTable(
   "child_profiles",

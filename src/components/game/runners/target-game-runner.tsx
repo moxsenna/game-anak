@@ -20,15 +20,16 @@ import { comboSignature, evaluateTargetSelection } from "@/lib/target-selection"
 
 export interface TargetGameRunnerProps {
   levels: TargetLevelConfig[];
+  worldTitle: string;
 }
 
-export function TargetGameRunner({ levels }: TargetGameRunnerProps) {
+export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) {
   const audio = useGameAudio();
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
-  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
+  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
 
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
-  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [signs, setSigns] = useState<Record<number, 1 | -1>>({});
   const [blankValue, setBlankValue] = useState<number | null>(null);
@@ -197,19 +198,20 @@ export function TargetGameRunner({ levels }: TargetGameRunnerProps) {
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
           onSelectLevel={(levelNumber, isLocked) => {
+            const index = levels.findIndex((item) => item.id === levelNumber);
+            if (index < 0) return;
             if (isLocked) {
               audio.playTap();
-              setShowUnlockFlow(true);
+              setLockedLevelIndex(index);
               return;
             }
             audio.playTap();
-            const targetIdx = levels.findIndex((item) => item.id === levelNumber);
-            if (targetIdx >= 0) goToLevel(targetIdx);
+            goToLevel(index);
           }}
         />
 
         <GameStageCard
-          levelTag={`LEVEL ${level.id} • TARGET ANGKA`}
+          levelTag={`Level ${level.id} • ${worldTitle}`}
           title={level.title ?? `Capai Angka ${level.target}!`}
           hint={level.hint}
           tagTone="emerald"
@@ -272,7 +274,7 @@ export function TargetGameRunner({ levels }: TargetGameRunnerProps) {
           const nextLvl = levels[nextIdx];
           if (nextLvl && !isFreeLevel(nextLvl) && !isPaidUnlocked) {
             attempt.closeWin();
-            setShowUnlockFlow(true);
+            setLockedLevelIndex(nextIdx);
             return;
           }
           goToLevel(nextIdx);
@@ -284,10 +286,15 @@ export function TargetGameRunner({ levels }: TargetGameRunnerProps) {
       />
 
       <PaidUnlockFlow
-        open={showUnlockFlow}
+        open={lockedLevelIndex !== null}
         authenticated={authenticated}
+        accessUnavailable={isUnavailable}
+        levelLabel={lockedLevelIndex === null ? undefined : `Level ${levels[lockedLevelIndex].id}`}
         onRefreshEntitlements={refresh}
-        onClose={() => setShowUnlockFlow(false)}
+        onUnlocked={() => {
+          if (lockedLevelIndex !== null) goToLevel(lockedLevelIndex);
+        }}
+        onClose={() => setLockedLevelIndex(null)}
       />
     </div>
   );

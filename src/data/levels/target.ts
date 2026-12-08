@@ -33,7 +33,7 @@ export const TARGET_LEVELS: TargetLevelConfig[] = [
   },
   {
     id: 4,
-    free: false,
+    free: true,
     title: "Langkah Pertama ke 14",
     target: 14,
     pool: [3, 5, 6, 9],
@@ -41,7 +41,7 @@ export const TARGET_LEVELS: TargetLevelConfig[] = [
   },
   {
     id: 5,
-    free: false,
+    free: true,
     title: "Susun Angka 16",
     target: 16,
     pool: [2, 4, 7, 9],

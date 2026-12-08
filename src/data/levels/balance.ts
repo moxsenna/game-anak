@@ -35,7 +35,7 @@ export const BALANCE_LEVELS: BalanceLevelConfig[] = [
   },
   {
     id: 4,
-    free: false,
+    free: true,
     title: "Pasangan 12",
     left: [7, 5],
     rightFixed: [4],
@@ -44,7 +44,7 @@ export const BALANCE_LEVELS: BalanceLevelConfig[] = [
   },
   {
     id: 5,
-    free: false,
+    free: true,
     title: "Timbangan 14",
     left: [8, 6],
     rightFixed: [5],

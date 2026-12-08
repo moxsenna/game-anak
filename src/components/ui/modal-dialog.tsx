@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export interface ModalDialogProps {
   open: boolean;
@@ -11,6 +11,7 @@ export interface ModalDialogProps {
   bannerText?: string;
   bannerTone?: "indigo" | "emerald" | "amber";
   maxWidthClass?: string;
+  align?: "center" | "left";
   showCloseButton?: boolean;
   closeOnBackdrop?: boolean;
   children: ReactNode;
@@ -40,11 +41,15 @@ export function ModalDialog({
   bannerText,
   bannerTone = "indigo",
   maxWidthClass = "max-w-[400px]",
+  align = "center",
   showCloseButton = true,
   closeOnBackdrop = true,
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const subtitleId = useId();
+  const compactHeader = align === "left" && !bannerText;
+  const hasCloseButton = showCloseButton && !!onClose;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -58,6 +63,7 @@ export function ModalDialog({
       ref={dialogRef}
       aria-modal="true"
       aria-label={title ?? bannerText}
+      aria-describedby={subtitle ? subtitleId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();
@@ -67,7 +73,7 @@ export function ModalDialog({
       }}
       className={`fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] ${maxWidthClass} overflow-y-auto overscroll-contain rounded-3xl bg-transparent text-[var(--text)] backdrop:bg-slate-950/65`}
     >
-      <div className="relative rounded-3xl border border-[#d0dec2] bg-[#fffaf0] px-4 py-4 text-center sm:px-6">
+      <div className={`relative rounded-3xl border border-[#d0dec2] bg-[#fffaf0] px-4 py-4 sm:px-6 ${align === "left" ? "text-left" : "text-center"}`}>
         {bannerText ? (
           <div
             className={`font-display mx-auto mb-2 w-fit rounded-full border px-3 py-1 text-xs font-semibold ${BANNER_CLASSES[bannerTone]}`}
@@ -76,12 +82,12 @@ export function ModalDialog({
           </div>
         ) : null}
 
-        {showCloseButton && onClose ? (
+        {hasCloseButton ? (
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="font-display ml-auto flex size-11 cursor-pointer items-center justify-center rounded-full border border-emerald-800/25 bg-white text-base font-bold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={`font-display flex size-11 cursor-pointer items-center justify-center rounded-full border border-emerald-800/25 bg-white text-base font-bold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${compactHeader ? "absolute top-4 right-4 sm:right-6" : "ml-auto"}`}
           >
             <span className="relative z-10">✕</span>
           </button>
@@ -96,16 +102,13 @@ export function ModalDialog({
           </div>
         ) : null}
 
-        {title ? (
-          <h2 className="font-display text-2xl font-bold text-[var(--text)]">
-            {title}
-          </h2>
-        ) : null}
-
-        {subtitle ? (
-          <p className="mt-1.5 text-sm font-bold leading-relaxed text-[var(--muted)]">
-            {subtitle}
-          </p>
+        {title || subtitle ? (
+          <div className={compactHeader && hasCloseButton ? "min-h-11 pr-13" : undefined}>
+            {title ? <h2 className="font-display text-2xl font-bold text-[var(--text)]">{title}</h2> : null}
+            {subtitle ? (
+              <p id={subtitleId} className="mt-1.5 text-sm font-bold leading-relaxed text-[var(--muted)]">{subtitle}</p>
+            ) : null}
+          </div>
         ) : null}
 
         <div className={title || subtitle ? "mt-4" : ""}>{children}</div>

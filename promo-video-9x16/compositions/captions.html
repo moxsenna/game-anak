@@ -1,0 +1,89 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("assets/fonts/Fredoka.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .cap-group {
+      position: absolute;
+      left: 88px;
+      right: 88px;
+      bottom: 340px;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      overflow: visible;
+    }
+    .cap-pill {
+      display: inline-block;
+      background: rgba(15, 23, 42, 0.86);
+      color: #ffffff;
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 600;
+      font-size: 38px;
+      line-height: 1.28;
+      padding: 14px 26px;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+    }
+    .cap-pill em {
+      font-style: normal;
+      color: #fbbf24;
+    }
+  </style>
+
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+    <div class="cap-group" id="c1"><span class="cap-pill">Khawatir si kecil terus menatap layar…</span></div>
+    <div class="cap-group" id="c2"><span class="cap-pill">hanya untuk <em>menonton tanpa henti?</em></span></div>
+    <div class="cap-group" id="c3"><span class="cap-pill">Rasanya cemas melihat waktunya terbuang,</span></div>
+    <div class="cap-group" id="c4"><span class="cap-pill">padahal kita ingin ia tumbuh <em>aktif &amp; cerdas.</em></span></div>
+    <div class="cap-group" id="c5"><span class="cap-pill">Kenalkan, <em>Logiko!</em></span></div>
+    <div class="cap-group" id="c6"><span class="cap-pill">Petualangan logika &amp; matematika bersama Kiko</span></div>
+    <div class="cap-group" id="c7"><span class="cap-pill">untuk anak usia <em>6–9 tahun.</em></span></div>
+    <div class="cap-group" id="c8"><span class="cap-pill">Dari menyusun pola, menyeimbangkan angka…</span></div>
+    <div class="cap-group" id="c9"><span class="cap-pill">hingga mencari jalan keluar,</span></div>
+    <div class="cap-group" id="c10"><span class="cap-pill">setiap tantangan melatih cara berpikirnya.</span></div>
+    <div class="cap-group" id="c11"><span class="cap-pill"><em>100% bebas iklan!</em></span></div>
+    <div class="cap-group" id="c12"><span class="cap-pill">Sampai terdengar kalimat yang paling kita tunggu…</span></div>
+    <div class="cap-group" id="c13"><span class="cap-pill"><em>“Ma, aku tahu caranya!”</em></span></div>
+    <div class="cap-group" id="c14"><span class="cap-pill">Ubah waktu layar jadi waktu berpikir.</span></div>
+    <div class="cap-group" id="c15"><span class="cap-pill">Coba <em>30 level gratis</em> di logiko.web.id</span></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cues = [
+      ["#c1", 0.1, 3.1],
+      ["#c2", 3.4, 5.7],
+      ["#c3", 6.2, 8.8],
+      ["#c4", 8.8, 12.0],
+      ["#c5", 12.0, 13.7],
+      ["#c6", 13.7, 16.6],
+      ["#c7", 16.6, 19.4],
+      ["#c8", 19.4, 22.0],
+      ["#c9", 22.0, 23.8],
+      ["#c10", 23.8, 26.2],
+      ["#c11", 26.2, 28.3],
+      ["#c12", 28.3, 31.5],
+      ["#c13", 31.5, 33.4],
+      ["#c14", 33.4, 36.0],
+      ["#c15", 36.0, 40.75],
+    ];
+    cues.forEach(([sel, start, end]) => {
+      tl.set(sel, { visibility: "visible" }, start);
+      tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, start);
+      tl.to(sel, { opacity: 0, duration: 0.12, ease: "power2.in" }, end - 0.12);
+      tl.set(sel, { opacity: 0, visibility: "hidden" }, end);
+    });
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

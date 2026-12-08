@@ -37,7 +37,7 @@ export const PATTERN_LEVELS: PatternLevelConfig[] = [
   },
   {
     id: 4,
-    free: false,
+    free: true,
     title: "Pasangan Kembar",
     sequence: ["🟥", "🟥", "🟦", "🟦", "🟥", null],
     answer: "🟥",
@@ -47,7 +47,7 @@ export const PATTERN_LEVELS: PatternLevelConfig[] = [
   },
   {
     id: 5,
-    free: false,
+    free: true,
     title: "Tiga Hewan Berbaris",
     sequence: ["🐶", "🐱", "🐰", "🐶", "🐱", null],
     answer: "🐰",

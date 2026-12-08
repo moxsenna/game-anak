@@ -34,6 +34,7 @@ export function ChildDataConsent() {
       });
       if (!response.ok) throw new Error("Consent update failed");
       setEnabled(next);
+      if (next) window.dispatchEvent(new Event("logiko:progress-sync"));
     } catch {
       setError("Pengaturan belum tersimpan. Coba lagi.");
     } finally {

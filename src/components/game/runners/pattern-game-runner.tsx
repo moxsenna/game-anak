@@ -23,12 +23,13 @@ import type {
 
 export interface PatternGameRunnerProps {
   levels: PatternLevelConfig[];
+  worldTitle: string;
 }
 
-export function PatternGameRunner({ levels }: PatternGameRunnerProps) {
+export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps) {
   const audio = useGameAudio();
-  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
-  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
+  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
 
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
@@ -186,19 +187,20 @@ export function PatternGameRunner({ levels }: PatternGameRunnerProps) {
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
           onSelectLevel={(levelNumber, isLocked) => {
+            const index = levels.findIndex((item) => item.id === levelNumber);
+            if (index < 0) return;
             if (isLocked) {
               audio.playTap();
-              setShowUnlockFlow(true);
+              setLockedLevelIndex(index);
               return;
             }
             audio.playTap();
-            const targetIdx = levels.findIndex((item) => item.id === levelNumber);
-            if (targetIdx >= 0) goToLevel(targetIdx);
+            goToLevel(index);
           }}
         />
 
         <GameStageCard
-          levelTag={`LEVEL ${level.id} • JEMBATAN POLA`}
+          levelTag={`Level ${level.id} • ${worldTitle}`}
           title={level.title ?? "Sambung Jembatan!"}
           hint={level.hint}
           tagTone="amber"
@@ -247,7 +249,7 @@ export function PatternGameRunner({ levels }: PatternGameRunnerProps) {
           const nextIdx = currentIdx + 1 < levels.length ? currentIdx + 1 : Math.max(0, nextUnfinished);
           if (!isFreeLevel(levels[nextIdx]) && !isPaidUnlocked) {
             attempt.closeWin();
-            setShowUnlockFlow(true);
+            setLockedLevelIndex(nextIdx);
             return;
           }
           goToLevel(nextIdx);
@@ -258,10 +260,15 @@ export function PatternGameRunner({ levels }: PatternGameRunnerProps) {
         }}
       />
       <PaidUnlockFlow
-        open={showUnlockFlow}
+        open={lockedLevelIndex !== null}
         authenticated={authenticated}
+        accessUnavailable={isUnavailable}
+        levelLabel={lockedLevelIndex === null ? undefined : `Level ${levels[lockedLevelIndex].id}`}
         onRefreshEntitlements={refresh}
-        onClose={() => setShowUnlockFlow(false)}
+        onUnlocked={() => {
+          if (lockedLevelIndex !== null) goToLevel(lockedLevelIndex);
+        }}
+        onClose={() => setLockedLevelIndex(null)}
       />
     </div>
   );

@@ -16,7 +16,7 @@ export function GameWorldBackdrop() {
       {/* Drifting Clouds */}
       <svg
         viewBox="0 0 180 70"
-        className="absolute top-8 left-4 w-36 opacity-85 animate-[driftCloud_9s_ease-in-out_infinite] sm:left-16"
+        className="absolute top-8 left-4 w-36 opacity-85 motion-safe:animate-[driftCloud_9s_ease-in-out_infinite] sm:left-16"
         fill="none"
       >
         <path
@@ -27,7 +27,7 @@ export function GameWorldBackdrop() {
 
       <svg
         viewBox="0 0 180 70"
-        className="absolute top-24 right-2 w-28 opacity-75 animate-[driftCloud_12s_ease-in-out_infinite_reverse] sm:right-24"
+        className="absolute top-24 right-2 w-28 opacity-75 motion-safe:animate-[driftCloud_12s_ease-in-out_infinite_reverse] sm:right-24"
         fill="none"
       >
         <path

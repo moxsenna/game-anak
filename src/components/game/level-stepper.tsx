@@ -23,6 +23,7 @@ export function LevelStepper({
   onSelectLevel,
 }: LevelStepperProps) {
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const trailRef = useRef<HTMLElement | null>(null);
 
   const hasChapters = levels.length > LEVELS_PER_CHAPTER;
   const chapterCount = Math.max(1, Math.ceil(levels.length / LEVELS_PER_CHAPTER));
@@ -49,54 +50,55 @@ export function LevelStepper({
     : levels;
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+    const trail = trailRef.current;
+    if (!trail) return;
+
+    const active = activeRef.current;
+    trail.scrollLeft = active
+      ? active.offsetLeft + (active.offsetWidth - trail.clientWidth) / 2
+      : 0;
   }, [currentLevel, safeChapterIdx]);
 
   return (
     <div className="flex flex-col gap-1.5">
       {hasChapters ? (
-        <div
-          role="group"
-          aria-label="Pilih bab"
-          className="flex flex-wrap items-center justify-center gap-1.5 px-2"
-        >
-          {Array.from({ length: chapterCount }, (_, chapterIdx) => {
-            const start = chapterIdx * LEVELS_PER_CHAPTER;
-            const slice = levels.slice(start, start + LEVELS_PER_CHAPTER);
-            const firstNum = slice[0]?.levelNumber ?? start + 1;
-            const lastNum = slice[slice.length - 1]?.levelNumber ?? start + slice.length;
-            const isSelected = chapterIdx === safeChapterIdx;
+        <div className="flex justify-center px-2">
+          <div className="relative max-w-full">
+            <select
+              aria-label="Pilih bab"
+              value={safeChapterIdx}
+              onChange={(event) =>
+                setManualSelection({
+                  forLevel: currentLevel,
+                  chapter: Number(event.currentTarget.value),
+                })
+              }
+              className="font-display min-h-11 max-w-full cursor-pointer appearance-none rounded-full border-2 border-slate-400/70 bg-white/95 py-2 pr-9 pl-4 text-sm font-bold text-[var(--text)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900 forced-colors:appearance-auto"
+            >
+              {Array.from({ length: chapterCount }, (_, chapterIdx) => {
+                const start = chapterIdx * LEVELS_PER_CHAPTER;
+                const end = Math.min(start + LEVELS_PER_CHAPTER, levels.length) - 1;
+                const first = levels[start].levelNumber;
+                const last = levels[end].levelNumber;
 
-            return (
-              <button
-                key={chapterIdx}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() =>
-                  setManualSelection({
-                    forLevel: currentLevel,
-                    chapter: chapterIdx,
-                  })
-                }
-                className={[
-                  "font-display cursor-pointer rounded-full border-2 px-2.5 py-1 text-[11px] font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900 sm:px-3 sm:text-xs",
-                  isSelected
-                    ? "border-[var(--accent-deep)] bg-gradient-to-b from-amber-300 to-amber-500 text-[var(--accent-ink)] shadow-[0_3px_0_var(--accent-deep)]"
-                    : "border-slate-300 bg-white/90 text-[var(--text)] shadow-[0_2px_0_#94A3B8] hover:bg-white",
-                ].join(" ")}
-              >
-                Bab {chapterIdx + 1}: {firstNum}-{lastNum}
-              </button>
-            );
-          })}
+                return (
+                  <option key={chapterIdx} value={chapterIdx}>
+                    Bab {chapterIdx + 1} · Level {first === last ? first : `${first}–${last}`}
+                  </option>
+                );
+              })}
+            </select>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-4 size-2 -translate-y-2/3 rotate-45 border-r-2 border-b-2 border-[var(--text)] forced-colors:hidden"
+            />
+          </div>
         </div>
       ) : null}
 
+      <p className="text-center text-xs font-bold text-slate-800">🔒 Lanjutkan level sebelumnya {levels.some((level) => !level.isFree) && !isPaidUnlocked ? "· ★ Akses berbayar" : ""}</p>
       <nav
+        ref={trailRef}
         aria-label="Jalur Level"
         className="level-stepper-scroll relative flex items-center justify-center-safe gap-1.5 overflow-x-auto px-2 pt-2 pb-3 sm:gap-2"
       >
@@ -116,6 +118,8 @@ export function LevelStepper({
           if (isActive) {
             nodeClass =
               "border-[var(--accent-deep)] bg-gradient-to-b from-amber-300 to-amber-500 text-[var(--accent-ink)] shadow-[0_5px_0_var(--accent-deep)] ring-4 ring-white/90 scale-110";
+          } else if (isPaywalled) {
+            nodeClass = "border-violet-400 bg-violet-100 text-violet-950 shadow-[0_4px_0_#7c3aed]";
           } else if (isDone) {
             nodeClass =
               "border-[var(--success-dark)] bg-gradient-to-b from-emerald-400 to-[var(--success)] text-white shadow-[0_4px_0_var(--success-dark)]";
@@ -160,7 +164,7 @@ export function LevelStepper({
                 ].join(" ")}
               >
                 <span className="relative z-10">
-                  {isLocked ? "🔒" : lvl.levelNumber}
+                  <span aria-hidden="true">{lvl.levelNumber}{isLocked ? (isPaywalled ? " ★" : " 🔒") : ""}</span>
                 </span>
                 {!isLocked && stars > 0 ? (
                   <span

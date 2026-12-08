@@ -12,16 +12,23 @@ export function ParentPage({ children }: { children: ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/logiko-logo.svg" alt="" className="h-12 w-auto" />
         </a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/play" className="inline-flex min-h-11 items-center px-2 text-sm font-extrabold text-emerald-950 underline underline-offset-4">Mulai bermain</a>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="mt-12 flex flex-wrap gap-x-5 gap-y-3 border-t border-emerald-900/20 py-6 text-sm font-bold text-emerald-950 underline underline-offset-4">
-        <a href="/privacy">Privasi</a>
-        <a href="/terms">Ketentuan</a>
-        <a href="/refund">Pengembalian dana</a>
-        <a href="/support">Bantuan</a>
-      </footer>
+      <ParentFooter className="mt-12 flex flex-wrap gap-x-5 gap-y-3 border-t border-emerald-900/20 py-6 text-sm font-bold text-emerald-950 underline underline-offset-4" />
     </div>
+  );
+}
+
+export function ParentFooter({ className }: { className: string }) {
+  return (
+    <footer className={className}>
+      <a className="inline-flex min-h-11 items-center" href="/privacy">Privasi</a>
+      <a className="inline-flex min-h-11 items-center" href="/terms">Ketentuan</a>
+      <a className="inline-flex min-h-11 items-center" href="/refund">Pengembalian dana</a>
+      <a className="inline-flex min-h-11 items-center" href="/support">Bantuan</a>
+    </footer>
   );
 }
 

@@ -6,7 +6,9 @@ Dokumen ini mencatat integrasi server-to-server antara **Petualangan Logika** da
 
 ## 1. Alur Pembayaran QRIS
 
-1. Klien (setelah orang tua login Better Auth) memanggil `POST /api/checkout` dengan `{ "planType": "lifetime_49k" | "monthly_40k" }`.
+1. Setelah orang tua masuk, klien mengirim `planType` (`lifetime_49k` atau `monthly_40k`) ke `POST /api/checkout` bersama salah satu konfirmasi berikut.
+   - `parentProof` dari `POST /api/checkout/authorization`. Endpoint tersebut memeriksa kata sandi akun dan menerbitkan konfirmasi yang terikat ke sesi selama 5 menit.
+   - `parentPin` untuk akun yang masih masuk. `GET /api/checkout/authorization` mengembalikan status PIN. Untuk membuat atau mengatur ulang PIN, kirim `newPin` bersama kata sandi. Lima percobaan PIN yang salah mengunci percobaan selama 15 menit.
 2. Server membuat baris `payment_orders` berstatus `pending` dengan `external_order_id` (`logika-<uuid>`) dan harga resmi dari katalog server ([paycore.ts](../src/lib/paycore.ts)):
    - `lifetime_49k` → `49000` IDR (`logika_lifetime_49k`)
    - `monthly_40k` → `40000` IDR (`logika_monthly_40k`)
@@ -14,6 +16,8 @@ Dokumen ini mencatat integrasi server-to-server antara **Petualangan Logika** da
 4. Setelah user membayar QRIS di halaman checkout, Duitku mengirim callback ke PayCore, lalu PayCore mengirim event bertanda tangan `payment.succeeded` ke `POST /api/webhooks/paycore`.
 5. [route.ts](../src/app/api/webhooks/paycore/route.ts) memverifikasi `X-PayCore-Event-Timestamp` (±5 menit) dan `X-PayCore-Event-Signature` dengan `PAYCORE_WEBHOOK_SECRET`, melakukan deduplikasi atomik di tabel `processed_payment_events` (`event_id` & `order_id`), memperbarui `payment_orders.status = "paid"`, dan mengaktifkan `entitlements` (`paymentProviderRef = "paycore:<order_id>"`).
 6. Halaman [/payment/return](../src/app/payment/return/page.tsx) hanya mem-polling `GET /api/payments/orders/[orderId]` dan **tidak pernah** mengaktifkan akses dari parameter URL.
+
+Terapkan migrasi [`0003_parent_purchase_pin.sql`](../drizzle/0003_parent_purchase_pin.sql) sebelum menerapkan versi yang menggunakan PIN.
 
 ---
 

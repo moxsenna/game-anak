@@ -8,14 +8,20 @@ interface PuzzleChoiceProps {
   className?: string;
   label?: string;
   state?: PieceState;
+  dragId?: string;
+  dropId?: string;
+  disabled?: boolean;
   onPick?: () => void;
 }
 
-export function PuzzleChoice({ children, className = "", label, state, onPick }: PuzzleChoiceProps) {
+export function PuzzleChoice({ children, className = "", label, state, dragId, dropId, disabled, onPick }: PuzzleChoiceProps) {
   const classes = `${styles.choice} font-display inline-flex items-center justify-center px-2 py-1 text-center font-semibold ${className}`;
 
   return onPick ? (
-    <button type="button" className={classes} data-state={state} aria-label={label} aria-pressed={state === "selected" ? true : state === "default" ? false : undefined} onClick={onPick}>
+    <button
+      type="button" disabled={disabled} className={classes} data-state={state} data-puzzle-drag={dragId} data-puzzle-drop={dropId}
+      aria-label={label} aria-pressed={state === "selected" ? true : state === "default" ? false : undefined} onClick={onPick}
+    >
       {children}
     </button>
   ) : (

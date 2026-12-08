@@ -1,0 +1,180 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("assets/fonts/Fredoka.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+      perspective: 1200px;
+    }
+    .tension-stage {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    .tension-lamp {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 540px;
+      background: radial-gradient(circle at 22% 20%, rgba(245, 158, 11, 0.16) 0%, rgba(15, 23, 42, 0) 68%);
+      pointer-events: none;
+    }
+    .tension-headline {
+      position: absolute;
+      top: 130px;
+      left: 90px;
+      right: 90px;
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 700;
+      font-size: 62px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+    .tension-headline em {
+      font-style: normal;
+      color: #f59e0b;
+    }
+    .tension-clock {
+      position: absolute;
+      top: 320px;
+      right: 100px;
+      width: 150px;
+      height: 150px;
+    }
+    .tension-parent-wrap {
+      position: absolute;
+      left: 60px;
+      top: 330px;
+      width: 540px;
+      height: 640px;
+    }
+    .tension-tablet-peek {
+      position: absolute;
+      right: 90px;
+      bottom: 200px;
+      width: 410px;
+      height: 260px;
+      background: #0f172a;
+      border: 9px solid #475569;
+      border-radius: 28px;
+      box-shadow: 0 22px 50px rgba(2, 6, 23, 0.7);
+      overflow: hidden;
+    }
+    .tension-kiko-peek {
+      position: absolute;
+      right: -10px;
+      bottom: -14px;
+      width: 175px;
+      height: 175px;
+      object-fit: contain;
+    }
+    .tension-spark {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 78%, rgba(79, 70, 229, 0.45), transparent 60%);
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="tension" data-width="1080" data-height="1350">
+    <div class="tension-stage" id="tension-stage">
+      <div class="tension-lamp"></div>
+
+      <h2 class="tension-headline" id="tension-headline">
+        Waktu berharga<br />jangan sampai <em>terbuang.</em>
+      </h2>
+
+      <svg class="tension-clock" viewBox="0 0 150 150" fill="none">
+        <circle cx="75" cy="75" r="64" fill="#1E293B" stroke="#475569" stroke-width="7" />
+        <g transform="translate(75, 75)">
+          <g id="tension-hour">
+            <circle cx="0" cy="0" r="36" fill="none" />
+            <line x1="0" y1="0" x2="0" y2="-33" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" />
+          </g>
+          <g id="tension-min">
+            <circle cx="0" cy="0" r="40" fill="none" />
+            <line x1="0" y1="0" x2="37" y2="0" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <circle cx="0" cy="0" r="5.5" fill="#F59E0B" />
+        </g>
+      </svg>
+
+      <!-- Refined Expressive Mother Character -->
+      <div class="tension-parent-wrap">
+        <svg viewBox="0 0 540 640" fill="none">
+          <defs>
+            <linearGradient id="momSkin" x1="250" y1="100" x2="250" y2="320" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F6CEB7" />
+              <stop offset="100%" stop-color="#E3AC8E" />
+            </linearGradient>
+            <linearGradient id="momCardigan" x1="250" y1="340" x2="250" y2="640" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4338CA" />
+              <stop offset="100%" stop-color="#312E81" />
+            </linearGradient>
+          </defs>
+          <!-- Hair Bun -->
+          <circle cx="250" cy="78" r="46" fill="#1E293B" />
+          <!-- Natural Shoulders & Cardigan -->
+          <path d="M74 640 C80 420 132 352 250 352 C368 352 420 420 426 640 Z" fill="url(#momCardigan)" />
+          <!-- Inner Shirt -->
+          <path d="M188 358 Q250 450 312 358 Q284 344 250 344 Q216 344 188 358 Z" fill="#E0E7FF" />
+          <!-- Smooth Neck -->
+          <path d="M222 292 L222 362 Q250 382 278 362 L278 292 Z" fill="#E3AC8E" />
+
+          <!-- Head -->
+          <g id="tension-parent-head">
+            <ellipse cx="250" cy="196" rx="108" ry="110" fill="#1E293B" />
+            <ellipse cx="152" cy="212" rx="16" ry="22" fill="#E3AC8E" />
+            <ellipse cx="348" cy="212" rx="16" ry="22" fill="#E3AC8E" />
+            <!-- Face -->
+            <path d="M162 196 C162 126 200 100 250 100 C300 100 338 126 338 196 C338 264 300 308 250 308 C200 308 162 264 162 196 Z" fill="url(#momSkin)" />
+            <!-- Soft parted hair -->
+            <path d="M156 202 C158 112 206 86 254 88 C312 90 344 128 344 202 C320 156 292 140 258 134 C224 148 184 162 156 202 Z" fill="#1E293B" />
+            <!-- Gentle worried eyebrows -->
+            <path d="M190 178 Q212 166 232 178" stroke="#1E293B" stroke-width="5.5" stroke-linecap="round" />
+            <path d="M268 178 Q288 166 310 178" stroke="#1E293B" stroke-width="5.5" stroke-linecap="round" />
+            <!-- Expressive eyes looking down toward tablet -->
+            <ellipse cx="212" cy="204" rx="15" ry="14" fill="#FFFFFF" />
+            <circle cx="216" cy="207" r="8.5" fill="#0F172A" />
+            <circle cx="219" cy="204" r="2.8" fill="#FFFFFF" />
+            <ellipse cx="288" cy="204" rx="15" ry="14" fill="#FFFFFF" />
+            <circle cx="292" cy="207" r="8.5" fill="#0F172A" />
+            <circle cx="295" cy="204" r="2.8" fill="#FFFFFF" />
+            <!-- Nose & soft concerned mouth -->
+            <path d="M248 222 Q252 232 258 226" stroke="#C98B6B" stroke-width="4" stroke-linecap="round" />
+            <path d="M232 260 Q250 250 268 260" stroke="#A6634B" stroke-width="5" stroke-linecap="round" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="tension-tablet-peek" id="tension-tablet">
+        <div class="tension-spark" id="tension-spark"></div>
+        <img class="tension-kiko-peek" id="tension-kiko" src="assets/kiko/kiko-menyapa.webp" alt="Kiko" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#tension-stage", { scale: 1.06, x: -24 }, { scale: 1.0, x: 0, duration: 0.7, ease: "power2.out" }, 0);
+    tl.fromTo("#tension-headline", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, 0.25);
+    tl.fromTo("#tension-parent-head", { rotation: 0, transformOrigin: "50% 85%" }, { rotation: 3, duration: 2.8, ease: "power2.inOut" }, 0.4);
+    tl.fromTo("#tension-min", { rotation: 0, transformOrigin: "50% 50%" }, { rotation: 1080, duration: 5.2, ease: "power1.inOut" }, 0);
+    tl.fromTo("#tension-hour", { rotation: 0, transformOrigin: "50% 50%" }, { rotation: 90, duration: 5.2, ease: "power1.inOut" }, 0);
+    tl.fromTo("#tension-spark", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 4.3);
+    tl.fromTo("#tension-kiko", { x: 140, y: 120, rotation: 18, scale: 0.7 }, { x: 0, y: 0, rotation: -6, scale: 1, duration: 0.55, ease: "back.out(1.6)" }, 4.4);
+    tl.fromTo("#tension-tablet", { scale: 1 }, { scale: 1.06, duration: 0.4, ease: "power2.in" }, 5.2);
+    window.__timelines["tension"] = tl;
+  </script>
+</template>

@@ -1,4 +1,8 @@
-export const GAME_MODULE_IDS = ["balance", "pattern", "target", "maze", "sorting", "story"] as const;
+export const CORE_GAME_MODULE_IDS = ["balance", "pattern", "target", "maze", "sorting", "story"] as const;
+export const CHALLENGE_WORLD_IDS = ["detective", "shapes", "machine", "trains", "rainbow", "stars"] as const;
+export const GAME_MODULE_IDS = [...CORE_GAME_MODULE_IDS, ...CHALLENGE_WORLD_IDS] as const;
+export type CoreGameModuleId = (typeof CORE_GAME_MODULE_IDS)[number];
+export type ChallengeWorldId = (typeof CHALLENGE_WORLD_IDS)[number];
 export type GameModuleId = (typeof GAME_MODULE_IDS)[number];
 
 export type PricingPlanId = "monthly_40k" | "lifetime_49k";
@@ -14,6 +18,7 @@ export interface GameModuleMeta {
 }
 
 export type LevelStars = 1 | 2 | 3;
+export const MAX_PROGRESS_SYNC_ENTRIES = 1200;
 
 export interface LevelStepItem {
   levelNumber: number;

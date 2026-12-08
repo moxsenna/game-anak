@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { GAME_MODULE_IDS, type GameModuleId, type LevelStars } from "@/lib/game-types";
+import { GAME_MODULE_IDS, MAX_PROGRESS_SYNC_ENTRIES, type GameModuleId, type LevelStars } from "@/lib/game-types";
 
 const STORAGE_KEY = "logika_anak_progress_v1";
 
@@ -97,8 +97,6 @@ export function sumTotalStars(snapshot: LocalProgressSnapshot): number {
   }, 0);
 }
 
-let hasSyncedThisSession = false;
-
 function mergeSnapshots(
   local: LocalProgressSnapshot,
   remote: {
@@ -127,6 +125,64 @@ function mergeSnapshots(
   };
 }
 
+let syncInFlight = false;
+let syncRequested = false;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryDelay = 2_000;
+
+function requestProgressSync() {
+  if (!navigator.onLine) return;
+  syncRequested = true;
+  if (syncInFlight) return;
+  clearTimeout(retryTimer);
+  void syncLocalProgress();
+}
+
+async function syncLocalProgress() {
+  syncInFlight = true;
+  syncRequested = false;
+  let retry = false;
+  try {
+    const response = await fetch("/api/progress/sync", { cache: "no-store" });
+    if (response.status === 401 || response.status === 403) return;
+    if (!response.ok) throw new Error("Progress unavailable");
+    const remote: Pick<LocalProgressSnapshot, "completed" | "starsByModule"> = await response.json();
+    const local = getSnapshot();
+    writeSnapshot(mergeSnapshots(local, remote));
+
+    // Local progress is the durable record of entries that the server has yet to confirm.
+    const entries: Array<{ module: GameModuleId; levelNumber: number; stars: LevelStars }> = [];
+    for (const moduleId of GAME_MODULE_IDS) {
+      for (const levelNumber of local.completed[moduleId]) {
+        const stars = local.starsByModule[moduleId][levelNumber] ?? 3;
+        if (stars > (remote.starsByModule[moduleId]?.[levelNumber] ?? 0)) {
+          entries.push({ module: moduleId, levelNumber, stars: stars === 1 || stars === 2 ? stars : 3 });
+        }
+      }
+    }
+    for (let offset = 0; offset < entries.length; offset += MAX_PROGRESS_SYNC_ENTRIES) {
+      const upload = await fetch("/api/progress/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: entries.slice(offset, offset + MAX_PROGRESS_SYNC_ENTRIES) }),
+      });
+      if (upload.status === 401 || upload.status === 403) return;
+      if (!upload.ok) throw new Error("Progress upload failed");
+    }
+    retryDelay = 2_000;
+  } catch {
+    retry = true;
+  } finally {
+    syncInFlight = false;
+    if (retry && navigator.onLine && listeners.size > 0) {
+      retryTimer = setTimeout(requestProgressSync, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 60_000);
+    } else if (!retry && syncRequested) {
+      requestProgressSync();
+    }
+  }
+}
+
 /**
  * Offline-first local progress hook backed by localStorage and useSyncExternalStore,
  * with automatic background sync to /api/progress/sync when authenticated & online.
@@ -139,50 +195,13 @@ export function useLocalProgress() {
   );
 
   useEffect(() => {
-    if (hasSyncedThisSession || typeof navigator === "undefined" || !navigator.onLine) {
-      return;
-    }
-    hasSyncedThisSession = true;
-
-    void (async () => {
-      try {
-        const res = await fetch("/api/progress/sync", { cache: "no-store" });
-        if (!res.ok) return;
-        const remote = (await res.json()) as {
-          completed: Record<GameModuleId, number[]>;
-          starsByModule: Record<GameModuleId, Record<number, number>>;
-        };
-        const local = getSnapshot();
-        const merged = mergeSnapshots(local, remote);
-        writeSnapshot(merged);
-
-        // Push any local completions that were missing on the server
-        const toPush: Array<{
-          module: GameModuleId;
-          levelNumber: number;
-          stars: LevelStars;
-        }> = [];
-        for (const mod of GAME_MODULE_IDS) {
-          for (const lvl of local.completed[mod]) {
-            const localStars = local.starsByModule[mod][lvl] ?? 3;
-            const remoteStars = remote.starsByModule[mod]?.[lvl] ?? 0;
-            if (localStars > remoteStars) {
-              const clamped = (localStars === 1 || localStars === 2 ? localStars : 3) as LevelStars;
-              toPush.push({ module: mod, levelNumber: lvl, stars: clamped });
-            }
-          }
-        }
-        if (toPush.length > 0) {
-          await fetch("/api/progress/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ entries: toPush }),
-          });
-        }
-      } catch {
-        // Offline or unauthenticated; keep localStorage as source of truth.
-      }
-    })();
+    requestProgressSync();
+    window.addEventListener("online", requestProgressSync);
+    window.addEventListener("logiko:progress-sync", requestProgressSync);
+    return () => {
+      window.removeEventListener("online", requestProgressSync);
+      window.removeEventListener("logiko:progress-sync", requestProgressSync);
+    };
   }, []);
 
   const recordLevelComplete = useCallback(
@@ -211,15 +230,7 @@ export function useLocalProgress() {
         },
       });
 
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        void fetch("/api/progress/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            entries: [{ module: moduleId, levelNumber, stars: nextStars }],
-          }),
-        }).catch(() => undefined);
-      }
+      requestProgressSync();
     },
     []
   );

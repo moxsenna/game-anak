@@ -11,6 +11,6 @@ export default defineConfig({
     command: "pnpm build && pnpm start --port " + port,
     url: baseURL,
     timeout: 240_000,
-    env: { META_PIXEL_ID: "123456789" },
+    env: { META_PIXEL_ID: "123456789", LOGIKO_E2E_BUILD: "1" },
   },
 });

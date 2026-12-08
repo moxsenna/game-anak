@@ -56,13 +56,13 @@ const maze: readonly PuzzleExample<MazePuzzle>[] = [
 ];
 
 const sorting: readonly PuzzleExample<SortingPuzzle>[] = [
-  { title: "Pilah satu ciri", prompt: "Pindahkan satu kartu ke keranjang pilihanmu.", puzzle: { cards: shapes, bins: ["Lingkaran", "Lainnya"], rule: "Cari yang berbentuk lingkaran." } },
-  { title: "Tiga keranjang ukuran", prompt: "Bandingkan ukuran lambang pada kartu.", puzzle: { cards: [bigCircle, smallCircle, mediumSquare], bins: ["Kecil", "Sedang", "Besar"], rule: "Pilah berdasarkan ukuran." } },
+  { title: "Pilah satu ciri", prompt: "Pilih kotak untuk kartu ini.", puzzle: { cards: shapes, bins: ["Lingkaran", "Lainnya"], rule: "Cari yang berbentuk lingkaran." } },
+  { title: "Kotak kecil, sedang, dan besar", prompt: "Lihat ukuran bentuk pada kartu.", puzzle: { cards: [bigCircle, smallCircle, mediumSquare], bins: ["Kecil", "Sedang", "Besar"], rule: "Pilih kotak yang ukurannya cocok." } },
   { title: "Dua syarat", prompt: "Gunakan bentuk dan warna secara bersamaan.", puzzle: { cards: [blueSquare, blueCircle, greenSquare], bins: ["Persegi biru", "Lainnya"], rule: "Bentuknya persegi dan warnanya biru." } },
   { title: "Salah satu syarat", prompt: "Kartu boleh memenuhi salah satu atau keduanya.", puzzle: { cards: shapes, bins: ["Cocok", "Lainnya"], rule: "Bulat atau merah." } },
-  { title: "Ada pengecualian", prompt: "Baca pengecualian sebelum memilih keranjang.", puzzle: { cards: [smallCircle, bigCircle, mediumSquare], bins: ["Cocok", "Lainnya"], rule: "Semua lingkaran, kecuali yang kecil." } },
+  { title: "Ada pengecualian", prompt: "Lihat aturannya, lalu pilih kotak yang cocok.", puzzle: { cards: [smallCircle, bigCircle, mediumSquare], bins: ["Cocok", "Lainnya"], rule: "Semua lingkaran, kecuali yang kecil." } },
   { title: "Pilah dua kali", prompt: "Selesaikan tahap pertama untuk melihat aturan tahap kedua.", puzzle: { cards: [smallCircle, bigCircle, mediumSquare], bins: ["Cocok", "Lainnya"], rule: "Cari lingkaran.", rounds: ["Tahap 1 · Cari lingkaran.", "Tahap 2 · Cari ukuran besar."] } },
-  { title: "Perbaiki kartu salah tempat", prompt: "Periksa kartu yang ditampilkan, lalu pilih keranjang yang semestinya.", puzzle: { cards: [greenTriangle, blueCircle], bins: ["Segitiga", "Lainnya"], rule: "Periksa keranjang segitiga.", accepted: [redTriangle], rejected: [blueCircle] } },
+  { title: "Rapikan kartu yang salah tempat", prompt: "Cari kartu yang salah tempat, lalu pilih kotak yang tepat.", puzzle: { cards: [greenTriangle, blueCircle], bins: ["Segitiga", "Lainnya"], rule: "Cek isi kotak Segitiga.", accepted: [redTriangle], rejected: [blueCircle] } },
   { title: "Simpulkan aturannya", prompt: "Bandingkan contoh yang cocok dan yang tidak cocok.", puzzle: { cards: [redCircle, greenTriangle, blueSquare], bins: ["Cocok", "Lainnya"], rule: "Aturan tersembunyi.", accepted: [redTriangle, greenTriangle], rejected: [redCircle, blueSquare] } },
 ];
 

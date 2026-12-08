@@ -49,3 +49,11 @@ next-env.d.ts
 # Playwright
 /playwright-report/
 /test-results/
+
+# HyperFrames local previews and caches
+/promo-video/.hyperframes/
+/promo-video/.thumbnails/
+/promo-video/.waveform-cache/
+/promo-video-9x16/.hyperframes/
+/promo-video-9x16/.thumbnails/
+/promo-video-9x16/.waveform-cache/

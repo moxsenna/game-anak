@@ -1,7 +1,9 @@
-const CACHE_NAME = "logika-anak-v3";
+const CACHE_NAME = "logika-anak-v6";
+const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
+const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
 const PLAY_ROUTES = new Set([
   "/play",
-  ...["balance", "pattern", "target", "maze", "sorting", "story"].map((world) => "/play/" + world),
+  ...GAME_WORLDS.map((world) => "/play/" + world),
   "/offline",
 ]);
 const KIKO_DIR = "/mascots/kiko/";
@@ -10,6 +12,7 @@ const GAME_ASSETS = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon.svg",
+  ...ILLUSTRATED_WORLDS.map((world) => "/icons/worlds/" + world + ".webp"),
   "/audio/aku-kiko-yuk-kita-main.mp3",
   "/audio/hampir-yuk-coba-lagi.mp3",
   "/audio/win/kamu-hebat.mp3",
@@ -74,7 +77,10 @@ self.addEventListener("fetch", (event) => {
     const cachePromise = caches.open(CACHE_NAME);
     const network = fetch(request);
     event.waitUntil(network.then(async (response) => {
-      if (PLAY_ROUTES.has(url.pathname) && response.ok && !response.redirected) {
+      if (!PLAY_ROUTES.has(url.pathname)) return;
+      if (response.status === 404) {
+        await (await cachePromise).delete(url.pathname);
+      } else if (response.ok && !response.redirected) {
         const copy = response.clone();
         await (await cachePromise).put(url.pathname, copy);
       }

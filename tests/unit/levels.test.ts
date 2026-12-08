@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "@/data/levels";
 import { LOGIC_WORLDS } from "@/data/logic-levels";
+import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import { comboSignature, evaluateTargetSelection } from "@/lib/target-selection";
 
 describe("level catalog", () => {
@@ -11,10 +12,13 @@ describe("level catalog", () => {
     maze: LOGIC_WORLDS.maze.levels,
     sorting: LOGIC_WORLDS.sorting.levels,
     story: LOGIC_WORLDS.story.levels,
-  }))("%s has 200 ordered levels and three free levels", (_world, levels) => {
+  }))("%s has 200 ordered levels and five free levels", (_world, levels) => {
     expect(levels).toHaveLength(200);
     expect(levels.map((level) => level.id)).toEqual(Array.from({ length: 200 }, (_, index) => index + 1));
-    expect(levels.filter((level) => level.free ?? level.id <= 3).map((level) => level.id)).toEqual([1, 2, 3]);
+    expect(levels.filter(isFreeLevel).map((level) => level.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(getPlayableLevelIndex(levels, 4, null, false)).toBe(4);
+    expect(getPlayableLevelIndex(levels, 5, null, false)).toBe(4);
+    expect(getPlayableLevelIndex(levels, 5, null, true)).toBe(5);
   });
 
   it("solves the first target and rejects a wrong full selection", () => {

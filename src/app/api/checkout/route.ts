@@ -4,6 +4,7 @@ import { paymentOrders } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { isParentCheckoutRequest, parseCheckoutInput } from "@/lib/checkout-input";
 import { getMetaPurchaseConfig } from "@/lib/meta-purchase";
+import { verifyCheckoutProof, verifyParentPurchasePin } from "@/lib/parent-checkout-authorization";
 import { createPayCoreOrder, PAYCORE_PLAN_CATALOG } from "@/lib/paycore";
 import { logServerFailure } from "@/lib/production-log";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -14,12 +15,31 @@ export async function POST(request: Request) {
     return Response.json({ error: "Silakan masuk akun orang tua terlebih dahulu." }, { status: 401 });
   }
 
-  const limited = await enforceRateLimit("CHECKOUT_RATE_LIMITER", session.user.id);
-  if (limited) return limited;
-
   const body = parseCheckoutInput(await request.json().catch(() => null));
   if (!body) {
     return Response.json({ error: "Pilihan paket atau informasi pembayaran tidak valid." }, { status: 400 });
+  }
+
+  const proofVerified = body.parentProof && await verifyCheckoutProof(body.parentProof, session.session.id);
+  if (!proofVerified && !body.parentPin) {
+    return Response.json({ code: "PARENT_CONFIRMATION_REQUIRED", error: "Konfirmasi orang tua diperlukan." }, { status: 403 });
+  }
+
+  const limited = await enforceRateLimit("CHECKOUT_RATE_LIMITER", session.user.id);
+  if (limited) return limited;
+
+  const db = getDb();
+  if (body.parentPin) {
+    const result = await verifyParentPurchasePin(db, session.user.id, body.parentPin);
+    if (result === "locked") {
+      return Response.json({ error: "Terlalu banyak percobaan PIN. Coba lagi dalam 15 menit atau atur ulang PIN." }, { status: 429 });
+    }
+    if (result === "missing") {
+      return Response.json({ code: "PARENT_CONFIRMATION_REQUIRED", error: "Buat PIN orang tua untuk melanjutkan." }, { status: 403 });
+    }
+    if (result !== "verified") {
+      return Response.json({ error: "PIN orang tua tidak sesuai. Coba lagi." }, { status: 403 });
+    }
   }
 
   const { planType, phone } = body;
@@ -32,7 +52,6 @@ export async function POST(request: Request) {
     ? request.headers.get("user-agent")?.slice(0, 512)
     : undefined;
 
-  const db = getDb();
   await db.insert(paymentOrders).values({
     externalOrderId,
     userId: session.user.id,

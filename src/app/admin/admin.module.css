@@ -1,0 +1,697 @@
+.shell,
+.login {
+  --admin-bg: #f3f5ec;
+  --admin-paper: #fffefa;
+  --admin-ink: #213a30;
+  --admin-muted: #4c6257;
+  --admin-accent: #155940;
+  --admin-line: #d6dfd2;
+  position: relative;
+  min-height: 100dvh;
+  background: var(--admin-bg);
+  color: var(--admin-ink);
+  color-scheme: light;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+}
+
+.shell :focus-visible,
+.login :focus-visible {
+  outline: 2px solid #8b5309;
+  outline-offset: 3px;
+}
+
+.sidebar {
+  background: #123e32;
+  color: #f8f7e9;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 2rem 1.25rem 1.5rem;
+  gap: 2.5rem;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.sidebar :focus-visible {
+  outline-color: #f4cd6a;
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #d1e6d6;
+}
+
+.brandLogo {
+  width: auto;
+  object-fit: contain;
+}
+
+.brand .brandLogo {
+  height: 2.3rem;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nav a,
+.publicLink {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.6rem;
+  color: #e0eee6;
+  font-size: 0.93rem;
+  font-weight: 800;
+}
+
+.nav a:hover,
+.publicLink:hover {
+  background: #1d4c3e;
+}
+
+.nav a[aria-current] {
+  background: #dce9cb;
+  color: #173c2e;
+}
+
+.publicLink {
+  margin-top: auto;
+}
+
+.workspace {
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  min-height: 4.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--admin-line);
+  background: var(--admin-paper);
+  padding: 0.8rem 2.5rem;
+}
+
+.identity,
+.accountCell {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar,
+.gameIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  background: #e7efda;
+  color: #224a36;
+  font-weight: 800;
+}
+
+.gameArt {
+  width: 1.9rem;
+  height: 1.9rem;
+  object-fit: contain;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.content {
+  width: min(100%, 78rem);
+  margin-inline: auto;
+  padding: 2.35rem 2.5rem 3.5rem;
+}
+
+.pageHeading {
+  margin-bottom: 1.65rem;
+}
+
+.pageHeading h1,
+.login h1 {
+  margin: 0 0 0.45rem;
+  font-size: 2.15rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.pageHeading p,
+.loginPanel > p,
+.cardCopy,
+.fieldHelp,
+.empty {
+  max-width: 64ch;
+  color: var(--admin-muted);
+  font-size: 0.96rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 12rem;
+  padding: 1rem 2rem 1rem 1.7rem;
+  margin-bottom: 1.3rem;
+  border-radius: 1rem;
+  background: #17513f;
+  color: #fbfaee;
+}
+
+.overviewBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.overview h2,
+.sectionHeading h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.15rem 0;
+  margin-top: 1.15rem;
+}
+
+.metrics > div {
+  flex: 1 0 6.5rem;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding-right: 0.85rem;
+}
+
+.metrics dt {
+  color: #d8ebdd;
+  font-size: 0.87rem;
+  font-weight: 800;
+}
+
+.metrics dd {
+  font-family: var(--font-fredoka), sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.overviewMascot {
+  width: 8.8rem;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.overviewGrid,
+.editGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.3rem;
+}
+
+.card {
+  min-width: 0;
+  padding: 1.25rem;
+  background: var(--admin-paper);
+  border: 1px solid var(--admin-line);
+  border-radius: 0.85rem;
+}
+
+.sectionHeading,
+.tableToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.tableToolbar > span {
+  color: var(--admin-muted);
+}
+
+.recentList {
+  list-style: none;
+  padding: 0;
+}
+
+.recentList li {
+  display: grid;
+  gap: 0.15rem;
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--admin-line);
+  overflow-wrap: anywhere;
+}
+
+.recentList span,
+.accountCell small {
+  display: block;
+  color: var(--admin-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cardCopy {
+  margin: 0.5rem 0 1rem;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 0.92rem;
+}
+
+.table th,
+.table td {
+  padding: 0.75rem 1rem;
+  text-align: start;
+}
+
+.table th {
+  color: var(--admin-muted);
+  background: #eff3e9;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  border-radius: 0.45rem 0 0 0.45rem;
+}
+
+.table th:last-child {
+  border-radius: 0 0.45rem 0.45rem 0;
+}
+
+.table td {
+  border-bottom: 1px solid #e5e9df;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.accountCell > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobileStatus {
+  display: none;
+}
+
+.paymentPanel {
+  margin-top: 1.3rem;
+}
+
+.paymentCreate {
+  margin-bottom: 1rem;
+}
+
+.paymentCreate summary {
+  width: fit-content;
+  padding-block: 0.6rem;
+  color: var(--admin-accent);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.paymentCreate form {
+  max-width: 23rem;
+  padding-top: 0.5rem;
+}
+
+.paymentRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(9rem, 13rem);
+  align-items: start;
+  gap: 0.8rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--admin-line);
+}
+
+.paymentReference {
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 44rem) {
+  .paymentRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .paymentRow form {
+    grid-column: 1 / -1;
+  }
+}
+
+.positiveStatus,
+.neutralStatus {
+  display: inline-block;
+  border-radius: 2rem;
+  padding: 0.3rem 0.65rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.positiveStatus {
+  background: #e4efdb;
+  color: #285237;
+}
+
+.neutralStatus {
+  background: #eceee7;
+  color: #48584e;
+}
+
+.search,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pagination {
+  justify-content: flex-end;
+  margin-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.empty {
+  padding-block: 1.15rem 0.5rem;
+}
+
+.form,
+.formFields,
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+}
+
+.formFields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  gap: 0.35rem;
+  font-size: 0.93rem;
+  font-weight: 800;
+}
+
+.search input,
+.field :is(input, textarea, select) {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #acbcae;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: var(--admin-ink);
+  font: inherit;
+  font-weight: 600;
+  caret-color: var(--admin-accent);
+}
+
+.search input {
+  width: min(100%, 15rem);
+}
+
+.search input::placeholder {
+  color: var(--admin-muted);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.fieldHelp {
+  font-size: 0.86rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.52rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--admin-accent);
+  color: #fff;
+}
+
+.primaryButton:hover {
+  background: #104333;
+}
+
+.secondaryButton {
+  border-color: #b8c8ba;
+  background: var(--admin-paper);
+  color: var(--admin-accent);
+}
+
+.secondaryButton:hover {
+  background: #ebf2e5;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.textLink,
+.backLink {
+  color: var(--admin-accent);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: #859e71;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.textLink:hover,
+.backLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.backLink {
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 0.9rem;
+  font-size: 0.89rem;
+}
+
+.error,
+.success {
+  margin: 0;
+  font-size: 0.89rem;
+  font-weight: 800;
+}
+
+.error {
+  color: #9d2523;
+}
+
+.success {
+  color: #215c3e;
+}
+
+.login {
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: #133f33;
+}
+
+.loginPanel {
+  display: grid;
+  gap: 1.2rem;
+  width: min(100%, 28rem);
+  padding: 2rem;
+  border-radius: 1rem;
+  background: var(--admin-paper);
+}
+
+.login h1 {
+  margin-bottom: 0;
+  font-size: 1.85rem;
+}
+
+.loginPanel .brandLogo {
+  height: 3rem;
+}
+
+.loginPanel .backLink {
+  margin-bottom: 0;
+}
+
+.visuallyHidden,
+.skipLink:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skipLink:focus {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  background: var(--admin-paper);
+  padding: 0.5rem 0.8rem;
+}
+
+@media (max-width: 60rem) {
+  .shell {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .overviewGrid,
+  .editGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .content,
+  .topbar {
+    padding-inline: 1.4rem;
+  }
+}
+
+@media (max-width: 44rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .nav {
+    flex: 1 0 100%;
+    flex-direction: row;
+    order: 1;
+  }
+
+  .publicLink {
+    margin-top: 0;
+  }
+
+  .content,
+  .topbar {
+    padding-inline: 1rem;
+  }
+
+  .topbar {
+    min-height: 3.7rem;
+  }
+
+  .content {
+    padding-top: 1.45rem;
+  }
+
+  .overview {
+    min-height: 0;
+    padding: 1.05rem;
+  }
+
+  .overviewMascot {
+    display: none;
+  }
+
+  .card,
+  .loginPanel {
+    padding: 1rem;
+  }
+
+  .table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .table :is(th, td) {
+    padding: 0.65rem 0.5rem;
+  }
+
+  .table .extraColumn {
+    display: none;
+  }
+
+  .actionColumn {
+    width: 4.6rem;
+  }
+
+  .mobileStatus {
+    display: block;
+    margin-top: 0.3rem;
+  }
+}

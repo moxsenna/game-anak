@@ -1,0 +1,117 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("assets/fonts/Fredoka.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 42%, #fef9c3 78%, #bbf7d0 100%);
+      font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+    }
+    .payoff-meadow {
+      position: absolute;
+      left: -80px;
+      right: -80px;
+      bottom: -60px;
+      height: 460px;
+      background: linear-gradient(180deg, #86efac 0%, #4ade80 100%);
+      border-radius: 50% 50% 0 0 / 100px 100px 0 0;
+    }
+    .payoff-star {
+      position: absolute;
+      z-index: 6;
+    }
+    .payoff-bubble {
+      position: absolute;
+      left: 84px;
+      right: 84px;
+      top: 290px;
+      background: #ffffff;
+      border: 6px solid #f59e0b;
+      border-radius: 38px;
+      padding: 36px 36px;
+      text-align: center;
+      box-shadow: 0 24px 54px rgba(217, 119, 6, 0.24);
+      opacity: 0;
+      z-index: 6;
+    }
+    .payoff-bubble h2 {
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 700;
+      font-size: 58px;
+      line-height: 1.15;
+      color: #4f46e5;
+    }
+    .payoff-photo-card {
+      position: absolute;
+      left: 84px;
+      right: 84px;
+      top: 520px;
+      height: 600px;
+      border-radius: 40px;
+      border: 8px solid #ffffff;
+      box-shadow: 0 28px 64px rgba(30, 41, 59, 0.22);
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .payoff-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+    .payoff-kiko {
+      position: absolute;
+      right: 64px;
+      top: 960px;
+      width: 270px;
+      height: 270px;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 28px rgba(30, 41, 59, 0.24));
+      z-index: 7;
+    }
+  </style>
+
+  <div id="root" data-composition-id="payoff" data-width="1080" data-height="1920">
+    <div class="payoff-meadow" data-layout-allow-overflow></div>
+
+    <svg class="payoff-star" id="star-1" style="left: 100px; top: 485px; width: 88px; height: 88px" viewBox="0 0 64 64">
+      <polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="#F59E0B" stroke="#D97706" stroke-width="3" />
+    </svg>
+    <svg class="payoff-star" id="star-2" style="left: 488px; top: 462px; width: 104px; height: 104px" viewBox="0 0 64 64">
+      <polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="#FBBF24" stroke="#D97706" stroke-width="3" />
+    </svg>
+    <svg class="payoff-star" id="star-3" style="right: 100px; top: 490px; width: 84px; height: 84px" viewBox="0 0 64 64">
+      <polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="#F59E0B" stroke="#D97706" stroke-width="3" />
+    </svg>
+
+    <div class="payoff-bubble" id="payoff-bubble">
+      <h2>“Ma, aku tahu caranya!”</h2>
+    </div>
+
+    <div class="payoff-photo-card" id="payoff-card">
+      <img class="payoff-photo" id="payoff-photo" src="assets/logiko-keluarga-hijab.webp" alt="Ibu berhijab dan anak tersenyum bersama" />
+    </div>
+
+    <img class="payoff-kiko" id="payoff-kiko" src="assets/kiko/kiko-merayakan.webp" alt="Kiko Merayakan" />
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#payoff-card", { y: 40, scale: 0.92, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, 0);
+    tl.fromTo("#payoff-photo", { scale: 1.0 }, { scale: 1.06, duration: 5.2, ease: "power1.inOut" }, 0);
+    tl.fromTo("#payoff-kiko", { y: 90, scale: 0.75, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "elastic.out(1, 0.5)" }, 0.2);
+    tl.fromTo("#star-1", { scale: 0, rotation: -35, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.6);
+    tl.fromTo("#star-2", { scale: 0, rotation: 25, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.75);
+    tl.fromTo("#star-3", { scale: 0, rotation: -20, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.9);
+    tl.fromTo("#payoff-bubble", { scale: 0.6, y: 30, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.42, ease: "back.out(1.6)" }, 3.05);
+    tl.fromTo("#payoff-kiko", { y: 0 }, { y: -28, duration: 0.28, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, 3.1);
+    window.__timelines["payoff"] = tl;
+  </script>
+</template>

@@ -16,6 +16,14 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Panel admin Logiko
+
+1. Terapkan migrasi Drizzle hingga `0004_admin_game_catalog` pada basis data lingkungan tujuan. Jika konfigurasi lokal tersimpan di `.env`, jalankan `node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate`.
+2. Masuk atau buat akun Logiko yang akan Anda gunakan sebagai admin. Ambil ID akun dari tabel `"user"` dengan `SELECT id FROM "user" WHERE email = 'email-akun-anda';`.
+3. Isi `ADMIN_USER_IDS` pada lingkungan server dengan ID akun tersebut. Pisahkan beberapa ID dengan koma. Setelah server memuat konfigurasi baru, buka `/admin` dan masuk dengan akun Logiko tersebut.
+
+Panel menyediakan pencarian akun, pengubahan nama, pencabutan sesi pemain, serta pengaturan judul, deskripsi, dan publikasi game bawaan. Perubahan publikasi berlaku pada katalog dan tautan bermain saat online. Perangkat yang sedang offline masih dapat memakai salinan game yang disimpan sebelumnya.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

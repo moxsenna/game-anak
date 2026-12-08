@@ -14,7 +14,11 @@ export default async function SupportPage() {
     <PolicyPage title="Bantuan Orang Tua">
       {emailLink && <p>Email <a href={emailLink}>{email}</a></p>}
       {whatsappLink && <p><a href={whatsappLink}>Hubungi melalui WhatsApp</a></p>}
-      {!emailLink && !whatsappLink && <p>Kanal bantuan Logiko sedang disiapkan.</p>}
+      <h2>Pembayaran dan akses</h2>
+      <p>Buka kembali halaman status dari pesanan QRIS, lalu pilih Periksa lagi. Masuk dengan akun yang dipakai membuat pesanan.</p>
+      <h2>Tidak bisa masuk?</h2>
+      <p><a href="/reset-password">Minta tautan kata sandi baru</a> untuk alamat email akun orang tua.</p>
+      {!emailLink && !whatsappLink && <p>Kanal kontak belum tersedia. Simpan referensi pesanan dan bukti pembayaran agar dapat diperiksa ketika kanal bantuan aktif.</p>}
       <p>Untuk kendala pembayaran, sebutkan email akun orang tua dan referensi pesanan. Hindari menyertakan kata sandi, PIN, kode OTP, atau data anak.</p>
     </PolicyPage>
   );

@@ -12,11 +12,11 @@ import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 
-export function BalanceGameRunner() {
+export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
   const router = useRouter();
   const audio = useGameAudio();
-  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
-  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
+  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
   const attempt = useLevelAttempt();
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
@@ -239,16 +239,18 @@ export function BalanceGameRunner() {
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
           onSelectLevel={(id, isLocked) => {
+            const index = BALANCE_LEVELS.findIndex((item) => item.id === id);
+            if (index < 0) return;
             if (isLocked) {
               audio.playTap();
-              setShowUnlockFlow(true);
+              setLockedLevelIndex(index);
               return;
             }
-            changeLevel(BALANCE_LEVELS.findIndex((item) => item.id === id));
+            changeLevel(index);
           }}
         />
         <GameStageCard
-          levelTag={`LEVEL ${level.id} • TIMBANGAN AJAIB`}
+          levelTag={`Level ${level.id} • ${worldTitle}`}
           title={level.title ?? "Seimbangkan Timbangan!"}
           hint={level.hint}
           tagTone="indigo"
@@ -348,7 +350,7 @@ export function BalanceGameRunner() {
         onNextLevel={() => {
           if (nextLevel && !isFreeLevel(nextLevel) && !isPaidUnlocked) {
             attempt.closeWin();
-            setShowUnlockFlow(true);
+            setLockedLevelIndex(nextIndex);
             return;
           }
           if (nextLevel) {
@@ -361,10 +363,15 @@ export function BalanceGameRunner() {
         onReplay={() => changeLevel(currentIndex)}
       />
       <PaidUnlockFlow
-        open={showUnlockFlow}
+        open={lockedLevelIndex !== null}
         authenticated={authenticated}
+        accessUnavailable={isUnavailable}
+        levelLabel={lockedLevelIndex === null ? undefined : `Level ${BALANCE_LEVELS[lockedLevelIndex].id}`}
         onRefreshEntitlements={refresh}
-        onClose={() => setShowUnlockFlow(false)}
+        onUnlocked={() => {
+          if (lockedLevelIndex !== null) changeLevel(lockedLevelIndex);
+        }}
+        onClose={() => setLockedLevelIndex(null)}
       />
     </div>
   );

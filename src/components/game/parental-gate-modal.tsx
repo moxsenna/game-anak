@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ModalDialog, TactileButton } from "@/components/ui";
+import { useRef, useState } from "react";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 
 interface GateChallenge {
   prompt: string;
@@ -10,11 +10,23 @@ interface GateChallenge {
 }
 
 const GATE_CHALLENGES: GateChallenge[] = [
-  { prompt: "12 + 7 = ?", answer: 19, choices: [17, 19, 21] },
-  { prompt: "15 + 8 = ?", answer: 23, choices: [21, 23, 25] },
-  { prompt: "14 + 9 = ?", answer: 23, choices: [22, 23, 24] },
-  { prompt: "18 + 6 = ?", answer: 24, choices: [22, 24, 26] },
+  { prompt: "12 + 7 = ?", answer: 19, choices: [16, 17, 19] },
+  { prompt: "15 + 6 = ?", answer: 21, choices: [21, 22, 25] },
+  { prompt: "14 + 9 = ?", answer: 23, choices: [21, 23, 26] },
+  { prompt: "18 + 6 = ?", answer: 24, choices: [22, 23, 24] },
 ];
+
+function pickChallenge(previousPrompt?: string): GateChallenge {
+  const available = GATE_CHALLENGES.filter(({ prompt }) => prompt !== previousPrompt);
+  const challenge = available[Math.floor(Math.random() * available.length)];
+  const choices = [...challenge.choices];
+  for (let index = choices.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [choices[index], choices[swap]] = [choices[swap], choices[index]];
+  }
+
+  return { ...challenge, choices };
+}
 
 export interface ParentalGateModalProps {
   open: boolean;
@@ -24,70 +36,65 @@ export interface ParentalGateModalProps {
   description?: string;
 }
 
-/**
- * Simple arithmetic verification gate to keep children out of parent/checkout screens.
- */
-export function ParentalGateModal({
-  open,
+export function ParentalGateModal({ open, ...props }: ParentalGateModalProps) {
+  return open ? <ParentalGateChallenge {...props} /> : null;
+}
+
+function ParentalGateChallenge({
   onClose,
   onVerified,
   onWrongAnswer,
-  description = "Untuk melanjutkan ke pengaturan orang tua, jawab soal berikut.",
-}: ParentalGateModalProps) {
-  const [challengeIndex, setChallengeIndex] = useState(0);
-  const [errorMessage, setErrorMessage] = useState("");
+  description = "Pilih jawaban untuk melanjutkan ke pengaturan orang tua.",
+}: Omit<ParentalGateModalProps, "open">) {
+  const [challenge, setChallenge] = useState(pickChallenge);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const question = useRef<HTMLLegendElement>(null);
 
-  const challenge = GATE_CHALLENGES[challengeIndex % GATE_CHALLENGES.length];
-
-  const handleClose = () => {
-    setErrorMessage("");
-    setChallengeIndex((prev) => (prev + 1) % GATE_CHALLENGES.length);
-    onClose();
-  };
-
-  const handleSelect = (choice: number) => {
+  function handleSelect(choice: number) {
     if (choice === challenge.answer) {
-      setErrorMessage("");
-      setChallengeIndex((prev) => (prev + 1) % GATE_CHALLENGES.length);
       onVerified();
-    } else {
-      setErrorMessage("Jawaban belum tepat. Coba lagi ya, Ayah/Bunda!");
-      onWrongAnswer?.();
+      return;
     }
-  };
+
+    onWrongAnswer?.();
+    setShowFeedback(true);
+    setChallenge(pickChallenge(challenge.prompt));
+    requestAnimationFrame(() => question.current?.focus({ preventScroll: true }));
+  }
 
   return (
     <ModalDialog
-      open={open}
-      onClose={handleClose}
-      bannerText="VERIFIKASI ORANG TUA"
-      bannerTone="amber"
-      icon="🔒"
+      open
+      onClose={onClose}
+      align="left"
+      maxWidthClass="max-w-[380px]"
       title="Khusus Ayah & Bunda"
       subtitle={description}
     >
-      <div className="mb-3.5 rounded-2xl bg-slate-100 px-4 py-3 font-display text-2xl font-bold text-[var(--text)]">
-        {challenge.prompt}
-      </div>
+      <fieldset className="min-w-0">
+        <legend
+          ref={question}
+          tabIndex={-1}
+          className="font-display w-full rounded-xl bg-[#eaf0d9] px-3 py-3 text-center text-3xl font-semibold text-emerald-950 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+        >
+          {challenge.prompt}
+        </legend>
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
+          {challenge.choices.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              onClick={() => handleSelect(choice)}
+              className="font-display min-h-13 cursor-pointer rounded-xl border-2 border-[#d5dcc9] bg-white text-xl font-semibold text-emerald-950 tabular-nums hover:border-emerald-700 hover:bg-[#eaf0d9] active:bg-[#dce8c7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
-      <div className="flex flex-wrap justify-center gap-3">
-        {challenge.choices.map((choice) => (
-          <TactileButton
-            key={choice}
-            variant="amber"
-            size="tile"
-            onClick={() => handleSelect(choice)}
-          >
-            {choice}
-          </TactileButton>
-        ))}
-      </div>
-
-      <p
-        role="status"
-        className="mt-2.5 min-h-[20px] text-xs font-extrabold text-[var(--danger)]"
-      >
-        {errorMessage}
+      <p role="status" className="rounded-lg bg-rose-50 text-sm font-bold text-rose-900 not-empty:mt-3 not-empty:px-3 not-empty:py-2">
+        {showFeedback ? "Belum tepat. Coba jawab soal yang baru." : ""}
       </p>
     </ModalDialog>
   );

@@ -1,0 +1,62 @@
+.playfield {
+  --star-slot: clamp(1.55rem, 7vw, 1.9rem);
+  --kiko-size: 4rem;
+  --kiko-gap: .35rem;
+  display: grid;
+  justify-items: center;
+  gap: var(--kiko-gap);
+}
+
+.kiko {
+  width: var(--kiko-size);
+  height: var(--kiko-size);
+}
+
+.kiko[data-taking] {
+  animation: catch-star var(--kiko-turn) ease-out both;
+}
+
+.stars {
+  display: flex;
+  min-height: var(--star-slot);
+}
+
+.star {
+  display: grid;
+  width: var(--star-slot);
+  height: var(--star-slot);
+  place-items: center;
+  font-size: clamp(1.15rem, 5vw, 1.45rem);
+}
+
+.star[data-kiko-star] {
+  position: relative;
+  z-index: 1;
+  animation: collect-star calc(var(--kiko-turn) - 110ms) cubic-bezier(.26, .65, .3, 1) var(--star-delay) both;
+}
+
+@keyframes collect-star {
+  24% { transform: translateY(.15rem) scale(1.15); }
+  74% { opacity: 1; }
+  100% {
+    transform: translate(
+      calc(var(--star-slot) * var(--star-offset)),
+      calc(-1 * (var(--star-slot) / 2 + var(--kiko-gap) + var(--kiko-size) / 2))
+    ) scale(.38);
+    opacity: 0;
+  }
+}
+
+@keyframes catch-star {
+  0%, 100% { transform: translateY(0); }
+  55% { transform: translateY(.3rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiko[data-taking] { animation: none; }
+  .star[data-kiko-star] { animation: fade-star 160ms ease-out both; }
+}
+
+@keyframes fade-star {
+  to { opacity: .25; }
+}

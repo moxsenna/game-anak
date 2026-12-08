@@ -34,6 +34,7 @@ export default function OfflinePage() {
             Coba Lagi
           </button>
 
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/play"
             className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--bg-card)] px-5 py-3 text-sm font-extrabold text-[var(--text)] transition-colors hover:bg-slate-50"

@@ -9,6 +9,7 @@ vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: context }));
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   execute.mockReset();
   context.mockReset();
 });
@@ -37,4 +38,20 @@ it("returns 429 from the configured Worker rate limiter", async () => {
   expect(limit).toHaveBeenCalledWith({ key: "parent-1" });
   expect(response?.status).toBe(429);
   expect(response?.headers.get("Retry-After")).toBe("60");
+});
+
+it("continues in Next.js development when the rate limit binding fails", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  context.mockReturnValue({ env: { AUTH_RATE_LIMITER: { limit: vi.fn().mockRejectedValue(new Error()) } } });
+
+  expect(await enforceRateLimit("AUTH_RATE_LIMITER", "client")).toBeUndefined();
+});
+
+it("returns 503 when the rate limit binding is unavailable in production", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  context.mockReturnValue({ env: {} });
+
+  expect((await enforceRateLimit("AUTH_RATE_LIMITER", "client"))?.status).toBe(503);
+  expect(log).toHaveBeenCalledWith(expect.stringContaining("rate_limit_unavailable"));
 });

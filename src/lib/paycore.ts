@@ -1,4 +1,5 @@
 import type { PricingPlanId } from "@/lib/game-types";
+import { PRICING_PLANS } from "@/lib/pricing-plans";
 
 export interface PayCorePlanSpec {
   productKey: string;
@@ -11,13 +12,13 @@ export const PAYCORE_PLAN_CATALOG: Record<PricingPlanId, PayCorePlanSpec> = {
   lifetime_49k: {
     productKey: "logika_lifetime_49k",
     description: "Logiko — Akses Penuh Selamanya",
-    amount: 49000,
+    amount: PRICING_PLANS.lifetime_49k.amount,
     currency: "IDR",
   },
   monthly_40k: {
     productKey: "logika_monthly_40k",
     description: "Logiko — Paket Bulanan",
-    amount: 40000,
+    amount: PRICING_PLANS.monthly_40k.amount,
     currency: "IDR",
   },
 };

@@ -12,13 +12,13 @@ Fondasi teknis inti dan pengalaman bermain dasar sudah terbentuk:
 - **Framework & Deploy Target:** Next.js `16.5.0`, React `19.3.1`, `@opennextjs/cloudflare` (`^1.20.20`), `wrangler` (`^4.171.0`), [next.config.ts](../next.config.ts), [open-next.config.ts](../open-next.config.ts), dan [wrangler.jsonc](../wrangler.jsonc).
 - **Database & Skema Awal:** Drizzle ORM (`^0.45.4`) + `@neondatabase/serverless` (`^1.2.2`) dengan [schema.ts](../src/db/schema.ts) (`user`, `session`, `account`, `verification`, `child_profiles`, `entitlements`, `level_progress`) yang sudah di-push ke Neon.
 - **Autentikasi Dasar:** Better Auth (`^1.7.29`) di [auth.ts](../src/lib/auth.ts) dan handler [route.ts](../src/app/api/auth/%5B...all%5D/route.ts) dengan `emailAndPassword` serta header IP `cf-connecting-ip`.
-- **Konten Permainan Saat Ini:** **18 level demo gratis** (`free: true`) di 6 dunia:
-  - `Timbangan Ajaib` (`/play/balance`): 3 level ([levels.ts](../src/data/levels.ts))
-  - `Jembatan Pola` (`/play/pattern`): 3 level ([levels.ts](../src/data/levels.ts))
-  - `Target Angka` (`/play/target`): 3 level ([levels.ts](../src/data/levels.ts))
-  - `Jejak Kiko` (`/play/maze`): 3 level ([logic-levels.ts](../src/data/logic-levels.ts))
-  - `Gudang Bentuk` (`/play/sorting`): 3 level ([logic-levels.ts](../src/data/logic-levels.ts))
-  - `Urutan Cerita` (`/play/story`): 3 level ([logic-levels.ts](../src/data/logic-levels.ts))
+- **Konten Permainan Saat Ini:** **30 level demo gratis** (`free: true`) di 6 dunia:
+  - `Timbangan Ajaib` (`/play/balance`): 5 level ([levels.ts](../src/data/levels.ts))
+  - `Jembatan Pola` (`/play/pattern`): 5 level ([levels.ts](../src/data/levels.ts))
+  - `Target Angka` (`/play/target`): 5 level ([levels.ts](../src/data/levels.ts))
+  - `Jejak Kiko` (`/play/maze`): 5 level ([logic-levels.ts](../src/data/logic-levels.ts))
+  - `Gudang Bentuk` (`/play/sorting`): 5 level ([logic-levels.ts](../src/data/logic-levels.ts))
+  - `Urutan Cerita` (`/play/story`): 5 level ([logic-levels.ts](../src/data/logic-levels.ts))
 - **PWA, Audio, & UI:** Manifest di [manifest.ts](../src/app/manifest.ts), Service Worker offline di [sw.js](../public/sw.js), audio BGM terkompres (~610 KB/track) + suara Kiko + *auto-ducking* di [use-game-audio.ts](../src/hooks/use-game-audio.ts), serta galeri komponen di `/preview` dan `/preview/komponen`.
 
 **Kesimpulan Status:** Proyek saat ini berada pada tahap **prototipe fungsional / demo interaktif**, **belum siap jual dan belum siap rilis produksi**.
@@ -49,7 +49,7 @@ Fondasi teknis inti dan pengalaman bermain dasar sudah terbentuk:
 
 ### 2.4 Cakupan Konten Level & Navigasi Bab (Terpasang — 1.200 Level)
 - **Status Terbaru:**
-  - Tersedia **1.200 level** (200 level × 6 modul di `src/data/levels/*.ts`, Level 1–3 gratis, Level 4–200 terkunci paywall) beserta pengelompokan bab di [level-stepper.tsx](../src/components/game/level-stepper.tsx).
+  - Tersedia **1.200 level** (200 level × 6 modul di `src/data/levels/*.ts`, Level 1–5 gratis, Level 6–200 terkunci paywall) beserta pengelompokan bab di [level-stepper.tsx](../src/components/game/level-stepper.tsx).
   - Skrip validator `pnpm run validate:levels` ([validate-levels.ts](../scripts/validate-levels.ts)) memvalidasi seluruh 1.200 level.
 
 ### 2.5 Build & Deploy Cloudflare Workers (`@opennextjs/cloudflare`)
@@ -87,7 +87,7 @@ Fondasi teknis inti dan pengalaman bermain dasar sudah terbentuk:
 - Gunakan `pnpm test` untuk unit test, `pnpm run validate:levels` untuk validator 1.200 level, dan `pnpm run test:e2e` untuk Playwright di build produksi. Pasang Chromium dengan `pnpm exec playwright install chromium` atau set `PLAYWRIGHT_CHANNEL=chrome` jika Chrome sudah terpasang. Playwright mensimulasikan login, checkout, dan status transaksi.
 - `GET /api/health` memeriksa konektivitas database serta mengembalikan 503 saat database tidak tersedia. Workers Observability mengumpulkan log terstruktur. Binding Cloudflare membatasi POST autentikasi (15/menit per IP) dan checkout (5/menit per akun) di setiap lokasi Cloudflare.
 - [Migrasi P1](../drizzle/0001_p1_production_readiness.sql) menambah kolom persetujuan dan status CAPI. Periksa riwayat migrasi staging dan terapkan migrasi ini sebelum menguji alur lengkap. Verifikasi batas permintaan, kesehatan database, pengiriman Meta, transaksi QRIS sandbox, dan PWA di perangkat target sebelum rilis.
-- Build produksi Next.js dan enam skenario Playwright lulus. Build OpenNext di Windows mencapai tahap bundling, lalu berhenti saat membuat symlink (`EPERM`). Verifikasi bundel Worker melalui Linux atau WSL.
+- Build produksi Next.js, lint, pemeriksaan migrasi Drizzle, validator 1.200 level, 15 unit test, dan enam skenario Playwright lulus. Build OpenNext berhasil di Ubuntu 24.04 melalui WSL dan menghasilkan `.open-next/worker.js`. Build native Windows berhenti saat membuat symlink (`EPERM`).
 
 ---
 
@@ -105,6 +105,6 @@ Fondasi teknis inti dan pengalaman bermain dasar sudah terbentuk:
 | Fase | Fokus Utama | Kriteria Selesai |
 | --- | --- | --- |
 | **Fase 1: Infrastruktur & Skema** | Perbaiki `gameModuleEnum`, generate migrasi Drizzle, uji `opennextjs-cloudflare build` & `wrangler dev`. | Worker berjalan di `workerd` lokal tanpa error koneksi Neon & Better Auth. |
-| **Fase 2: Akun, Sync & Paywall** | Bangun UI Auth Orang Tua, profil anak, `/api/progress/sync`, integrasi Midtrans/Xendit/Mayar + webhook, dan kunci Level 4+. | Pembayaran uji (QRIS sandbox) mengubah status `entitlements` di Neon dan membuka level terkunci lintas perangkat. |
+| **Fase 2: Akun, Sync & Paywall** | Bangun UI Auth Orang Tua, profil anak, `/api/progress/sync`, integrasi Midtrans/Xendit/Mayar + webhook, dan kunci Level 6+. | Pembayaran uji (QRIS sandbox) mengubah status `entitlements` di Neon dan membuka level terkunci lintas perangkat. |
 | **Fase 3: Konten MVP Berbayar** | Tambah level terkurasi (minimal 15–25 level/modul), pemilih bab/level, dan validator soal otomatis. | Minimal 90–150 level tervalidasi dapat dimainkan mulus di HP. |
 | **Fase 4: Kepatuhan, PWA & Launch** | Tambah `/privacy`, `/terms`, halaman support, Meta Pixel/CAPI di funnel orang tua, bersihkan `.png` duplikat, precache `/play/*`, jalankan E2E + Lighthouse PWA. | Siap deploy ke Cloudflare Workers produksi & siap dijalankan iklan akuisisi. |

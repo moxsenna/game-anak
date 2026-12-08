@@ -4,56 +4,42 @@ import Link from "next/link";
 import { GameLink } from "./game-link";
 import { useState } from "react";
 import { GameHud, InstallGuideModal, ModuleCard, PaidUnlockFlow } from "@/components/game";
-import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "@/data/levels";
-import { LOGIC_WORLD_IDS, LOGIC_WORLDS } from "@/data/logic-levels";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { CHALLENGE_WORLD_IDS } from "@/lib/game-types";
+import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
 import { KikoMascot } from "./kiko-mascot";
 
-const WORLDS = [
-  {
-    id: "target",
-    title: "Target Angka",
-    subtitle: "Gabungkan kartu untuk mencapai angka tujuan.",
-    href: "/play/target",
-    levels: TARGET_LEVELS,
-  },
-  {
-    id: "pattern",
-    title: "Jembatan Pola",
-    subtitle: "Isi keping yang hilang agar Kiko bisa menyeberang.",
-    href: "/play/pattern",
-    levels: PATTERN_LEVELS,
-  },
-  {
-    id: "balance",
-    title: "Timbangan Ajaib",
-    subtitle: "Samakan jumlah di kedua sisi timbangan.",
-    href: "/play/balance",
-    levels: BALANCE_LEVELS,
-  },
-  ...LOGIC_WORLD_IDS.map((id) => ({ id, href: `/play/${id}`, ...LOGIC_WORLDS[id] })),
-] as const;
-
-export function HomeHub() {
+export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const audio = useGameAudio();
-  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
+  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const { progress, totalStars } = useLocalProgress();
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [showUnlockFlow, setShowUnlockFlow] = useState(false);
 
-  const worlds = WORLDS.map((world) => ({
-    ...world,
-    completed: world.levels.filter((level) => progress.completed[world.id].includes(level.id)).length,
-  }));
-  const unfinished = worlds.filter((world) => world.completed < world.levels.length);
+  const worlds = catalog.map((world) => {
+    const completedIds = new Set(progress.completed[world.id]);
+    return {
+      ...world,
+      completed: world.levelIds.filter((id) => completedIds.has(id)).length,
+      remainingFreeLevels: world.freeLevelIds.filter((id) => !completedIds.has(id)).length,
+    };
+  });
+  const challengeIds = new Set<string>(CHALLENGE_WORLD_IDS);
+  const mainWorlds = worlds.filter((world) => !challengeIds.has(world.id));
+  const challenges = worlds.filter((world) => challengeIds.has(world.id));
+  const unfinished = worlds.filter((world) => isPaidUnlocked
+    ? world.completed < world.levelIds.length
+    : world.remainingFreeLevels > 0);
   const nextWorld =
     unfinished.find((world) => world.id === progress.lastCompletedWorld && world.completed > 0) ??
     unfinished.find((world) => world.completed > 0) ??
     unfinished[0];
   const hasProgress = worlds.some((world) => world.completed > 0);
-  const action = !hasProgress ? "Mulai Main" : nextWorld ? "Lanjut Main" : "Main Lagi";
+  const action = !nextWorld ? "Pilih Dunia"
+    : !hasProgress ? "Mulai Main"
+      : nextWorld.completed > 0 ? "Lanjut Main" : "Coba Dunia Lain";
 
   return (
     <div className="flex flex-1 flex-col items-center px-4 py-4 sm:py-8">
@@ -90,8 +76,8 @@ export function HomeHub() {
             />
           </div>
           <GameLink
-            href={(nextWorld ?? worlds[0]).href}
-            onNavigate={audio.playWelcome}
+            href={nextWorld?.href ?? "/play#worlds-heading"}
+            onNavigate={nextWorld ? audio.playWelcome : undefined}
             className="game-gloss font-display mt-2 flex min-h-13 items-center justify-center gap-2 rounded-2xl border-2 border-amber-700 bg-amber-300 px-4 text-xl font-semibold text-amber-950 shadow-[0_4px_0_#a96217] transition-transform hover:-translate-y-0.5 active:translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-100"
           >
             <span className="relative z-10">{action}</span>
@@ -100,18 +86,26 @@ export function HomeHub() {
         </section>
 
         <section aria-labelledby="worlds-heading">
-          <h2 id="worlds-heading" className="mb-2 px-1 text-xl font-semibold">Pilih Dunia</h2>
-          <div className="flex flex-col gap-2.5">
-            {worlds.map((world) => (
-              <ModuleCard
-                key={world.id}
-                module={world}
-                totalLevels={world.levels.length}
-                completedLevels={world.completed}
-                onPlay={audio.playWelcome}
-              />
-            ))}
-          </div>
+          <h2 id="worlds-heading" tabIndex={-1} className="mb-2 scroll-mt-4 px-1 text-xl font-semibold">Pilih Dunia</h2>
+          {worlds.length === 0 ? <p className="rounded-2xl bg-white/75 p-4 text-sm">Belum ada dunia yang tersedia. Coba lagi nanti, ya.</p> : null}
+          {mainWorlds.length > 0 && challenges.length > 0 ? (
+            <a href="#tantangan" className="mb-2 inline-flex min-h-11 items-center px-1 text-sm font-bold text-emerald-950 underline">Lihat tantangan tambahan ↓</a>
+          ) : null}
+          {[{ label: "Dunia utama", id: "dunia-utama", items: mainWorlds }, { label: "Tantangan tambahan", id: "tantangan", items: challenges }].map(({ label, id, items }) => items.length ? (
+            <div key={id} className="mb-4 grid gap-2.5">
+              <h3 id={id} tabIndex={-1} className="scroll-mt-4 px-1 text-sm font-bold">{label}</h3>
+              {items.map((world) => (
+                <ModuleCard
+                  key={world.id}
+                  module={world}
+                  totalLevels={world.levelIds.length}
+                  completedLevels={world.completed}
+                  remainingFreeLevels={isPaidUnlocked ? undefined : world.remainingFreeLevels}
+                  onPlay={audio.playWelcome}
+                />
+              ))}
+            </div>
+          ) : null)}
         </section>
 
         <details className="group rounded-2xl bg-white/75 px-4 text-sm text-[var(--text)]">
@@ -131,7 +125,7 @@ export function HomeHub() {
                   setShowUnlockFlow(true);
                 }}
               >
-                {authenticated ? "Buka Akses Penuh (QRIS)" : "Masuk / Buka Akses Penuh"}
+                Lihat pilihan akses
               </button>
             ) : (
               <span className="flex min-h-11 items-center font-bold text-emerald-800">
@@ -154,7 +148,7 @@ export function HomeHub() {
               Pratinjau Komponen
             </Link>
             <Link href="/preview/komponen" className="flex min-h-11 items-center font-bold text-emerald-900 underline underline-offset-4">
-              Galeri 48 Bab
+              Galeri Komponen
             </Link>
             </>)}
           </div>
@@ -165,6 +159,7 @@ export function HomeHub() {
       <PaidUnlockFlow
         open={showUnlockFlow}
         authenticated={authenticated}
+        accessUnavailable={isUnavailable}
         onRefreshEntitlements={refresh}
         onClose={() => setShowUnlockFlow(false)}
       />

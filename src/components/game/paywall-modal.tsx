@@ -1,118 +1,118 @@
 "use client";
 
-import { useState } from "react";
-import { BadgePill, ModalDialog, TactileButton } from "@/components/ui";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import type { PricingPlanId } from "@/lib/game-types";
+import { formatRupiah, PRICING_PLANS } from "@/lib/pricing-plans";
+
+const PLAN_IDS = ["lifetime_49k", "monthly_40k"] as const;
 
 export interface PaywallModalProps {
   open: boolean;
   onClose: () => void;
   onCheckout: (plan: PricingPlanId) => void;
+  requiresSignIn?: boolean;
   isSubmitting?: boolean;
+  initialPlan?: PricingPlanId;
+  levelLabel?: string;
+  error?: string | null;
   helperNote?: string;
 }
 
-/**
- * Decoy-pricing paywall modal comparing Rp40.000/mo vs Rp49.000 lifetime unlock.
- */
 export function PaywallModal({
   open,
   onClose,
   onCheckout,
+  requiresSignIn = false,
   isSubmitting = false,
+  initialPlan = "lifetime_49k",
+  levelLabel,
+  error,
   helperNote,
 }: PaywallModalProps) {
-  const [selectedPlan, setSelectedPlan] =
-    useState<PricingPlanId>("lifetime_49k");
+  const groupName = useId();
+  const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>(initialPlan);
+  const total = formatRupiah(PRICING_PLANS[selectedPlan].amount);
 
   return (
     <ModalDialog
       open={open}
       onClose={onClose}
-      bannerText="BUKA SEMUA DUNIA"
-      bannerTone="indigo"
-      maxWidthClass="max-w-[420px]"
-      title="Akses Penuh Logika Anak"
-      subtitle="Anak suka mainnya? Buka semua level di enam dunia Logiko."
+      closeOnBackdrop={!isSubmitting}
+      align="left"
+      maxWidthClass="max-w-[440px]"
+      title="Buka semua level Logiko"
+      subtitle={levelLabel ? `${levelLabel} terbuka dengan salah satu paket di bawah.` : "Akses penuh untuk semua dunia Logiko."}
     >
-      <div className="-mt-2 mb-3 flex justify-center">
-        <BadgePill tone="emerald">PERMAINAN BEBAS IKLAN</BadgePill>
-      </div>
+      <p className="mb-3 text-sm font-semibold text-emerald-950">
+        Semua level bebas iklan. Hingga 3 profil anak dengan sinkronisasi progres opsional.
+      </p>
 
-      <div className="my-4 flex flex-col gap-3 text-left">
-        {/* Decoy plan */}
-        <button
-          type="button"
-          onClick={() => setSelectedPlan("monthly_40k")}
-          className={[
-            "w-full cursor-pointer rounded-[18px] border-2 p-3.5 text-left transition-all",
-            selectedPlan === "monthly_40k"
-              ? "border-slate-500 bg-slate-50 ring-2 ring-slate-400"
-              : "border-[var(--border)] bg-slate-50/85 opacity-85",
-          ].join(" ")}
-        >
-          <div className="flex items-center justify-between gap-2 font-extrabold text-[var(--text)]">
-            <span>Paket Bulanan</span>
-            <span className="font-display text-xl text-[var(--muted)]">
-              Rp40.000<small className="text-xs font-bold">/bln</small>
-            </span>
-          </div>
-          <p className="mt-1 text-xs font-semibold text-[var(--muted)]">
-            Akses 30 hari, tanpa tagihan otomatis.
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        onCheckout(selectedPlan);
+      }}>
+        <fieldset disabled={isSubmitting} className="space-y-2">
+          <legend className="mb-2 text-sm font-extrabold text-emerald-950">Pilih durasi akses</legend>
+          {PLAN_IDS.map((id) => {
+            const plan = PRICING_PLANS[id];
+            return (
+              <label key={id} className="relative block cursor-pointer has-disabled:cursor-wait">
+                <input
+                  type="radio"
+                  name={groupName}
+                  value={id}
+                  checked={selectedPlan === id}
+                  onChange={() => setSelectedPlan(id)}
+                  className="peer sr-only"
+                />
+                <span className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-0.5 rounded-xl border-2 border-[#d5dcc9] bg-white px-3 py-2.5 hover:border-emerald-600 peer-checked:border-emerald-800 peer-checked:bg-[#eaf0d9] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800">
+                  <span className="flex items-center gap-2 text-sm font-extrabold text-emerald-950">
+                    <span aria-hidden="true" className={`size-4 shrink-0 rounded-full ${selectedPlan === id ? "border-[5px] border-emerald-800 bg-white" : "border border-emerald-700 bg-white"}`} />
+                    {plan.title}
+                  </span>
+                  <span className="grid justify-items-end font-display text-lg font-semibold text-emerald-950 tabular-nums">
+                    {plan.referenceAmount && <s className="text-xs text-emerald-800"><span className="sr-only">Harga acuan </span>{formatRupiah(plan.referenceAmount)}</s>}
+                    {formatRupiah(plan.amount)}
+                  </span>
+                  <span className="col-span-2 pl-6 text-xs font-semibold text-emerald-900">{plan.terms}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+
+        {error && (
+          <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-900">
+            {error}
           </p>
-        </button>
+        )}
 
-        {/* Recommended lifetime plan */}
+        <div className="mt-4 flex items-center justify-between border-t border-emerald-900/15 pt-3 text-sm font-bold text-emerald-950">
+          <span>Total pembayaran</span>
+          <span className="font-display text-xl font-semibold tabular-nums" aria-live="polite">{total}</span>
+        </div>
         <button
-          type="button"
-          onClick={() => setSelectedPlan("lifetime_49k")}
-          className={[
-            "relative w-full cursor-pointer rounded-[18px] border-[3px] p-3.5 text-left transition-all",
-            selectedPlan === "lifetime_49k"
-              ? "border-[var(--primary)] bg-indigo-50/90 shadow-[0_6px_16px_rgba(79,70,229,0.16)] ring-2 ring-[var(--primary)]"
-              : "border-indigo-300 bg-indigo-50/50",
-          ].join(" ")}
+          type="submit"
+          disabled={isSubmitting}
+          className="mt-2 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-amber-300 px-3 py-2 text-center font-extrabold text-[#273c2b] hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900 disabled:cursor-wait disabled:bg-amber-100"
         >
-          <span className="absolute -top-3 right-3.5 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[var(--accent-ink)]">
-            PALING HEMAT • 1x BAYAR
-          </span>
-
-          <div className="flex items-center justify-between gap-2 font-extrabold text-[var(--text)]">
-            <span>Akses Penuh Selamanya</span>
-            <span className="font-display text-xl text-[var(--primary)]">
-              Rp49.000
-            </span>
-          </div>
-
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs font-semibold leading-relaxed text-slate-700">
-            <li>
-              Tambah Rp9.000 saja, <strong>aktif selamanya</strong> tanpa iuran
-              bulanan
-            </li>
-            <li>
-              Hingga 3 profil anak di satu akun
-            </li>
-            <li>Sinkronisasi progres &amp; bintang antar perangkat</li>
-          </ul>
+          {isSubmitting ? "Menyiapkan QRIS…" : requiresSignIn ? "Masuk untuk lanjut" : `Bayar ${total} dengan QRIS`}
         </button>
-      </div>
+      </form>
 
-      <TactileButton
-        variant="primary"
-        fullWidth
-        disabled={isSubmitting}
-        onClick={() => onCheckout(selectedPlan)}
-      >
-        {isSubmitting
-          ? "Memproses..."
-          : "Buka Akses Sekarang (QRIS)"}
-      </TactileButton>
-
-      {helperNote ? (
-        <p className="mt-2.5 text-xs font-semibold text-[var(--muted)]">
-          {helperNote}
+      <p className="mt-2 text-xs leading-relaxed font-semibold text-emerald-900">
+        {helperNote ?? (requiresSignIn
+          ? "Bayar via QRIS. Sudah punya akses? Gunakan akun yang dipakai saat membeli."
+          : "QRIS diproses oleh AppVibe PayCore. Akses aktif setelah pembayaran terkonfirmasi.")}
+      </p>
+      {!helperNote && (
+        <p className="mt-1 flex flex-wrap gap-x-4 text-xs font-bold text-emerald-900">
+          <Link href="/terms" target="_blank" className="inline-flex min-h-8 items-center underline underline-offset-3">Ketentuan pembelian</Link>
+          <Link href="/refund" target="_blank" className="inline-flex min-h-8 items-center underline underline-offset-3">Pengembalian dana</Link>
         </p>
-      ) : null}
+      )}
     </ModalDialog>
   );
 }

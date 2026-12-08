@@ -34,7 +34,7 @@ export interface GameAudioControls {
   isMuted: boolean;
   toggleMute: () => void;
   unlockAudio: () => void;
-  setBgmTrack: (track: BgmTrackId) => void;
+  setBgmTrack: (track: BgmTrackId | null) => void;
   playTone: (
     freq: number,
     duration?: number,
@@ -51,7 +51,8 @@ export interface GameAudioControls {
   playError: () => void;
 }
 
-export function resolveBgmTrack(pathname: string): BgmTrackId {
+export function resolveBgmTrack(pathname: string): BgmTrackId | null {
+  if (pathname === "/" || pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   if (pathname.startsWith("/play/balance")) return "balance";
   if (pathname.startsWith("/play/pattern")) return "pattern";
   return "main";
@@ -62,14 +63,16 @@ export function resolveBgmTrack(pathname: string): BgmTrackId {
  * and kid-friendly tactile synth SFX. Handles iOS Safari unlock and tab visibility.
  */
 export function useGameAudioEngine(
-  initialTrack: BgmTrackId = "main"
+  initialTrack: BgmTrackId | null = "main"
 ): GameAudioControls {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const bgmGainRef = useRef<GainNode | null>(null);
   const bgmBufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
   const bgmPlaybackRef = useRef<BgmPlayback | null>(null);
   const bgmFetchAbortRef = useRef<AbortController | null>(null);
-  const desiredTrackUrlRef = useRef<string>(BGM_TRACKS[initialTrack]);
+  const desiredTrackUrlRef = useRef<string | null>(
+    initialTrack === null ? null : BGM_TRACKS[initialTrack]
+  );
 
   const welcomedRef = useRef(false);
   const nextWinVoiceRef = useRef(0);
@@ -188,28 +191,31 @@ export function useGameAudioEngine(
     if (ctx.state === "suspended" && !isMutedRef.current) {
       void ctx.resume();
     }
-    if (!isMutedRef.current && !bgmPlaybackRef.current) {
-      startBgmForUrl(desiredTrackUrlRef.current);
+    const url = desiredTrackUrlRef.current;
+    if (url && !isMutedRef.current && !bgmPlaybackRef.current) {
+      startBgmForUrl(url);
     }
   }, [ensureAudioContext, startBgmForUrl]);
 
   const setBgmTrack = useCallback(
-    (track: BgmTrackId) => {
-      const nextUrl = BGM_TRACKS[track];
+    (track: BgmTrackId | null) => {
+      const nextUrl = track === null ? null : BGM_TRACKS[track];
       if (desiredTrackUrlRef.current === nextUrl) return;
       desiredTrackUrlRef.current = nextUrl;
-      if (audioCtxRef.current && !isMutedRef.current) {
+      if (nextUrl === null) {
+        stopBgm();
+      } else if (audioCtxRef.current && !isMutedRef.current) {
         startBgmForUrl(nextUrl);
       }
     },
-    [startBgmForUrl]
+    [startBgmForUrl, stopBgm]
   );
 
-  // Unlock audio & start BGM on the user's first gesture anywhere in the app.
+  // Unlock background music on a gesture when the current route has a track.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleFirstGesture = () => {
-      unlockAudio();
+      if (desiredTrackUrlRef.current) unlockAudio();
     };
     window.addEventListener("pointerdown", handleFirstGesture, {
       passive: true,
@@ -405,9 +411,8 @@ export function useGameAudioEngine(
       }
     } else {
       unlockAudio();
-      startBgmForUrl(desiredTrackUrlRef.current);
     }
-  }, [startBgmForUrl, stopBgm, stopVoice, unlockAudio]);
+  }, [stopBgm, stopVoice, unlockAudio]);
 
   return {
     isMuted,

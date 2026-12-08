@@ -6,6 +6,7 @@ import { getMetaPurchaseConfig, sendMetaPurchase } from "@/lib/meta-purchase";
 import { getPayCoreConfig, verifyPayCoreEvent } from "@/lib/paycore";
 import { matchesPayCoreOrder, parsePayCoreEvent } from "@/lib/paycore-event";
 import { logServerFailure } from "@/lib/production-log";
+import { isManualPayment } from "@/lib/manual-payment";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const db = getDb();
   const [order] = await db.select().from(paymentOrders)
     .where(eq(paymentOrders.externalOrderId, event.externalOrderId)).limit(1);
-  if (!order || event.appId !== config.appId || !matchesPayCoreOrder(order, event)) {
+  if (!order || isManualPayment(order.externalOrderId) || event.appId !== config.appId || !matchesPayCoreOrder(order, event)) {
     logServerFailure("paycore_payment_order_mismatch");
     return Response.json({ error: "Payment does not match a local order" }, { status: 422 });
   }
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
           exists (select 1 from registered)
           or exists (
             select 1 from ${processedPaymentEvents}
-            where event_id = ${event.eventId} and order_id = ${event.orderId}
+            where order_id = ${event.orderId}
           )
         )
       returning user_id, plan_type, meta_user_agent, meta_purchase_sent_at

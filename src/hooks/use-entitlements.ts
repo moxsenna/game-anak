@@ -8,12 +8,14 @@ export interface EntitlementState {
   isPaidUnlocked: boolean;
   planType: PricingPlanId | null;
   isLoading: boolean;
+  isUnavailable: boolean;
   refresh: () => Promise<EntitlementSnapshot>;
 }
 
 export interface EntitlementSnapshot {
   authenticated: boolean;
   hasActiveEntitlement: boolean;
+  unavailable?: boolean;
   planType: PricingPlanId | null;
 }
 
@@ -27,45 +29,41 @@ export function useEntitlements(): EntitlementState {
   const [state, setState] = useState<EntitlementSnapshot>(DEFAULT_SNAPSHOT);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [isUnavailable, setIsUnavailable] = useState(false);
   const refresh = useCallback(async (): Promise<EntitlementSnapshot> => {
     try {
       const response = await fetch("/api/entitlements/me", {
         cache: "no-store",
       });
       if (!response.ok) {
-        return DEFAULT_SNAPSHOT;
+        setIsUnavailable(true);
+        return { ...DEFAULT_SNAPSHOT, unavailable: true };
       }
       const data = (await response.json()) as EntitlementSnapshot;
       setState(data);
+      setIsUnavailable(false);
       return data;
     } catch {
-      return DEFAULT_SNAPSHOT;
+      setIsUnavailable(true);
+      return { ...DEFAULT_SNAPSHOT, unavailable: true };
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    void fetch("/api/entitlements/me", { cache: "no-store" })
-      .then((res) => (res.ok ? (res.json() as Promise<EntitlementSnapshot>) : DEFAULT_SNAPSHOT))
-      .then((data) => {
-        if (active) setState(data);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void Promise.resolve().then(refresh);
+    const retryOnline = () => { void refresh(); };
+    window.addEventListener("online", retryOnline);
+    return () => window.removeEventListener("online", retryOnline);
+  }, [refresh]);
 
   return {
     authenticated: state.authenticated,
     isPaidUnlocked: state.hasActiveEntitlement,
     planType: state.planType,
     isLoading,
+    isUnavailable,
     refresh,
   };
 }

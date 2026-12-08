@@ -75,7 +75,7 @@ export const LOGIC_WORLDS = {
   },
   sorting: {
     title: "Gudang Bentuk",
-    subtitle: "Pilah kartu sesuai aturan keranjang.",
+    subtitle: "Pilih kotak yang cocok untuk tiap kartu.",
     tone: "amber",
     levels: SORTING_LEVELS,
   },

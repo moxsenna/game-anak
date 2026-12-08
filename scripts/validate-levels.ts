@@ -5,6 +5,8 @@ import {
 } from "../src/data/levels";
 import { LOGIC_WORLDS } from "../src/data/logic-levels";
 
+import { FREE_LEVELS_PER_WORLD, isFreeLevel } from "../src/lib/level-access";
+
 const errors: string[] = [];
 
 function fail(msg: string) {
@@ -20,11 +22,11 @@ function checkIdsAndFree(
     if (item.id !== expectedId) {
       fail(`${name} index ${idx}: expected id ${expectedId}, got ${item.id}`);
     }
-    const isFree = item.free ?? item.id <= 3;
-    if (item.id <= 3 && !isFree) {
+    const isFree = isFreeLevel(item);
+    if (item.id <= FREE_LEVELS_PER_WORLD && !isFree) {
       fail(`${name} level ${item.id}: expected free=true`);
     }
-    if (item.id >= 4 && isFree) {
+    if (item.id > FREE_LEVELS_PER_WORLD && isFree) {
       fail(`${name} level ${item.id}: expected free=false`);
     }
   });

@@ -168,7 +168,7 @@ export function SortingExample({ puzzle }: { puzzle: SortingPuzzle }) {
           </div>
         ) : <p className="text-sm font-bold">Semua kartu sudah ditempatkan.</p>}
       </PuzzleSurface>
-      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Keranjang">
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Kotak">
         {bins.map((bin) => <PuzzleChoice key={bin} className="flex-1 basis-20" onPick={card ? () => pick(bin) : undefined}>{bin}</PuzzleChoice>)}
       </div>
       <p className="min-h-5 text-center text-sm font-bold" role="status">{lastBin}</p>

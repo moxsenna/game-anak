@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id"><body><template>
+<style>#root { position: absolute; inset: 0; }</style>
+<div id="root" data-composition-id="balance" data-width="1920" data-height="1080" data-duration="2.5" style="--paper:#ffc598;--ink:#502d53;--light:#ffe4cf;--shade:#d2896d;--rim:#bd7963">
+<div id="balance-stage" class="art world-art" data-layout-allow-overflow data-layout-allow-overlap>
+<div class="dots"></div><div class="world-wash"></div><div class="ring"></div><i class="spark" style="left:657px;top:175px;--size:62px;--spark:#bd7963"></i><i class="spark" style="left:1762px;top:867px;--size:66px;--spark:#bd7963"></i><i class="spark" style="left:74px;top:811px;--size:46px;--spark:#bd7963"></i><i class="spark" style="left:1770px;top:162px;--size:45px;--spark:#bd7963"></i><div class="game-copy"><img class="seal" src="assets/balance.webp" alt=""><h2><span>Timbangan</span><span>Ajaib</span></h2><p>Buat kedua sisi sama berat.</p></div><div class="world-dots"><i ></i><i ></i><i class="current"></i><i ></i><i ></i><i ></i></div><div class="screen"><div class="screen-matte"><video id="balance-footage" class="clip screen-video" data-start="0" data-duration="2.5" data-track-index="0" src="assets/balance.mp4" muted playsinline></video></div></div>
+</div></div>
+<script>
+{
+const view = document.getElementById("balance-stage");
+const q = (selector) => view.querySelector(selector);
+const qa = (selector) => [...view.querySelectorAll(selector)];
+const tl = gsap.timeline({ paused: true });
+tl.fromTo(q(".screen"), {x:92,y:18,scale:0.92}, {x:0,y:0,scale:1,duration:0.48,ease:"expo.out"},0);
+tl.to(q(".screen"), {x:-22,y:-9,scale:1.055,duration:2.02,ease:"sine.inOut"},0.48);
+tl.fromTo(q(".game-copy"), {x:-78,opacity:0}, {x:0,opacity:1,duration:0.44,ease:"power3.out"},0.035);
+tl.fromTo(qa(".game-copy h2 span"), {y:39,opacity:0}, {y:0,opacity:1,duration:0.36,stagger:0.075,ease:"back.out(1.27)"},0.09);
+tl.fromTo(q(".game-copy p"), {y:26,opacity:0}, {y:0,opacity:1,duration:0.32,ease:"power2.out"},0.23);
+tl.fromTo(qa(".spark"), {scale:0.38,rotation:0,opacity:0}, {scale:1,rotation:36,opacity:0.8,duration:0.48,stagger:0.045,ease:"back.out(1.6)"},0.12);
+tl.fromTo(q(".ring"), {rotation:-12}, {rotation:12,duration:2.5,ease:"none"},0);
+tl.fromTo(q(".seal"), {scale:0.52,rotation:-12,opacity:0}, {scale:1,rotation:0,opacity:1,duration:0.44,ease:"back.out(1.75)"},0.055);
+window.__timelines = window.__timelines || {};
+window.__timelines["balance"] = tl;
+}
+</script>
+</template></body></html>

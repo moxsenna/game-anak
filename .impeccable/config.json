@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-07T06:56:59.195Z",
         "reason": "Codex visual review: lines 60 and 61 draw the two maze path corners, line 67 draws the basket base, and line 74 draws the lower edge of the open book. The world card itself uses a uniform thin border."
+      },
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "homepage-teaser/index.html"
+        ],
+        "createdAt": "2026-12-07T22:50:33.081Z",
+        "reason": "Codex visual review: the ten vertices form a geometric five-point reward star in the teaser, matching the on-screen three-star game result."
       }
     ]
   }

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ChallengeBoard } from "@/components/game/boards/challenges/challenge-board";
 import { GameStageCard } from "@/components/game/game-stage-card";
 import { WinModal } from "@/components/game/win-modal";
-import type { GameModuleId } from "@/lib/game-types";
+import { CHALLENGE_WORLDS, isChallengeWorld } from "@/data/challenge-worlds";
+import { CHALLENGE_WORLD_IDS, type ChallengeWorldId, type CoreGameModuleId, type GameModuleId } from "@/lib/game-types";
 import { ChapterLevelGrid, ChapterPicker, LEVELS_PER_CHAPTER } from "./chapter-picker";
 import { MazeExample, SortingExample, StoryExample } from "./logic-scenes";
 import { BalanceExample, BridgeExample, TargetExample } from "./number-scenes";
@@ -19,9 +21,9 @@ const MODES = {
   maze: { title: "Jejak Kiko", tone: "emerald" },
   sorting: { title: "Gudang Bentuk", tone: "amber" },
   story: { title: "Urutan Cerita", tone: "indigo" },
-} as const satisfies Record<GameModuleId, { title: string; tone: "indigo" | "emerald" | "amber" }>;
+} as const satisfies Record<CoreGameModuleId, { title: string; tone: "indigo" | "emerald" | "amber" }>;
 
-function PuzzlePreview({ mode, index }: { mode: GameModuleId; index: number }) {
+function PuzzlePreview({ mode, index }: { mode: CoreGameModuleId; index: number }) {
   switch (mode) {
     case "balance":
       return <BalanceExample puzzle={{ kind: mode, ...PUZZLE_EXAMPLES[mode][index].puzzle }} />;
@@ -38,8 +40,7 @@ function PuzzlePreview({ mode, index }: { mode: GameModuleId; index: number }) {
   }
 }
 
-export function ComponentGallery() {
-  const [mode, setMode] = useState<GameModuleId>("balance");
+function ChapterPreview({ mode }: { mode: CoreGameModuleId }) {
   const [chapter, setChapter] = useState(0);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [chosenLevel, setChosenLevel] = useState<number>();
@@ -48,27 +49,8 @@ export function ComponentGallery() {
   const chapterStart = chapter * LEVELS_PER_CHAPTER + 1;
 
   return (
-    <main className={`${styles.gallery} mx-auto grid w-full max-w-2xl gap-4 px-3 py-4 sm:px-5 sm:py-8`}>
-      <header className="grid gap-1 rounded-2xl bg-[var(--puzzle-paper)] px-3 py-3 text-[var(--puzzle-ink)]">
-        <Link href="/preview" className="flex min-h-11 w-fit items-center text-sm font-bold underline underline-offset-4">Kembali ke Pratinjau</Link>
-        <h1 className="text-3xl font-semibold">Galeri Komponen</h1>
-        <p className="text-sm font-bold">Coba satu contoh dari tiap bab. Interaksi di sini memakai data contoh.</p>
-      </header>
-
+    <>
       <PuzzleSurface className="grid gap-2.5 p-3">
-        <label htmlFor="gallery-mode" className="text-sm font-extrabold">Mode permainan</label>
-        <select
-          id="gallery-mode"
-          className={`${styles.choice} w-full px-2 text-base font-bold`}
-          value={mode}
-          onChange={(event) => {
-            setMode(event.target.value as GameModuleId);
-            setChapter(0);
-            setChosenLevel(undefined);
-          }}
-        >
-          {Object.entries(MODES).map(([id, item]) => <option key={id} value={id}>{item.title}</option>)}
-        </select>
         <ChapterPicker count={PUZZLE_EXAMPLES[mode].length} selected={chapter} onSelect={(index) => {
           setChapter(index);
           setChosenLevel(undefined);
@@ -114,6 +96,69 @@ export function ComponentGallery() {
         nextLevelLabel="Tutup contoh"
         onNextLevel={() => setWin(false)}
       />
+    </>
+  );
+}
+
+function ChallengePreview({ mode }: { mode: ChallengeWorldId }) {
+  const [index, setIndex] = useState(0);
+  const [version, setVersion] = useState(0);
+  const [solved, setSolved] = useState(false);
+  const world = CHALLENGE_WORLDS[mode];
+  const level = world.levels[index];
+
+  function selectLevel(next: number) {
+    setIndex(next);
+    setVersion((previous) => previous + 1);
+    setSolved(false);
+  }
+
+  return (
+    <>
+      <PuzzleTray label="Pilih level pratinjau">
+        {world.levels.map((item, itemIndex) => (
+          <PuzzleChoice key={item.id} state={itemIndex === index ? "selected" : "default"} onPick={() => selectLevel(itemIndex)}>Level {item.id}</PuzzleChoice>
+        ))}
+      </PuzzleTray>
+      <GameStageCard headingAs="h2" title={level.title} hint={level.hint} tagTone={world.tone} levelTag={`${world.title} · Level ${level.id}`}>
+        <ChallengeBoard key={`${index}-${version}`} level={level} onMove={() => {}} onMistake={() => {}} onSolve={() => setSolved(true)} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <PuzzleChoice onPick={() => selectLevel(index)}>Ulangi level</PuzzleChoice>
+          <Link href={`/play/${mode}`} className="flex min-h-11 items-center text-sm font-bold underline underline-offset-4">Buka mode permainan</Link>
+        </div>
+      </GameStageCard>
+      <WinModal
+        open={solved} onClose={() => setSolved(false)} title="Level selesai!" message="Tantangan pratinjau berhasil diselesaikan."
+        starsEarned={3}
+        nextLevelLabel={index + 1 < world.levels.length ? "Level berikutnya" : "Tutup"}
+        onNextLevel={() => index + 1 < world.levels.length ? selectLevel(index + 1) : setSolved(false)}
+      />
+    </>
+  );
+}
+
+export function ComponentGallery() {
+  const [mode, setMode] = useState<GameModuleId>("balance");
+
+  return (
+    <main className={`${styles.gallery} mx-auto grid w-full max-w-2xl gap-4 px-3 py-4 sm:px-5 sm:py-8`}>
+      <header className="grid gap-1 rounded-2xl bg-[var(--puzzle-paper)] px-3 py-3 text-[var(--puzzle-ink)]">
+        <Link href="/preview" className="flex min-h-11 w-fit items-center text-sm font-bold underline underline-offset-4">Kembali ke Pratinjau</Link>
+        <h1 className="text-3xl font-semibold">Galeri Komponen</h1>
+        <p className="text-sm font-bold">Pilih permainan untuk mencoba contoh bab atau langsung membuka level.</p>
+      </header>
+      <PuzzleSurface className="grid gap-2 p-3">
+        <label htmlFor="gallery-mode" className="text-sm font-extrabold">Mode permainan</label>
+        <select id="gallery-mode" className={`${styles.choice} w-full px-2 text-base font-bold`} value={mode} onChange={(event) => setMode(event.currentTarget.value as GameModuleId)}>
+          <optgroup label="Pratinjau bab">
+            {Object.entries(MODES).map(([id, item]) => <option key={id} value={id}>{item.title}</option>)}
+          </optgroup>
+          <optgroup label="Pratinjau level">
+            {CHALLENGE_WORLD_IDS.map((id) => <option key={id} value={id}>{CHALLENGE_WORLDS[id].title}</option>)}
+          </optgroup>
+        </select>
+      </PuzzleSurface>
+      {isChallengeWorld(mode) ? <ChallengePreview key={mode} mode={mode} /> : <ChapterPreview key={mode} mode={mode} />}
     </main>
   );
 }

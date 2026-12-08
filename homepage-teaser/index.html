@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>LoGiko — Teaser gameplay</title>
+<link rel="stylesheet" href="styles.css">
+<script src="assets/gsap.min.js"></script>
+</head><body>
+<div id="main" data-composition-id="main" data-width="1920" data-height="1080" data-fps="30" data-duration="24.5">
+<div id="scene-intro" class="clip scene-clip" data-composition-id="intro" data-composition-src="compositions/intro.html" data-start="0" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-target" class="clip scene-clip" data-composition-id="target" data-composition-src="compositions/target.html" data-start="2.5" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-pattern" class="clip scene-clip" data-composition-id="pattern" data-composition-src="compositions/pattern.html" data-start="5.5" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-balance" class="clip scene-clip" data-composition-id="balance" data-composition-src="compositions/balance.html" data-start="8" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-maze" class="clip scene-clip" data-composition-id="maze" data-composition-src="compositions/maze.html" data-start="10.5" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-sorting" class="clip scene-clip" data-composition-id="sorting" data-composition-src="compositions/sorting.html" data-start="13.5" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-story" class="clip scene-clip" data-composition-id="story" data-composition-src="compositions/story.html" data-start="16.5" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-reward" class="clip scene-clip" data-composition-id="reward" data-composition-src="compositions/reward.html" data-start="19.5" data-duration="2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-outro" class="clip scene-clip" data-composition-id="outro" data-composition-src="compositions/outro.html" data-start="21.5" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+<div id="scene-wipes" class="clip scene-clip" data-start="0" data-duration="24.5" data-track-index="2" data-track-kind="graphics" data-composition-id="wipes" data-composition-src="compositions/wipes.html" data-width="1920" data-height="1080" style="z-index:50"></div>
+<audio id="score" class="clip" data-start="0" data-duration="24.5" data-track-index="3" src="assets/logiko-score.wav"></audio>
+</div><script>
+const tl = gsap.timeline({paused:true});
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+</script></body></html>

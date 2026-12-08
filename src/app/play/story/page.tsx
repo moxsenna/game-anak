@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import { LogicGameRunner } from "@/components/game/runners/logic-game-runner";
-import { LOGIC_WORLDS } from "@/data/logic-levels";
+import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
-export const metadata: Metadata = {
-  title: LOGIC_WORLDS.story.title,
-  description: LOGIC_WORLDS.story.subtitle,
-};
+export function generateMetadata() {
+  return getPublishedGameMetadata("story");
+}
 
-export default function PlayStoryPage() {
-  return <LogicGameRunner mode="story" />;
+export default async function PlayStoryPage() {
+  const game = await getPublishedGame("story");
+  return <LogicGameRunner mode="story" worldTitle={game.title} />;
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ChallengeBoard } from "@/components/game/boards/challenges/challenge-board";
 import { MazeBoard } from "@/components/game/boards/logic/maze-board";
 import { SortingBoard } from "@/components/game/boards/logic/sorting-board";
 import { StoryBoard } from "@/components/game/boards/logic/story-board";
@@ -12,32 +13,36 @@ import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { WinModal, WinResultButton } from "@/components/game/win-modal";
 import { LOGIC_WORLDS, type LogicWorldId } from "@/data/logic-levels";
+import { CHALLENGE_WORLDS } from "@/data/challenge-worlds";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
+import type { ChallengeWorldId } from "@/lib/game-types";
 
-const WIN_TITLE: Record<LogicWorldId, string> = {
+const WORLDS = { ...LOGIC_WORLDS, ...CHALLENGE_WORLDS };
+const WIN_TITLE: Partial<Record<keyof typeof WORLDS, string>> = {
   maze: "Kiko Sampai!",
   sorting: "Semua Kartu Terpilah!",
   story: "Ceritanya Sudah Urut!",
 };
 
-export function LogicGameRunner({ mode }: { mode: LogicWorldId }) {
+export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | ChallengeWorldId; worldTitle: string }) {
   const router = useRouter();
   const audio = useGameAudio();
-  const { authenticated, isPaidUnlocked, refresh } = useEntitlements();
+  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const progress = useLocalProgress();
   const attempt = useLevelAttempt();
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [attemptNumber, setAttemptNumber] = useState(0);
-  const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
 
-  const world = LOGIC_WORLDS[mode];
+  const world = WORLDS[mode];
   const completed = progress.progress.completed[mode];
   const firstUnfinished = world.levels.findIndex((level) => !completed.includes(level.id));
   const currentIndex = getPlayableLevelIndex(world.levels, firstUnfinished, chosenLevel, isPaidUnlocked);
   const level = world.levels[currentIndex];
+  const winTitle = "cards" in level && level.mode === "fix-wrong" ? "Gudang Sudah Rapi!" : WIN_TITLE[mode] ?? "Tantangan Selesai!";
   const nextIndex = currentIndex + 1 < world.levels.length
     ? currentIndex + 1
     : world.levels.findIndex((item, index) => index < currentIndex && !completed.includes(item.id));
@@ -66,11 +71,10 @@ export function LogicGameRunner({ mode }: { mode: LogicWorldId }) {
   };
 
   const boardKey = `${level.id}-${attemptNumber}`;
-  const board = "rows" in level
-    ? <MazeBoard key={boardKey} level={level} {...actions} />
-    : "cards" in level
-      ? <SortingBoard key={boardKey} level={level} {...actions} />
-      : <StoryBoard key={boardKey} level={level} {...actions} />;
+  const board = "kind" in level ? <ChallengeBoard key={boardKey} level={level} {...actions} />
+    : "rows" in level ? <MazeBoard key={boardKey} level={level} {...actions} />
+    : "cards" in level ? <SortingBoard key={boardKey} level={level} {...actions} />
+    : <StoryBoard key={boardKey} level={level} {...actions} />;
 
   return (
     <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
@@ -86,18 +90,20 @@ export function LogicGameRunner({ mode }: { mode: LogicWorldId }) {
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
           onSelectLevel={(id, isLocked) => {
+            const index = world.levels.findIndex((item) => item.id === id);
+            if (index < 0) return;
             if (isLocked) {
               audio.playTap();
-              setShowUnlockFlow(true);
+              setLockedLevelIndex(index);
               return;
             }
-            changeLevel(world.levels.findIndex((item) => item.id === id));
+            changeLevel(index);
           }}
         />
         <GameStageCard
-          levelTag={`Level ${level.id} • ${world.title}`}
+          levelTag={`Level ${level.id} • ${worldTitle}`}
           title={level.title}
-          hint={level.hint}
+          hint={mode === "sorting" ? undefined : level.hint}
           tagTone={world.tone}
         >
           {board}
@@ -110,13 +116,13 @@ export function LogicGameRunner({ mode }: { mode: LogicWorldId }) {
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
         nextLevelLabel={nextLevel ? `Lanjut ke Level ${nextLevel.id}` : "Pilih Dunia Lain"}
-        title={nextLevel ? WIN_TITLE[mode] : "Semua Level Selesai!"}
+        title={nextLevel ? winTitle : "Semua Level Selesai!"}
         message={`Level ${level.id} selesai. Kamu meraih ${attempt.starsEarned} bintang.`}
         onNextLevel={() => {
           if (nextLevel) {
             if (!isFreeLevel(nextLevel) && !isPaidUnlocked) {
               attempt.closeWin();
-              setShowUnlockFlow(true);
+              setLockedLevelIndex(nextIndex);
               return;
             }
             changeLevel(nextIndex);
@@ -129,10 +135,15 @@ export function LogicGameRunner({ mode }: { mode: LogicWorldId }) {
       />
 
       <PaidUnlockFlow
-        open={showUnlockFlow}
+        open={lockedLevelIndex !== null}
         authenticated={authenticated}
+        accessUnavailable={isUnavailable}
+        levelLabel={lockedLevelIndex === null ? undefined : `Level ${world.levels[lockedLevelIndex].id}`}
         onRefreshEntitlements={refresh}
-        onClose={() => setShowUnlockFlow(false)}
+        onUnlocked={() => {
+          if (lockedLevelIndex !== null) changeLevel(lockedLevelIndex);
+        }}
+        onClose={() => setLockedLevelIndex(null)}
       />
     </div>
   );

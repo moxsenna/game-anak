@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { BalanceGameRunner } from "@/components/game/runners/balance-game-runner";
+import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
-export const metadata: Metadata = {
-  title: "Timbangan Ajaib",
-  description: "Pilih angka yang membuat kedua sisi timbangan seimbang.",
-};
+export function generateMetadata() {
+  return getPublishedGameMetadata("balance");
+}
 
-export default function PlayBalancePage() {
-  return <BalanceGameRunner />;
+export default async function PlayBalancePage() {
+  const game = await getPublishedGame("balance");
+  return <BalanceGameRunner worldTitle={game.title} />;
 }

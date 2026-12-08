@@ -4,7 +4,7 @@ import { ComponentGallery } from "@/components/game/foundation/component-gallery
 
 export const metadata: Metadata = {
   title: "Galeri Komponen",
-  description: "Pratinjau komponen dan variasi dari 48 bab Logiko.",
+  description: "Pratinjau komponen dan level Logiko.",
 };
 
 export default function ComponentGalleryPage() {

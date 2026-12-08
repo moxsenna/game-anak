@@ -1,0 +1,163 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("assets/fonts/Fredoka.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #1e293b;
+      font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+      perspective: 1400px;
+    }
+    .reveal-flood {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 42%, #fef9c3 78%, #bbf7d0 100%);
+      clip-path: circle(0% at 75% 75%);
+    }
+    .reveal-clouds {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .reveal-cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 999px;
+    }
+    .reveal-meadow {
+      position: absolute;
+      left: -80px;
+      right: -80px;
+      bottom: -60px;
+      height: 310px;
+      background: linear-gradient(180deg, #86efac 0%, #4ade80 100%);
+      border-radius: 50% 50% 0 0 / 90px 90px 0 0;
+    }
+    .reveal-kiko {
+      position: absolute;
+      left: 50%;
+      top: 150px;
+      width: 340px;
+      height: 340px;
+      margin-left: -170px;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 32px rgba(30, 41, 59, 0.18));
+    }
+    .reveal-card {
+      position: absolute;
+      left: 96px;
+      right: 96px;
+      top: 490px;
+      background: #ffffff;
+      border-radius: 40px;
+      border: 6px solid #e2e8f0;
+      box-shadow: 0 28px 64px rgba(30, 41, 59, 0.18);
+      padding: 54px 48px;
+      text-align: center;
+      transform-style: preserve-3d;
+    }
+    .reveal-logo {
+      width: 360px;
+      height: auto;
+      display: block;
+      margin: 0 auto 24px;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 100%);
+      padding: 18px 28px;
+      border-radius: 24px;
+    }
+    .reveal-sub {
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 600;
+      font-size: 42px;
+      line-height: 1.24;
+      color: #1e293b;
+    }
+    .reveal-sub strong {
+      color: #4f46e5;
+    }
+    .reveal-age-pill {
+      display: inline-block;
+      margin-top: 28px;
+      background: #fef3c7;
+      border: 3px solid #f59e0b;
+      color: #92400e;
+      font-family: "Fredoka", ui-sans-serif, sans-serif;
+      font-weight: 700;
+      font-size: 34px;
+      padding: 14px 36px;
+      border-radius: 999px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="reveal" data-width="1080" data-height="1350">
+    <!-- Colour flood sweeping from tablet into bright Logiko world -->
+    <div class="reveal-flood" id="reveal-flood">
+      <div class="reveal-clouds">
+        <div class="reveal-cloud" id="cloud-1" style="top: 140px; left: 80px; width: 220px; height: 68px"></div>
+        <div class="reveal-cloud" id="cloud-2" style="top: 210px; right: 90px; width: 260px; height: 74px"></div>
+      </div>
+      <div class="reveal-meadow" data-layout-allow-overflow></div>
+    </div>
+
+    <!-- Kiko leaps in with squash & stretch -->
+    <img class="reveal-kiko" id="reveal-kiko" src="assets/kiko/kiko-menyapa.webp" alt="Kiko" />
+
+    <!-- Logiko Product Reveal Card -->
+    <div class="reveal-card" id="reveal-card">
+      <img class="reveal-logo" id="reveal-logo" src="assets/logiko-logo.svg" alt="Logiko" />
+      <p class="reveal-sub" id="reveal-sub">
+        Petualangan <strong>Logika &amp; Matematika</strong> bersama Kiko
+      </p>
+      <div class="reveal-age-pill" id="reveal-age">Untuk Anak Usia 6–9 Tahun</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Colour flood opens from Kiko's tap on the tablet
+    tl.fromTo(
+      "#reveal-flood",
+      { clipPath: "circle(0% at 75% 75%)" },
+      { clipPath: "circle(150% at 75% 75%)", duration: 0.65, ease: "power2.inOut" },
+      0
+    );
+
+    // Kiko leaps up with playful spring
+    tl.fromTo(
+      "#reveal-kiko",
+      { y: 420, scaleX: 0.82, scaleY: 1.18, opacity: 0 },
+      { y: 0, scaleX: 1, scaleY: 1, opacity: 1, duration: 0.72, ease: "elastic.out(1, 0.52)" },
+      0.15
+    );
+
+    // Product card unfolds in 3D
+    tl.fromTo(
+      "#reveal-card",
+      { rotateX: 28, y: 120, scale: 0.84, opacity: 0 },
+      { rotateX: 0, y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "power4.out" },
+      0.35
+    );
+
+    // Age pill lands right when VO says "untuk anak usia 6 sampai 9 tahun" (~4.6s local = 16.6s global)
+    tl.fromTo(
+      "#reveal-age",
+      { scale: 0.65, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.6)" },
+      4.4
+    );
+
+    // Clouds drift gently across the sky
+    tl.fromTo("#cloud-1", { x: -30 }, { x: 60, duration: 7.2, ease: "none" }, 0);
+    tl.fromTo("#cloud-2", { x: 40 }, { x: -50, duration: 7.2, ease: "none" }, 0);
+
+    window.__timelines["reveal"] = tl;
+  </script>
+</template>

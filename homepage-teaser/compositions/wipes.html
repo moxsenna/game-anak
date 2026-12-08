@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id"><body><template>
+<style>#root {position:absolute;inset:0;pointer-events:none;}</style>
+<div id="root" data-composition-id="wipes" data-width="1920" data-height="1080" data-duration="24.5">
+<div id="wipe-target" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#ffda87;--edge:#a76b35"><div class="iris"></div></div>
+<div id="wipe-pattern" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#d9c2ff;--edge:#8a62c6"><div class="swipe"></div></div>
+<div id="wipe-balance" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#ffc598;--edge:#bd7963"><div class="swipe"></div></div>
+<div id="wipe-maze" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#a8e7d0;--edge:#529e91"><div class="iris"></div></div>
+<div id="wipe-sorting" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#b0d9ff;--edge:#5186ca"><div class="swipe"></div></div>
+<div id="wipe-story" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#f8bbd9;--edge:#af669d"><div class="swipe"></div></div>
+<div id="wipe-reward" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#5536a0;--edge:#d7bcef"><div class="iris"></div></div>
+<div id="wipe-outro" class="transition" data-layout-allow-overflow style="opacity:0;--fill:#fff0d6;--edge:#b78be6"><div class="iris"></div></div>
+</div><script>
+{
+const tl = gsap.timeline({paused:true});
+tl.set("#wipe-target", {opacity:1},2.26);
+tl.set("#wipe-target", {opacity:0},2.79);
+tl.set("#wipe-pattern", {opacity:1},5.26);
+tl.set("#wipe-pattern", {opacity:0},5.79);
+tl.set("#wipe-balance", {opacity:1},7.76);
+tl.set("#wipe-balance", {opacity:0},8.29);
+tl.set("#wipe-maze", {opacity:1},10.26);
+tl.set("#wipe-maze", {opacity:0},10.79);
+tl.set("#wipe-sorting", {opacity:1},13.26);
+tl.set("#wipe-sorting", {opacity:0},13.79);
+tl.set("#wipe-story", {opacity:1},16.26);
+tl.set("#wipe-story", {opacity:0},16.79);
+tl.set("#wipe-reward", {opacity:1},19.26);
+tl.set("#wipe-reward", {opacity:0},19.79);
+tl.set("#wipe-outro", {opacity:1},21.26);
+tl.set("#wipe-outro", {opacity:0},21.79);
+tl.fromTo("#wipe-target > div", {x:-145,y:-955,scale:0.025}, {scale:1.04,duration:0.24,ease:"power3.in"},2.26);
+tl.to("#wipe-target > div", {scale:0.02,x:475,duration:0.28,ease:"power3.out"},2.5);
+tl.fromTo("#wipe-pattern > div", {x:-2680,skewX:-14}, {x:2680,duration:0.52,ease:"power2.inOut"},5.26);
+tl.fromTo("#wipe-balance > div", {x:2680,skewX:14}, {x:-2680,duration:0.52,ease:"power2.inOut"},7.76);
+tl.fromTo("#wipe-maze > div", {x:-415,y:-905,scale:0.025}, {scale:1.04,duration:0.24,ease:"power3.in"},10.26);
+tl.to("#wipe-maze > div", {scale:0.02,x:-1035,duration:0.28,ease:"power3.out"},10.5);
+tl.fromTo("#wipe-sorting > div", {x:2680,skewX:14}, {x:-2680,duration:0.52,ease:"power2.inOut"},13.26);
+tl.fromTo("#wipe-story > div", {x:-2680,skewX:-14}, {x:2680,duration:0.52,ease:"power2.inOut"},16.26);
+tl.fromTo("#wipe-reward > div", {x:-145,y:-955,scale:0.025}, {scale:1.04,duration:0.24,ease:"power3.in"},19.26);
+tl.to("#wipe-reward > div", {scale:0.02,x:475,duration:0.28,ease:"power3.out"},19.5);
+tl.fromTo("#wipe-outro > div", {x:-415,y:-955,scale:0.025}, {scale:1.04,duration:0.24,ease:"power3.in"},21.26);
+tl.to("#wipe-outro > div", {scale:0.02,x:-1035,duration:0.28,ease:"power3.out"},21.5);
+window.__timelines = window.__timelines || {};
+window.__timelines["wipes"] = tl;
+}
+</script>
+</template></body></html>
