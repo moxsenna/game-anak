@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import { NumberTile, TactileButton } from "@/components/ui";
+import { GameAssetIcon, getGameAssetLabel } from "../assets";
 import type { BalanceLevelConfig } from "@/lib/game-types";
 
 export interface BalanceScaleBoardProps {
@@ -38,9 +39,9 @@ function renderClueToken(token: number | string, idx: number, mysteryLabel?: str
     <span
       key={`clue-${idx}-${token}`}
       className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl border-2 border-purple-400 bg-purple-100 px-2 text-lg font-black text-purple-900 shadow-[0_3px_0_#a855f7]"
-      aria-label={`Benda misterius ${mysteryLabel ?? token}`}
+      aria-label={`Benda misterius ${getGameAssetLabel(mysteryLabel ?? token)}`}
     >
-      {token}
+      <GameAssetIcon token={token} className="size-6" />
     </span>
   );
 }
@@ -291,11 +292,12 @@ export function BalanceScaleBoard({
           ? "border-emerald-700 bg-emerald-100 text-emerald-900"
           : "border-purple-500 bg-purple-100 text-purple-900",
       ].join(" ")}
-      aria-label={`Benda misterius ${mysteryLabel}`}
+      aria-label={`Benda misterius ${getGameAssetLabel(mysteryLabel)}`}
     >
-      {mode === "mystery" && isBalanced && placedValue !== null
-        ? `${mysteryLabel}=${placedValue}`
-        : mysteryLabel}
+      <span className="inline-flex items-center gap-1">
+        <GameAssetIcon token={mysteryLabel} className="size-6" />
+        {mode === "mystery" && isBalanced && placedValue !== null ? `=${placedValue}` : null}
+      </span>
     </span>
   );
 
@@ -408,7 +410,7 @@ export function BalanceScaleBoard({
                     : "border-amber-900 bg-amber-200 text-amber-950",
                 ].join(" ")}
               >
-                {isBalanced ? "✨" : "◆"}
+                {isBalanced ? <GameAssetIcon token="✨" className="size-4" /> : "◆"}
               </div>
 
               {/* Left Pan */}

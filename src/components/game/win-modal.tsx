@@ -2,6 +2,7 @@
 
 import type { LevelStars } from "@/lib/game-types";
 import { ModalDialog, TactileButton } from "@/components/ui";
+import { GameAssetIcon } from "./assets";
 import { KikoMascot } from "./kiko-mascot";
 
 export interface WinModalProps {
@@ -63,13 +64,13 @@ export function WinModal({
               key={idx}
               aria-hidden="true"
               className={[
-                "text-4xl transition-transform",
+                "inline-flex items-center justify-center transition-transform",
                 earned
                   ? "scale-110 drop-shadow-[0_3px_0_#D97706] motion-safe:animate-[popIn_0.35s_ease]"
                   : "opacity-25 grayscale",
               ].join(" ")}
             >
-              ⭐
+              <GameAssetIcon token="⭐" className="size-9" />
             </span>
           );
         })}
@@ -77,7 +78,15 @@ export function WinModal({
 
       <div className="flex flex-col gap-2.5">
         <TactileButton variant="success" size="md" fullWidth onClick={onNextLevel}>
-          {nextLevelLabel ?? (isLastLevel ? "Ulangi dari Level 1 ↻" : "Lanjut Level Berikutnya ▶")}
+          {nextLevelLabel ??
+            (isLastLevel ? (
+              "Ulangi dari Level 1"
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <span>Lanjut Level Berikutnya</span>
+                <GameAssetIcon token="▶" className="size-3.5" />
+              </span>
+            ))}
         </TactileButton>
         {onReplay ? (
           <TactileButton variant="surface" size="sm" fullWidth className="min-h-11" onClick={onReplay}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LevelStepItem } from "@/lib/game-types";
+import { GameAssetIcon } from "./assets";
 
 const LEVELS_PER_CHAPTER = 25;
 
@@ -96,7 +97,15 @@ export function LevelStepper({
         </div>
       ) : null}
 
-      <p className="text-center text-xs font-bold text-slate-800">🔒 Lanjutkan level sebelumnya {levels.some((level) => !level.isFree) && !isPaidUnlocked ? "· ★ Akses berbayar" : ""}</p>
+      <p className="flex flex-wrap items-center justify-center gap-1 text-center text-xs font-bold text-slate-800">
+        <GameAssetIcon token="🔒" className="size-3.5" />
+        <span>Lanjutkan level sebelumnya</span>
+        {levels.some((level) => !level.isFree) && !isPaidUnlocked ? (
+          <span className="inline-flex items-center gap-1">
+            · <GameAssetIcon token="★" className="size-3 text-violet-700" /> Akses berbayar
+          </span>
+        ) : null}
+      </p>
       <nav
         ref={trailRef}
         aria-label="Jalur Level"
@@ -164,14 +173,21 @@ export function LevelStepper({
                 ].join(" ")}
               >
                 <span className="relative z-10">
-                  <span aria-hidden="true">{lvl.levelNumber}{isLocked ? (isPaywalled ? " ★" : " 🔒") : ""}</span>
+                  <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                    {lvl.levelNumber}
+                    {isLocked ? (
+                      <GameAssetIcon token={isPaywalled ? "★" : "🔒"} className="size-3" />
+                    ) : null}
+                  </span>
                 </span>
                 {!isLocked && stars > 0 ? (
                   <span
                     aria-hidden="true"
-                    className="absolute -bottom-1.5 z-20 whitespace-nowrap rounded-full bg-slate-800 px-1 text-[10px] leading-4 text-amber-300"
+                    className="absolute -bottom-1.5 z-20 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-slate-800 px-1.5 py-0.5 text-amber-300"
                   >
-                    {"★".repeat(stars) + "☆".repeat(3 - stars)}
+                    {Array.from({ length: 3 }, (_, sIdx) => (
+                      <GameAssetIcon key={sIdx} token={sIdx < stars ? "★" : "☆"} className="size-2.5" />
+                    ))}
                   </span>
                 ) : null}
               </button>

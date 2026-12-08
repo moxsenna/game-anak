@@ -14,6 +14,7 @@ import {
   PatternBridgeBoard,
   TargetNumberBoard,
 } from "@/components/game/boards";
+import { GameAssetIcon } from "@/components/game/assets";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { ParentHandoffModal } from "@/components/game/parent-handoff-modal";
 import { BadgePill, NumberTile, TactileButton } from "@/components/ui";
@@ -233,7 +234,7 @@ export default function ComponentsPreviewPage() {
                 ].join(" ")}
               >
                 <span aria-hidden="true" className="text-base leading-tight">
-                  {tab.icon}
+                  <GameAssetIcon token={tab.icon} className="size-4" />
                 </span>
                 <span>{tab.label}</span>
               </button>
@@ -405,7 +406,7 @@ export default function ComponentsPreviewPage() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap justify-center gap-2">
                 <BadgePill tone="indigo">Indigo</BadgePill>
-                <BadgePill tone="amber" icon="⭐">
+                <BadgePill tone="amber" icon={<GameAssetIcon token="⭐" className="size-3.5" />}>
                   Amber
                 </BadgePill>
                 <BadgePill tone="emerald">Sukses</BadgePill>
@@ -429,7 +430,9 @@ export default function ComponentsPreviewPage() {
                     setOpenModal("win");
                   }}
                 >
-                  🏆 Win Modal
+                  <span className="inline-flex items-center gap-1.5">
+                    <GameAssetIcon token="🏆" className="size-4" /> Win Modal
+                  </span>
                 </TactileButton>
                 <TactileButton
                   variant="amber"
@@ -439,7 +442,9 @@ export default function ComponentsPreviewPage() {
                     setOpenModal("gate");
                   }}
                 >
-                  🔒 Parental Gate
+                  <span className="inline-flex items-center gap-1.5">
+                    <GameAssetIcon token="🔒" className="size-4" /> Parental Gate
+                  </span>
                 </TactileButton>
                 <TactileButton
                   variant="primary"
@@ -449,7 +454,9 @@ export default function ComponentsPreviewPage() {
                     setOpenModal("paywall");
                   }}
                 >
-                  💎 Paywall
+                  <span className="inline-flex items-center gap-1.5">
+                    <GameAssetIcon token="💎" className="size-4" /> Paywall
+                  </span>
                 </TactileButton>
                 <TactileButton
                   variant="surface"
@@ -459,7 +466,9 @@ export default function ComponentsPreviewPage() {
                     setOpenModal("install");
                   }}
                 >
-                  📲 Panduan PWA
+                  <span className="inline-flex items-center gap-1.5">
+                    <GameAssetIcon token="📲" className="size-4" /> Panduan PWA
+                  </span>
                 </TactileButton>
               </div>
             </div>

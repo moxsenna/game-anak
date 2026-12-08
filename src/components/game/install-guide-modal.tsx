@@ -2,6 +2,7 @@
 
 import { ModalDialog, TactileButton } from "@/components/ui";
 import { usePwaInstall } from "@/components/pwa-register";
+import { GameAssetIcon } from "./assets";
 
 export interface InstallGuideModalProps {
   open: boolean;
@@ -17,7 +18,7 @@ export function InstallGuideModal({ open, onClose }: InstallGuideModalProps) {
       onClose={onClose}
       bannerText="MODE APLIKASI HP"
       bannerTone="indigo"
-      icon="📲"
+      icon={<GameAssetIcon token="📲" className="mx-auto size-11" />}
       title="Simpan Game ke Layar HP"
       subtitle="Tambahkan game ke layar utama supaya anak mudah membukanya lagi."
     >

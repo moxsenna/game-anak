@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { GameAssetIcon } from "../../assets";
 import { KikoMascot } from "../../kiko-mascot";
 
 export interface BridgeSceneryProps {
@@ -57,7 +58,7 @@ export function BridgeScenery({
           ].join(" ")}
         >
           {mascotIcon ? (
-            <span>{mascotIcon}</span>
+            <GameAssetIcon token={mascotIcon} className="size-8" />
           ) : (
             <KikoMascot
               pose={isSolved ? "merayakan" : isWrong ? "kaget" : "berpikir"}
@@ -65,8 +66,8 @@ export function BridgeScenery({
             />
           )}
           {isSolved ? (
-            <span className="text-lg motion-safe:animate-[sparklePulse_1.2s_ease-in-out_infinite]">
-              ✨
+            <span className="inline-flex motion-safe:animate-[sparklePulse_1.2s_ease-in-out_infinite]">
+              <GameAssetIcon token="✨" className="size-5" />
             </span>
           ) : null}
         </div>
@@ -79,11 +80,11 @@ export function BridgeScenery({
           ].join(" ")}
         >
           {isSolved ? (
-            <span className="text-lg motion-safe:animate-[sparklePulse_1.1s_ease-in-out_infinite]">
-              🎉
+            <span className="inline-flex motion-safe:animate-[sparklePulse_1.1s_ease-in-out_infinite]">
+              <GameAssetIcon token="🎉" className="size-5" />
             </span>
           ) : null}
-          <span>{goalIcon}</span>
+          <GameAssetIcon token={goalIcon} className="size-7" />
         </div>
       </div>
 

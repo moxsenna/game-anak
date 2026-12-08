@@ -2,6 +2,7 @@
 
 import { GameLink } from "./game-link";
 import { TactileButton } from "@/components/ui";
+import { GameAssetIcon } from "./assets";
 import { KikoMascot } from "./kiko-mascot";
 
 export interface GameHudProps {
@@ -38,7 +39,7 @@ export function GameHud({
         aria-hidden="true"
         className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-lg"
       >
-        {playerAvatar ? playerAvatar : <KikoMascot pose="menyapa" size={26} />}
+        {playerAvatar ? <GameAssetIcon token={playerAvatar} className="size-6" /> : <KikoMascot pose="menyapa" size={26} />}
       </span>
       <span className="font-display max-w-28 truncate text-sm font-bold text-[var(--text)]">
         {playerLabel}
@@ -56,8 +57,8 @@ export function GameHud({
             title={`Kembali ke ${backLabel}`}
             className="game-gloss font-display inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-slate-300 bg-gradient-to-b from-white to-slate-100 text-lg font-bold text-[var(--text)] shadow-[0_4px_0_#94A3B8] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
           >
-            <span className="relative z-10" aria-hidden="true">
-              🏠
+            <span className="relative z-10 flex items-center justify-center" aria-hidden="true">
+              <GameAssetIcon token="🏠" className="size-5" />
             </span>
           </GameLink>
         ) : playerLabel ? (
@@ -86,7 +87,7 @@ export function GameHud({
             aria-hidden="true"
             className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-sm shadow-[0_2px_0_#B45309]"
           >
-            ⭐
+            <GameAssetIcon token="⭐" className="size-4" />
           </span>
           <span className="font-display text-base font-bold tracking-wide text-amber-300">
             {stars}
@@ -103,7 +104,7 @@ export function GameHud({
             aria-label="Panduan Simpan ke HP"
             title="Panduan Simpan ke HP"
           >
-            📲
+            <GameAssetIcon token="📲" className="size-5" />
           </TactileButton>
         ) : null}
 
@@ -114,7 +115,7 @@ export function GameHud({
           aria-label={isMuted ? "Aktifkan suara" : "Matikan suara"}
           title={isMuted ? "Aktifkan suara" : "Matikan suara"}
         >
-          {isMuted ? "🔇" : "🔊"}
+          <GameAssetIcon token={isMuted ? "🔇" : "🔊"} className="size-5" />
         </TactileButton>
       </div>
     </header>

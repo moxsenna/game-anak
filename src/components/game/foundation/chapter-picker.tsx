@@ -1,3 +1,4 @@
+import { GameAssetIcon } from "@/components/game/assets";
 import { PuzzleChoice } from "./puzzle-parts";
 
 export const LEVELS_PER_CHAPTER = 25;
@@ -47,7 +48,7 @@ export function ChapterLevelGrid({
             state={level === selected ? "selected" : done ? "correct" : "default"}
             onPick={() => onSelect(level)}
           >
-            {level}{done ? <span aria-hidden="true" className="ml-0.5 text-xs">✓</span> : null}
+            {level}{done ? <span aria-hidden="true" className="ml-0.5 inline-flex items-center"><GameAssetIcon token="✓" className="size-3" /></span> : null}
           </PuzzleChoice>
         );
       })}

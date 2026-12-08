@@ -1,6 +1,7 @@
 "use client";
 
 import type { PatternLevelConfig, PatternToken } from "@/lib/game-types";
+import { GameAssetIcon } from "../assets";
 import {
   BridgeChoiceTray,
   BridgePlankSlot,
@@ -110,22 +111,25 @@ export function PatternBridgeBoard({
   return (
     <div className="flex flex-col gap-2.5">
       {mode === "mirror" ? (
-        <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-center text-xs font-extrabold text-amber-900">
-          🪞 Pola Cermin: Sisi kanan mencerminkan sisi kiri
+        <p className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-center text-xs font-extrabold text-amber-900">
+          <GameAssetIcon token="🪞" className="size-4" />
+          <span>Pola Cermin: Sisi kanan mencerminkan sisi kiri</span>
         </p>
       ) : null}
 
       {mode === "dual-trait" ? (
-        <p className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-center text-xs font-extrabold text-indigo-900">
-          🎨 Dua Ciri: Perhatikan perubahan warna dan bentuk
+        <p className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-center text-xs font-extrabold text-indigo-900">
+          <GameAssetIcon token="🎨" className="size-4" />
+          <span>Dua Ciri: Perhatikan perubahan warna dan bentuk</span>
         </p>
       ) : null}
 
       {mode === "branch" && branches ? (
         <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-2.5">
           {branchClue ? (
-            <p className="text-center text-xs font-extrabold text-emerald-950">
-              🧭 {branchClue}
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs font-extrabold text-emerald-950">
+              <GameAssetIcon token="🧭" className="size-4" />
+              <span>{branchClue}</span>
             </p>
           ) : null}
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

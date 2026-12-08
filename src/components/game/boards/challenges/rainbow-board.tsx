@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { GameAssetIcon } from "@/components/game/assets";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { colorConflicts, type MapColor, type MapRegion, type RainbowLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
@@ -68,12 +69,12 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
                 style={{ gridColumn: `${region.x + 1} / span ${region.width}`, gridRow: `${region.y + 1} / span ${region.height}` }}
                 onClick={() => paint(region)}
               >
-                <span className="text-sm leading-none">
-                  {region.id}
-                  {region.fixed ? " 🔒" : ""}
+                <span className="inline-flex items-center gap-1 text-sm leading-none">
+                  <span>{region.id}</span>
+                  {region.fixed ? <GameAssetIcon token="🔒" className="size-3.5" /> : null}
                 </span>
-                <span aria-hidden="true" className="text-xs leading-none">
-                  {color ? COLORS[color].mark : "○"}
+                <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-xs leading-none">
+                  <GameAssetIcon token={color ? COLORS[color].mark : "○"} className="size-3" />
                   {hasConflict ? " !" : ""}
                 </span>
               </button>
@@ -94,8 +95,8 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
             className="px-3"
             onPick={solved ? undefined : () => { setActiveColor(color); onMove(); }}
           >
-            <span aria-hidden="true" className={`${styles.swatch} ${styles[color]} mr-1.5`}>
-              {COLORS[color].mark}
+            <span aria-hidden="true" className={`${styles.swatch} ${styles[color]} mr-1.5 inline-flex items-center justify-center`}>
+              <GameAssetIcon token={COLORS[color].mark} className="size-2.5" />
             </span>
             {COLORS[color].label}
           </PuzzleChoice>

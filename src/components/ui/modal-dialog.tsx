@@ -89,7 +89,11 @@ export function ModalDialog({
             aria-label="Tutup dialog"
             className={`font-display flex size-11 cursor-pointer items-center justify-center rounded-full border border-emerald-800/25 bg-white text-base font-bold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${compactHeader ? "absolute top-4 right-4 sm:right-6" : "ml-auto"}`}
           >
-            <span className="relative z-10">✕</span>
+            <span className="relative z-10 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6 L18 18 M18 6 L6 18" />
+              </svg>
+            </span>
           </button>
         ) : null}
 

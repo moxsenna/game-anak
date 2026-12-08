@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { GameAssetIcon } from "@/components/game/assets";
 import { KikoMascot } from "@/components/game/kiko-mascot";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { winningStarMoves, type StarsLevel } from "@/lib/challenge-rules";
@@ -113,7 +114,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
                     "--star-delay": `${Math.min(2, Math.max(0, flight)) * 55}ms`,
                   } as CSSProperties}
                 >
-                  ⭐
+                  <GameAssetIcon token="⭐" className="size-7" />
                 </span>
               );
             })}

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { GameAssetIcon } from "@/components/game/assets";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { checkAssignments, type DetectiveLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
@@ -55,10 +56,16 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
   }
 
   return (
-    <PuzzleDragArea onDrop={assign} preview={(id) => gifts.get(id)?.icon}>
+    <PuzzleDragArea
+      onDrop={assign}
+      preview={(id) => {
+        const icon = gifts.get(id)?.icon;
+        return icon ? <GameAssetIcon token={icon} className="size-7" /> : undefined;
+      }}
+    >
       <PuzzleSurface className="p-3">
         <h2 className="font-display mb-1.5 flex items-center gap-1.5 text-base font-bold">
-          <span aria-hidden="true">🔎</span> Petunjuk Detektif
+          <GameAssetIcon token="🔎" className="size-5" /> Petunjuk Detektif
         </h2>
         <ul className="grid gap-1.5 text-sm font-bold">
           {level.clues.map(({ animal, gift, excludes }) => {
@@ -69,13 +76,13 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
                 key={`${animal}-${gift}`}
                 className="flex items-center gap-1.5 rounded-xl bg-white/80 px-2.5 py-1.5"
               >
-                <span aria-hidden="true">{who.icon}</span>
+                <GameAssetIcon token={who.icon} className="size-5" />
                 <span>
                   <strong>{who.label}</strong>{" "}
                   <span className={excludes ? "text-rose-700 underline decoration-wavy" : "text-emerald-800"}>
                     {excludes ? "BUKAN" : "mendapat"}
                   </span>{" "}
-                  {what.label.toLowerCase()} <span aria-hidden="true">{what.icon}</span>
+                  {what.label.toLowerCase()} <GameAssetIcon token={what.icon} className="size-5" />
                 </span>
               </li>
             );
@@ -104,9 +111,15 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
                 onMove();
               }}
             >
-              <span aria-hidden="true" className="mr-1">{gift.icon}</span>
+              <span aria-hidden="true" className="mr-1 inline-flex items-center">
+                <GameAssetIcon token={gift.icon} className="size-5" />
+              </span>
               <span>{gift.label}</span>
-              {isUsed ? <span aria-hidden="true" className="ml-1 text-xs">✓</span> : null}
+              {isUsed ? (
+                <span aria-hidden="true" className="ml-1 inline-flex items-center text-emerald-700">
+                  <GameAssetIcon token="✓" className="size-3.5" />
+                </span>
+              ) : null}
             </PuzzleChoice>
           );
         })}
@@ -143,17 +156,17 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
               }}
             >
               <span className="flex items-center justify-center gap-1 text-base">
-                <span aria-hidden="true">{animal.icon}</span>
+                <GameAssetIcon token={animal.icon} className="size-6" />
                 <span>{animal.label}</span>
               </span>
               <span
                 className={[
-                  "rounded-lg px-2 py-1 text-xs",
+                  "inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs",
                   hasGift ? "bg-white text-emerald-900 shadow-xs" : "text-[var(--muted)]",
                 ].join(" ")}
               >
-                <span aria-hidden="true">{gift ? `${gift.icon} ` : "🎁 "}</span>
-                {gift?.label ?? "Kosong"}
+                <GameAssetIcon token={gift ? gift.icon : "🎁"} className="size-4" />
+                <span>{gift?.label ?? "Kosong"}</span>
               </span>
             </button>
           );

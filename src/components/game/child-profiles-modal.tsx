@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ModalDialog, TactileButton } from "@/components/ui";
+import { GameAssetIcon } from "./assets";
 import {
   CHILD_AVATARS,
   getChildAvatarIcon,
@@ -149,7 +150,9 @@ export function ChildProfilesModal({
                     aria-hidden="true"
                     className="flex size-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-2xl"
                   >
-                    {getChildAvatarIcon(profile.avatarId)}
+                    {getChildAvatarIcon(profile.avatarId) ? (
+                      <GameAssetIcon token={getChildAvatarIcon(profile.avatarId)} className="size-7" />
+                    ) : null}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-base font-bold text-[var(--text)]">
@@ -248,7 +251,9 @@ export function ChildProfilesModal({
                           : "border-slate-200 bg-slate-50 hover:border-slate-300",
                       ].join(" ")}
                     >
-                      <span aria-hidden="true">{item.icon}</span>
+                      <span aria-hidden="true" className="flex items-center justify-center">
+                        <GameAssetIcon token={item.icon} className="size-6" />
+                      </span>
                     </button>
                   ))}
                 </div>

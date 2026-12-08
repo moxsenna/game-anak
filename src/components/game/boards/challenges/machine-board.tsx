@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { GameAssetIcon } from "@/components/game/assets";
 import { machineResult, sameSignals, type MachineCard, type MachineLevel, type MachineSignal, type MachineTrait } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
 
@@ -24,7 +25,7 @@ function TraitBadges({ traits }: { traits: readonly MachineTrait[] }) {
           key={trait}
           className="inline-flex items-center gap-1 rounded-lg border border-amber-700/20 bg-white px-2 py-0.5 text-xs font-extrabold text-amber-950 shadow-2xs"
         >
-          <span aria-hidden="true">{TRAITS[trait].icon}</span>
+          <GameAssetIcon token={TRAITS[trait].icon} className="size-4" />
           <span>{TRAITS[trait].label}</span>
         </span>
       ))}
@@ -36,7 +37,7 @@ function SignalBadges({ signals }: { signals: readonly MachineSignal[] }) {
   if (signals.length === 0) {
     return (
       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">
-        <span aria-hidden="true">🔕</span> Tidak ada reaksi
+        <GameAssetIcon token="🔕" className="size-4" /> Tidak ada reaksi
       </span>
     );
   }
@@ -44,7 +45,7 @@ function SignalBadges({ signals }: { signals: readonly MachineSignal[] }) {
     <span className="inline-flex flex-col items-center gap-1">
       {signals.map((signal) => (
         <span key={signal} className="inline-flex items-center gap-1 text-xs font-extrabold">
-          <span aria-hidden="true">{SIGNALS[signal].icon}</span>
+          <GameAssetIcon token={SIGNALS[signal].icon} className="size-4" />
           <span>{SIGNALS[signal].label}</span>
         </span>
       ))}
@@ -73,7 +74,7 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
     <div className="grid gap-3">
       <PuzzleSurface className="p-3.5">
         <h2 className="font-display mb-2 flex items-center gap-1.5 text-base font-bold">
-          <span aria-hidden="true">⚙️</span> Panel Aturan Mesin
+          <GameAssetIcon token="⚙️" className="size-5" /> Panel Aturan Mesin
         </h2>
         <ul className="grid gap-2 text-sm font-semibold">
           {level.rules.map((rule) => (
@@ -90,14 +91,14 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
                         {rule.match === "any" ? "atau" : "dan"}
                       </span>
                     ) : null}
-                    <span className="inline-flex items-center gap-0.5 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold">
-                      <span aria-hidden="true">{TRAITS[trait].icon}</span> {TRAITS[trait].label.toLowerCase()}
+                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold">
+                      <GameAssetIcon token={TRAITS[trait].icon} className="size-3.5" /> {TRAITS[trait].label.toLowerCase()}
                     </span>
                   </span>
                 ))}
               </span>
               <span className="inline-flex items-center gap-1 font-extrabold text-emerald-900">
-                <span aria-hidden="true">➔ {SIGNALS[rule.signal].icon}</span>
+                <span aria-hidden="true" className="inline-flex items-center gap-1">➔ <GameAssetIcon token={SIGNALS[rule.signal].icon} className="size-4" /></span>
                 <span>{SIGNALS[rule.signal].label}</span>
               </span>
             </li>

@@ -1,5 +1,7 @@
 "use client";
 
+import { GameAssetIcon } from "@/components/game/assets";
+
 
 
 export default function OfflinePage() {
@@ -14,7 +16,7 @@ export default function OfflinePage() {
           aria-hidden="true"
           className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-100 text-4xl"
         >
-          📡
+          <GameAssetIcon token="📡" className="size-11" />
         </div>
 
         <h1 className="font-display mt-5 text-2xl font-bold text-[var(--text)]">

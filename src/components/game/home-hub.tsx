@@ -17,6 +17,7 @@ import { useLocalProgress } from "@/hooks/use-local-progress";
 import { CHALLENGE_WORLD_IDS } from "@/lib/game-types";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
+import { GameAssetIcon } from "./assets";
 import { KikoMascot } from "./kiko-mascot";
 
 export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
@@ -154,8 +155,9 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
                 Lihat pilihan akses
               </button>
             ) : (
-              <span className="flex min-h-11 items-center font-bold text-emerald-800">
-                ✓ Akses Penuh Aktif
+              <span className="flex min-h-11 items-center gap-1.5 font-bold text-emerald-800">
+                <GameAssetIcon token="✓" className="size-4 text-emerald-700" />
+                <span>Akses Penuh Aktif</span>
               </span>
             )}
             <button

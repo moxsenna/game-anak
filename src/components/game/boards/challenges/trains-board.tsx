@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { GameAssetIcon } from "@/components/game/assets";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { swapNeighbors, type TrainsLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
@@ -61,17 +62,25 @@ export function TrainsBoard({ level, onMove, onMistake, onSolve }: { level: Trai
   }
 
   return (
-    <PuzzleDragArea onDrop={(from, to) => exchangeCars(order.indexOf(from), order.indexOf(to))} preview={(id) => cars.get(id)?.icon}>
+    <PuzzleDragArea
+      onDrop={(from, to) => exchangeCars(order.indexOf(from), order.indexOf(to))}
+      preview={(id) => {
+        const icon = cars.get(id)?.icon;
+        return icon ? <GameAssetIcon token={icon} className="size-7" /> : undefined;
+      }}
+    >
       <PuzzleSurface className="grid gap-2 p-3 text-center">
         <h2 className="font-display text-base font-bold">Urutan Tujuan</h2>
         <ol className={styles.trainTrack}>
-          <li aria-hidden="true" className="text-2xl">🚂</li>
+          <li aria-hidden="true" className="inline-flex items-center">
+            <GameAssetIcon token="🚂" className="size-7" />
+          </li>
           {level.target.map((id, idx) => (
             <li
               key={id}
-              className="flex flex-col items-center rounded-xl border border-emerald-900/15 bg-white px-2 py-1 text-2xl shadow-2xs"
+              className="flex flex-col items-center rounded-xl border border-emerald-900/15 bg-white px-2 py-1 shadow-2xs"
             >
-              <span aria-hidden="true">{cars.get(id)!.icon}</span>
+              <GameAssetIcon token={cars.get(id)!.icon} className="size-7" />
               <span className="text-[10px] font-extrabold text-[var(--muted)]">{idx + 1}</span>
               <span className="sr-only">{cars.get(id)!.label}</span>
             </li>
@@ -85,7 +94,9 @@ export function TrainsBoard({ level, onMove, onMistake, onSolve }: { level: Trai
 
       <PuzzleTray label="Gerbongmu">
         <div className={styles.trainTrack}>
-          <span aria-hidden="true" className="text-2xl">🚂</span>
+          <span aria-hidden="true" className="inline-flex items-center">
+            <GameAssetIcon token="🚂" className="size-7" />
+          </span>
           {order.map((id, index) => {
             const isMatched = id === level.target[index];
             const isSelected = selected === index;
@@ -99,9 +110,11 @@ export function TrainsBoard({ level, onMove, onMistake, onSolve }: { level: Trai
                 dropId={solved || exhausted ? undefined : id}
                 onPick={solved || exhausted ? undefined : () => selectCar(index)}
               >
-                <span aria-hidden="true">{cars.get(id)!.icon}</span>
-                <span className="text-[10px] font-extrabold leading-none">
-                  {isMatched ? "✓" : index + 1}
+                <span aria-hidden="true" className="inline-flex items-center">
+                  <GameAssetIcon token={cars.get(id)!.icon} className="size-7" />
+                </span>
+                <span className="inline-flex items-center text-[10px] font-extrabold leading-none">
+                  {isMatched ? <GameAssetIcon token="✓" className="size-3 text-emerald-700" /> : index + 1}
                 </span>
                 <span className="sr-only">{cars.get(id)!.label}</span>
               </PuzzleChoice>
