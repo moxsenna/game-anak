@@ -42,21 +42,21 @@ export type CatalogGame = {
   freeLevelIds: readonly number[];
 };
 
+const SETTINGS_TTL_MS = 30_000;
+const SETTINGS_RETRY_MS = 15_000;
+
 let lastKnownSettings: (typeof gameSettings.$inferSelect)[] = [];
-let settingsRead: Promise<void> | undefined;
-let retrySettingsAfter = 0;
+let nextRefreshAfter = 0;
 
 export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
-  if (process.env.DATABASE_URL && Date.now() >= retrySettingsAfter) {
-    settingsRead ??= (async () => {
-      try {
-        lastKnownSettings = await getDb().select().from(gameSettings);
-      } catch {
-        retrySettingsAfter = Date.now() + 15_000;
-        logServerFailure("game_catalog_unavailable", { route: "/play" });
-      }
-    })().finally(() => { settingsRead = undefined; });
-    await settingsRead;
+  if (process.env.DATABASE_URL && Date.now() >= nextRefreshAfter) {
+    try {
+      lastKnownSettings = await getDb().select().from(gameSettings);
+      nextRefreshAfter = Date.now() + SETTINGS_TTL_MS;
+    } catch {
+      nextRefreshAfter = Date.now() + SETTINGS_RETRY_MS;
+      logServerFailure("game_catalog_unavailable", { route: "/play" });
+    }
   }
   const settingsByModule = new Map(lastKnownSettings.map((setting) => [setting.module, setting]));
 

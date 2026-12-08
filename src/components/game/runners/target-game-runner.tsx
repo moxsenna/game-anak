@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   GameHud,
@@ -24,6 +25,7 @@ export interface TargetGameRunnerProps {
 }
 
 export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) {
+  const router = useRouter();
   const audio = useGameAudio();
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
@@ -248,6 +250,8 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
               setSelectedIndices([]);
               setSigns({});
               setBlankValue(null);
+              setTargetPhase(1);
+              setConsumedIndices([]);
               setStatusNote(null);
             }}
           />
@@ -260,6 +264,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
         isLastLevel={isLastLevel}
+        nextLevelLabel={isLastLevel ? "Pilih Dunia Lain" : undefined}
         title={isLastLevel ? "Semua Level Selesai!" : "Hebat! Tepat Sasaran!"}
         message={
           isLastLevel
@@ -270,6 +275,10 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
         }
         onNextLevel={() => {
           audio.playTap();
+          if (isLastLevel) {
+            router.push("/play#worlds-heading");
+            return;
+          }
           const nextIdx = currentIdx + 1 < levels.length ? currentIdx + 1 : Math.max(0, nextUnfinished);
           const nextLvl = levels[nextIdx];
           if (nextLvl && !isFreeLevel(nextLvl) && !isPaidUnlocked) {

@@ -54,7 +54,6 @@ body {
 
 body {
   background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 38%, #FEF9C3 76%, #BBF7D0 100%);
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);

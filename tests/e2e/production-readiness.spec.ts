@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GAME_MODULE_IDS } from "../../src/lib/game-types";
 
-const GATE_EQUATION = /^(\d+) \+ (\d+) = \?$/;
+const GATE_EQUATION = /^(\d+) ([+×]) (\d+) = \?$/;
 
 async function answerParentGate(page: Page) {
   const gate = page.getByRole("dialog", { name: "Khusus Ayah & Bunda" });
@@ -9,7 +9,7 @@ async function answerParentGate(page: Page) {
   const parts = equation?.match(GATE_EQUATION);
   if (!parts) throw new Error("Soal verifikasi tidak ditemukan");
 
-  const answer = Number(parts[1]) + Number(parts[2]);
+  const answer = parts[2] === "×" ? Number(parts[1]) * Number(parts[3]) : Number(parts[1]) + Number(parts[3]);
   await gate.getByRole("button", { name: String(answer), exact: true }).click();
 }
 

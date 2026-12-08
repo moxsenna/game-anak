@@ -4,6 +4,8 @@ import { getDb } from "@/db";
 import { paymentOrders } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ orderId: string }> }
@@ -13,7 +15,7 @@ export async function GET(
   });
 
   if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE_HEADERS });
   }
 
   const { orderId } = await context.params;
@@ -42,8 +44,8 @@ export async function GET(
     .limit(1);
 
   if (!order) {
-    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    return NextResponse.json({ error: "Order not found" }, { status: 404, headers: NO_STORE_HEADERS });
   }
 
-  return NextResponse.json(order);
+  return NextResponse.json(order, { headers: NO_STORE_HEADERS });
 }

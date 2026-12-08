@@ -12,7 +12,9 @@ export function getPlayableLevelIndex(
   chosenLevel: number | null,
   paid: boolean
 ): number {
-  const requested = chosenLevel ?? Math.max(0, nextUnfinished);
+  if (levels.length === 0) return 0;
+  const rawRequested = chosenLevel ?? Math.max(0, nextUnfinished);
+  const requested = Math.min(Math.max(0, rawRequested), levels.length - 1);
   if (paid || isFreeLevel(levels[requested])) return requested;
 
   // Keep a completed demo level playable while the next level requires payment.

@@ -109,7 +109,10 @@ export async function GET(request: Request) {
     completed[mod].sort((a, b) => a - b);
   }
 
-  return NextResponse.json({ profileId, completed, starsByModule });
+  return NextResponse.json(
+    { profileId, completed, starsByModule },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 interface SyncEntry {
@@ -177,20 +180,32 @@ export async function POST(request: Request) {
   );
   if (!profileId) return NextResponse.json({ error: "Profil tidak ditemukan." }, { status: 404 });
 
-  const db = getDb();
-  const now = new Date();
-
+  // Deduplicate by (module, levelNumber) keeping highest stars so a single batch upsert cannot conflict with itself.
+  const deduped = new Map<string, SyncEntry>();
   for (const entry of validEntries) {
+    const key = `${entry.module}:${entry.levelNumber}`;
+    const prev = deduped.get(key);
+    if (!prev || entry.stars > prev.stars) {
+      deduped.set(key, entry);
+    }
+  }
+
+  const uniqueEntries = Array.from(deduped.values());
+  if (uniqueEntries.length > 0) {
+    const db = getDb();
+    const now = new Date();
     await db
       .insert(levelProgress)
-      .values({
-        childProfileId: profileId,
-        module: entry.module,
-        levelNumber: entry.levelNumber,
-        stars: entry.stars,
-        attempts: 1,
-        completedAt: now,
-      })
+      .values(
+        uniqueEntries.map((entry) => ({
+          childProfileId: profileId,
+          module: entry.module,
+          levelNumber: entry.levelNumber,
+          stars: entry.stars,
+          attempts: 1,
+          completedAt: now,
+        }))
+      )
       .onConflictDoUpdate({
         target: [
           levelProgress.childProfileId,
@@ -199,11 +214,11 @@ export async function POST(request: Request) {
         ],
         set: {
           stars: sql`GREATEST(${levelProgress.stars}, excluded.stars)`,
-          attempts: sql`${levelProgress.attempts} + 1`,
+          attempts: sql`CASE WHEN excluded.stars > ${levelProgress.stars} THEN ${levelProgress.attempts} + 1 ELSE ${levelProgress.attempts} END`,
           completedAt: sql`COALESCE(${levelProgress.completedAt}, excluded.completed_at)`,
         },
       });
   }
 
-  return NextResponse.json({ ok: true, synced: validEntries.length, profileId });
+  return NextResponse.json({ ok: true, synced: uniqueEntries.length, profileId });
 }

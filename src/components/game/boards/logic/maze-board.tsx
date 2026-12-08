@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { KikoMascot } from "@/components/game/kiko-mascot";
 import { DIRECTIONS, DirectionPad, type Direction } from "@/components/game/foundation/direction-pad";
 import type { MazeLevel } from "@/data/logic-levels";
@@ -24,6 +24,23 @@ const ONE_WAY_DIRS: Record<string, { dx: number; dy: number; glyph: string }> = 
   v: { dx: 0, dy: 1, glyph: "↓" },
   "<": { dx: -1, dy: 0, glyph: "←" },
   ">": { dx: 1, dy: 0, glyph: "→" },
+};
+
+type MazeDirection = Pick<Direction, "dx" | "dy">;
+
+const KEY_TO_DIRECTION: Partial<Record<string, MazeDirection>> = {
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+  w: { dx: 0, dy: -1 },
+  W: { dx: 0, dy: -1 },
+  s: { dx: 0, dy: 1 },
+  S: { dx: 0, dy: 1 },
+  a: { dx: -1, dy: 0 },
+  A: { dx: -1, dy: 0 },
+  d: { dx: 1, dy: 0 },
+  D: { dx: 1, dy: 0 },
 };
 
 export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameActions & { level: MazeLevel }) {
@@ -77,7 +94,9 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
     }
     if (tile === "G") {
       if (key.y >= 0 && !nextHasKey) return "Gerbang masih terkunci. Ambil kuncinya dulu.";
-      if (nextCpStage < requiredCp) return "Kunjungi pos 1 dan 2 secara berurutan dulu.";
+      if (nextCpStage < requiredCp) {
+        return hasCp2 ? "Kunjungi pos 1 dan 2 secara berurutan dulu." : "Kunjungi pos 1 dulu.";
+      }
     }
     return null;
   }
@@ -90,7 +109,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
     return label + ": " + (blockage?.split(/[.!]/)[0] ?? "bisa lewat");
   }).join(". ");
 
-  function move({ dx, dy }: Direction) {
+  function move({ dx, dy }: MazeDirection) {
     if (solved) return;
 
     const currentTile = level.rows[position.y]?.[position.x];
@@ -195,6 +214,29 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
     }
   }
 
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (solved) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.matches("input, textarea, select") ||
+        target.isContentEditable ||
+        target.closest("dialog[open]"))
+    ) {
+      return;
+    }
+    const direction = KEY_TO_DIRECTION[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    move(direction);
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
     <div className="flex flex-col gap-2.5">
       {level.parSteps !== undefined ? (
@@ -279,7 +321,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
         <button
           type="button"
           onClick={resetMap}
-          className="mx-auto rounded-full border border-[#c7b38a] bg-[#f6eace] px-3.5 py-1 text-xs font-bold text-[#5c4631] hover:bg-[#ecdcb6]"
+          className="mx-auto inline-flex min-h-11 cursor-pointer items-center rounded-full border border-[#c7b38a] bg-[#f6eace] px-4 text-sm font-bold text-[#5c4631] hover:bg-[#ecdcb6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5c4631]"
         >
           Ulangi Peta
         </button>

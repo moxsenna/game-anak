@@ -10,10 +10,11 @@ interface GateChallenge {
 }
 
 const GATE_CHALLENGES: GateChallenge[] = [
-  { prompt: "12 + 7 = ?", answer: 19, choices: [16, 17, 19] },
-  { prompt: "15 + 6 = ?", answer: 21, choices: [21, 22, 25] },
-  { prompt: "14 + 9 = ?", answer: 23, choices: [21, 23, 26] },
-  { prompt: "18 + 6 = ?", answer: 24, choices: [22, 23, 24] },
+  { prompt: "7 × 8 = ?", answer: 56, choices: [48, 54, 56, 63] },
+  { prompt: "9 × 6 = ?", answer: 54, choices: [45, 52, 54, 56] },
+  { prompt: "8 × 9 = ?", answer: 72, choices: [64, 72, 74, 81] },
+  { prompt: "7 × 6 = ?", answer: 42, choices: [36, 42, 48, 49] },
+  { prompt: "8 × 6 = ?", answer: 48, choices: [42, 46, 48, 54] },
 ];
 
 function pickChallenge(previousPrompt?: string): GateChallenge {
@@ -79,7 +80,7 @@ function ParentalGateChallenge({
         >
           {challenge.prompt}
         </legend>
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
           {challenge.choices.map((choice) => (
             <button
               key={choice}

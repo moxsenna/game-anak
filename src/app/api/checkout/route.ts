@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { paymentOrders } from "@/db/schema";
+import { entitlements, paymentOrders } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { isParentCheckoutRequest, parseCheckoutInput } from "@/lib/checkout-input";
 import { getMetaPurchaseConfig } from "@/lib/meta-purchase";
@@ -51,6 +51,26 @@ export async function POST(request: Request) {
     if (result !== "verified") {
       return Response.json({ error: "PIN orang tua tidak sesuai. Coba lagi." }, { status: 403 });
     }
+  }
+
+  const [existingLifetime] = await db
+    .select({ id: entitlements.id })
+    .from(entitlements)
+    .where(
+      and(
+        eq(entitlements.userId, session.user.id),
+        eq(entitlements.status, "active"),
+        eq(entitlements.planType, "lifetime_49k"),
+        isNull(entitlements.validUntil)
+      )
+    )
+    .limit(1);
+
+  if (existingLifetime) {
+    return Response.json(
+      { error: "Akun Anda sudah memiliki Akses Penuh Selamanya." },
+      { status: 409 }
+    );
   }
 
   const { planType, phone } = body;

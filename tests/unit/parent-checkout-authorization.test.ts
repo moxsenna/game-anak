@@ -8,6 +8,7 @@ import { issueCheckoutProof, verifyCheckoutProof } from "@/lib/parent-checkout-a
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   verifyPassword: vi.fn(),
+  select: vi.fn(),
   insert: vi.fn(),
   update: vi.fn(),
   verifyPin: vi.fn(),
@@ -18,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({
   getAuth: () => ({ api: { getSession: mocks.getSession, verifyPassword: mocks.verifyPassword } }),
 }));
-vi.mock("@/db", () => ({ getDb: () => ({ insert: mocks.insert, update: mocks.update }) }));
+vi.mock("@/db", () => ({ getDb: () => ({ select: mocks.select, insert: mocks.insert, update: mocks.update }) }));
 vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: async () => undefined }));
 vi.mock("@/lib/parent-checkout-authorization", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/parent-checkout-authorization")>(),
@@ -38,6 +39,16 @@ function request(body: object, cookie?: string) {
   });
 }
 
+function mockExistingEntitlement(rows: Array<{ id: string }>) {
+  mocks.select.mockReturnValue({
+    from: () => ({
+      where: () => ({
+        limit: async () => rows,
+      }),
+    }),
+  });
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("BETTER_AUTH_SECRET", "synthetic-test-only-checkout-secret");
@@ -45,6 +56,7 @@ beforeEach(() => {
     session: { id: "session-1" },
     user: { id: "parent-1", email: "parent@example.org", name: "Parent" },
   });
+  mockExistingEntitlement([]);
 });
 
 afterEach(() => {
@@ -93,6 +105,16 @@ it("keeps the original browser offer deadline and blocks expired Lifetime orders
   const response = await checkout(request({ planType: "lifetime_49k", parentPin: "509621" }, cookie));
   expect(response.status).toBe(409);
   expect(await response.json()).toMatchObject({ code: "LIFETIME_OFFER_UNAVAILABLE" });
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.createOrder).not.toHaveBeenCalled();
+});
+
+it("rejects duplicate checkout when the account already has active lifetime access", async () => {
+  mocks.verifyPin.mockResolvedValue("verified");
+  mockExistingEntitlement([{ id: "ent-1" }]);
+
+  const response = await checkout(request({ planType: "lifetime_49k", parentPin: "509621" }));
+  expect(response.status).toBe(409);
   expect(mocks.insert).not.toHaveBeenCalled();
   expect(mocks.createOrder).not.toHaveBeenCalled();
 });

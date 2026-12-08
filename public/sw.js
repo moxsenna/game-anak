@@ -1,4 +1,4 @@
-const CACHE_NAME = "logika-anak-v6";
+const CACHE_NAME = "logika-anak-v7";
 const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
 const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
 const PLAY_ROUTES = new Set([
@@ -23,6 +23,7 @@ const GAME_ASSETS = [
   KIKO_DIR + "kiko-menyapa.gif",
   ...["menyapa", "berpikir", "kaget", "merayakan"].map((pose) => KIKO_DIR + "kiko-" + pose + ".webp"),
 ];
+const GAME_ASSET_SET = new Set(GAME_ASSETS);
 const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
 self.addEventListener("install", (event) => {
@@ -92,19 +93,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || GAME_ASSETS.includes(url.pathname)) {
-    const cachePromise = caches.open(CACHE_NAME);
-    const network = fetch(request);
-    event.waitUntil(network.then(async (response) => {
-      if (response.ok && response.status !== 206) {
-        const copy = response.clone();
-        await (await cachePromise).put(request, copy);
-      }
-    }).catch(() => undefined));
-    event.respondWith(cachePromise.then(async (cache) => {
-      const cached = await cache.match(request);
+  // Immutable content-hashed Next.js chunks and versioned game assets use cache-first without redundant refetching.
+  if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME).catch(() => undefined);
+      const cached = await cache?.match(request).catch(() => undefined);
       if (cached) return cached;
-      return await network.catch(() => Response.error());
-    }));
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.status !== 206) {
+          await cache?.put(request, response.clone()).catch(() => undefined);
+        }
+        return response;
+      } catch {
+        return Response.error();
+      }
+    })());
   }
 });

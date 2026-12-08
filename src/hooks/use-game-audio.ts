@@ -12,6 +12,7 @@ export const BGM_TRACKS = {
 
 export type BgmTrackId = keyof typeof BGM_TRACKS;
 
+const MUTE_STORAGE_KEY = "logika_audio_muted_v1";
 const BGM_NORMAL_GAIN = 0.22;
 const BGM_DUCKED_GAIN = 0.06;
 
@@ -52,7 +53,7 @@ export interface GameAudioControls {
 }
 
 export function resolveBgmTrack(pathname: string): BgmTrackId | null {
-  if (pathname === "/" || pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+  if (pathname !== "/play" && !pathname.startsWith("/play/")) return null;
   if (pathname.startsWith("/play/balance")) return "balance";
   if (pathname.startsWith("/play/pattern")) return "pattern";
   return "main";
@@ -68,6 +69,7 @@ export function useGameAudioEngine(
   const audioCtxRef = useRef<AudioContext | null>(null);
   const bgmGainRef = useRef<GainNode | null>(null);
   const bgmBufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
+  const voiceBufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
   const bgmPlaybackRef = useRef<BgmPlayback | null>(null);
   const bgmFetchAbortRef = useRef<AbortController | null>(null);
   const desiredTrackUrlRef = useRef<string | null>(
@@ -80,6 +82,20 @@ export function useGameAudioEngine(
 
   const [isMuted, setIsMuted] = useState(false);
   const isMutedRef = useRef(false);
+
+  // Restore saved mute preference on client mount without causing SSR hydration mismatch.
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        if (window.localStorage.getItem(MUTE_STORAGE_KEY) === "1") {
+          isMutedRef.current = true;
+          setIsMuted(true);
+        }
+      } catch {
+        // Ignore storage errors in private mode.
+      }
+    });
+  }, []);
 
   const ensureAudioContext = useCallback((): AudioContext | null => {
     if (typeof window === "undefined") return null;
@@ -332,6 +348,30 @@ export function useGameAudioEngine(
       };
       voiceRef.current = voice;
 
+      const startDecodedVoice = (buffer: AudioBuffer) => {
+        if (voiceRef.current !== voice || isMutedRef.current) return;
+        setBgmDucking(true);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.onended = () => {
+          source.disconnect();
+          if (voiceRef.current === voice) {
+            voiceRef.current = null;
+            setBgmDucking(false);
+          }
+        };
+        source.start();
+        voice.source = source;
+        onStart?.();
+      };
+
+      const cached = voiceBufferCacheRef.current.get(clip);
+      if (cached) {
+        startDecodedVoice(cached);
+        return;
+      }
+
       void (async () => {
         try {
           const response = await fetch(clip, {
@@ -342,22 +382,8 @@ export function useGameAudioEngine(
           }
 
           const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-          if (voiceRef.current !== voice) return;
-
-          setBgmDucking(true);
-          const source = ctx.createBufferSource();
-          source.buffer = buffer;
-          source.connect(ctx.destination);
-          source.onended = () => {
-            source.disconnect();
-            if (voiceRef.current === voice) {
-              voiceRef.current = null;
-              setBgmDucking(false);
-            }
-          };
-          source.start();
-          voice.source = source;
-          onStart?.();
+          voiceBufferCacheRef.current.set(clip, buffer);
+          startDecodedVoice(buffer);
         } catch {
           if (voiceRef.current !== voice) return;
           voiceRef.current = null;
@@ -402,6 +428,16 @@ export function useGameAudioEngine(
     const nextMuted = !isMutedRef.current;
     isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
+
+    try {
+      if (nextMuted) {
+        window.localStorage.setItem(MUTE_STORAGE_KEY, "1");
+      } else {
+        window.localStorage.removeItem(MUTE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors in private mode.
+    }
 
     if (nextMuted) {
       stopVoice();

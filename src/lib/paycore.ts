@@ -1,6 +1,8 @@
 import type { PricingPlanId } from "@/lib/game-types";
 import { PRICING_PLANS } from "@/lib/pricing-plans";
 
+const PAYCORE_TIMEOUT_MS = 10_000;
+
 export interface PayCorePlanSpec {
   productKey: string;
   description: string;
@@ -34,9 +36,14 @@ export interface PayCoreConfig {
 }
 
 export function getPayCoreConfig(): PayCoreConfig {
-  const baseUrl = (
-    process.env.PAYCORE_BASE_URL || "https://pay-staging.appvibe.biz.id"
-  ).replace(/\/+$/, "");
+  const defaultBaseUrl =
+    process.env.NODE_ENV === "production"
+      ? ""
+      : "https://pay-staging.appvibe.biz.id";
+  const baseUrl = (process.env.PAYCORE_BASE_URL || defaultBaseUrl).replace(
+    /\/+$/,
+    ""
+  );
   const appId = process.env.PAYCORE_APP_ID || "logika-anak";
   const keyId = process.env.PAYCORE_KEY_ID || "";
   const appSecret = process.env.PAYCORE_APP_SECRET || "";
@@ -162,9 +169,9 @@ export async function createPayCoreOrder(
   input: CreatePayCoreOrderInput
 ): Promise<PayCoreOrderResponse> {
   const cfg = getPayCoreConfig();
-  if (!cfg.keyId || !cfg.appSecret) {
+  if (!cfg.baseUrl || !cfg.keyId || !cfg.appSecret) {
     throw new Error(
-      "PayCore credentials missing: set PAYCORE_KEY_ID and PAYCORE_APP_SECRET."
+      "PayCore credentials missing: set PAYCORE_BASE_URL, PAYCORE_KEY_ID, and PAYCORE_APP_SECRET."
     );
   }
 
@@ -213,6 +220,7 @@ export async function createPayCoreOrder(
       "Idempotency-Key": input.idempotencyKey,
     },
     body: rawBody,
+    signal: AbortSignal.timeout(PAYCORE_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -227,9 +235,9 @@ export async function getPayCoreOrder(
   orderId: string
 ): Promise<PayCoreOrderResponse> {
   const cfg = getPayCoreConfig();
-  if (!cfg.keyId || !cfg.appSecret) {
+  if (!cfg.baseUrl || !cfg.keyId || !cfg.appSecret) {
     throw new Error(
-      "PayCore credentials missing: set PAYCORE_KEY_ID and PAYCORE_APP_SECRET."
+      "PayCore credentials missing: set PAYCORE_BASE_URL, PAYCORE_KEY_ID, and PAYCORE_APP_SECRET."
     );
   }
 
@@ -251,6 +259,7 @@ export async function getPayCoreOrder(
       "X-PayCore-Timestamp": timestamp,
       "X-PayCore-Signature": `sha256=${signature}`,
     },
+    signal: AbortSignal.timeout(PAYCORE_TIMEOUT_MS),
   });
 
   if (!response.ok) {

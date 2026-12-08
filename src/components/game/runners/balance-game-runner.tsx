@@ -92,6 +92,12 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
     return placedValue === answer;
   })();
 
+  const hasWrongAttempt =
+    !isSolved &&
+    (placedValue !== null ||
+      movedBlock !== null ||
+      (slotCount === 2 && placedValues[0] !== null && placedValues[1] !== null));
+
   const nextIndex = currentIndex + 1 < BALANCE_LEVELS.length
     ? currentIndex + 1
     : BALANCE_LEVELS.findIndex(({ id }, index) => index < currentIndex && !completed.includes(id));
@@ -254,7 +260,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           title={level.title ?? "Seimbangkan Timbangan!"}
           hint={level.hint}
           tagTone="indigo"
-          mascotPose={isSolved ? "merayakan" : placedValue === null && movedBlock === null ? "berpikir" : "kaget"}
+          mascotPose={isSolved ? "merayakan" : hasWrongAttempt ? "kaget" : "berpikir"}
         >
           {mode === "either" ? (
             <div className="mb-2.5 flex justify-center gap-2">

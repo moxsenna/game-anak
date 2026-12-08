@@ -50,7 +50,6 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
   }
 
   function placePiece(piece: number, anchor: Cell) {
-    onMove();
     const cells = cellsAt(pieceCells(piece), anchor);
     if (cells.some((cell) => {
       const key = cellKey(cell);
@@ -73,6 +72,7 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
     } else {
       setSelected(next.indexOf(null));
       setMessage("Keping pas di cetakan.");
+      onMove();
     }
   }
 
