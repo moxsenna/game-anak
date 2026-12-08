@@ -1,6 +1,7 @@
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/db";
 import { parentPurchasePins } from "@/db/schema";
+import { LIFETIME_OFFER_COOKIE, parseOfferDeadline } from "@/lib/lifetime-offer";
 
 const MAX_PIN_ATTEMPTS = 5;
 const PROOF_TTL_MS = 5 * 60_000;
@@ -32,6 +33,18 @@ export async function verifyCheckoutProof(proof: string, sessionId: string) {
   const [expiresAt, signature, extra] = proof.split(".");
   if (!/^\d{13}$/.test(expiresAt) || Number(expiresAt) <= Date.now() || !signature || extra !== undefined) return false;
   return verify(["checkout-proof", sessionId, expiresAt], signature);
+}
+
+export async function issueLifetimeOfferToken(expiresAt: number) {
+  return `${expiresAt}.${await sign(["browser-lifetime-offer-v1", String(expiresAt)])}`;
+}
+
+export async function getLifetimeOfferDeadline(request: Request) {
+  const prefix = `${LIFETIME_OFFER_COOKIE}=`;
+  const token = request.headers.get("cookie")?.split(";").map((item) => item.trim()).find((item) => item.startsWith(prefix))?.slice(prefix.length);
+  const match = /^(\d{13})\.([0-9a-f]{64})$/.exec(token ?? "");
+  if (!match || !await verify(["browser-lifetime-offer-v1", match[1]], match[2])) return null;
+  return parseOfferDeadline(Number(match[1]));
 }
 
 export async function hasParentPurchasePin(db: Database, userId: string) {

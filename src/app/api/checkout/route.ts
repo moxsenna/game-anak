@@ -4,7 +4,8 @@ import { paymentOrders } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { isParentCheckoutRequest, parseCheckoutInput } from "@/lib/checkout-input";
 import { getMetaPurchaseConfig } from "@/lib/meta-purchase";
-import { verifyCheckoutProof, verifyParentPurchasePin } from "@/lib/parent-checkout-authorization";
+import { getLifetimeOfferDeadline, verifyCheckoutProof, verifyParentPurchasePin } from "@/lib/parent-checkout-authorization";
+import { LIFETIME_OFFER_EXPIRED } from "@/lib/lifetime-offer";
 import { createPayCoreOrder, PAYCORE_PLAN_CATALOG } from "@/lib/paycore";
 import { logServerFailure } from "@/lib/production-log";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -23,6 +24,16 @@ export async function POST(request: Request) {
   const proofVerified = body.parentProof && await verifyCheckoutProof(body.parentProof, session.session.id);
   if (!proofVerified && !body.parentPin) {
     return Response.json({ code: "PARENT_CONFIRMATION_REQUIRED", error: "Konfirmasi orang tua diperlukan." }, { status: 403 });
+  }
+
+  if (body.planType === "lifetime_49k") {
+    const expiresAt = await getLifetimeOfferDeadline(request);
+    if (expiresAt === null || expiresAt <= Date.now()) {
+      return Response.json({
+        code: "LIFETIME_OFFER_UNAVAILABLE",
+        error: expiresAt === null ? "Buka kembali pilihan paket untuk memeriksa penawaran Lifetime." : LIFETIME_OFFER_EXPIRED,
+      }, { status: 409 });
+    }
   }
 
   const limited = await enforceRateLimit("CHECKOUT_RATE_LIMITER", session.user.id);

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST as authorize } from "@/app/api/checkout/authorization/route";
 import { POST as checkout } from "@/app/api/checkout/route";
+import { POST as lifetimeOffer } from "@/app/api/offer/lifetime/route";
+import { LIFETIME_OFFER_MS } from "@/lib/lifetime-offer";
 import { issueCheckoutProof, verifyCheckoutProof } from "@/lib/parent-checkout-authorization";
 
 const mocks = vi.hoisted(() => ({
@@ -28,10 +30,10 @@ vi.mock("@/lib/paycore", async (importOriginal) => ({
   createPayCoreOrder: mocks.createOrder,
 }));
 
-function request(body: object) {
+function request(body: object, cookie?: string) {
   return new Request("https://logiko.example/api/checkout", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(cookie && { cookie }) },
     body: JSON.stringify(body),
   });
 }
@@ -69,6 +71,28 @@ it("rejects incorrect and locked PINs before creating an order", async () => {
   const body = { planType: "monthly_40k", parentPin: "509621" };
   expect((await checkout(request(body))).status).toBe(403);
   expect((await checkout(request(body))).status).toBe(429);
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.createOrder).not.toHaveBeenCalled();
+});
+
+it("keeps the original browser offer deadline and blocks expired Lifetime orders", async () => {
+  const first = await lifetimeOffer(request({}));
+  const { expiresAt, serverNow } = await first.json();
+  const cookie = first.headers.get("set-cookie")!.split(";")[0];
+  expect(expiresAt - serverNow).toBe(LIFETIME_OFFER_MS);
+  expect(first.headers.get("set-cookie")).toContain("HttpOnly");
+
+  const reopened = await lifetimeOffer(request({ expiresAt: expiresAt + LIFETIME_OFFER_MS }, cookie));
+  expect(await reopened.json()).toMatchObject({ expiresAt });
+  expect(reopened.headers.has("set-cookie")).toBe(false);
+
+  vi.useFakeTimers();
+  vi.setSystemTime(expiresAt);
+  const recovered = await lifetimeOffer(request({ expiresAt }));
+  expect(await recovered.json()).toMatchObject({ expiresAt });
+  const response = await checkout(request({ planType: "lifetime_49k", parentPin: "509621" }, cookie));
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ code: "LIFETIME_OFFER_UNAVAILABLE" });
   expect(mocks.insert).not.toHaveBeenCalled();
   expect(mocks.createOrder).not.toHaveBeenCalled();
 });

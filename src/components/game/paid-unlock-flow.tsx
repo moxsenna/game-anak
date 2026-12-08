@@ -8,7 +8,9 @@ import { ParentHandoffModal } from "@/components/game/parent-handoff-modal";
 import { ParentPurchasePinModal } from "@/components/game/parent-purchase-pin-modal";
 import { PaywallModal } from "@/components/game/paywall-modal";
 import type { EntitlementSnapshot } from "@/hooks/use-entitlements";
+import { isLifetimeOfferActive } from "@/hooks/use-lifetime-offer";
 import type { PricingPlanId } from "@/lib/game-types";
+import { LIFETIME_OFFER_EXPIRED } from "@/lib/lifetime-offer";
 
 export interface PaidUnlockFlowProps {
   open: boolean;
@@ -136,6 +138,11 @@ function UnlockDialog({
 
   async function submitPayment(planType: PricingPlanId, pin?: string) {
     if (checkoutRequest.current) return;
+    if (planType === "lifetime_49k" && !isLifetimeOfferActive()) {
+      setStep("paywall");
+      setCheckoutError(LIFETIME_OFFER_EXPIRED);
+      return;
+    }
     setSelectedPlan(planType);
     setCheckoutError(null);
     audio.playTap();
@@ -179,6 +186,11 @@ function UnlockDialog({
         parentProof.current = null;
         setStep("paywall");
         setCheckoutError("Konfirmasi orang tua diperlukan. Pilih Bayar untuk melanjutkan.");
+        return;
+      }
+      if (payload?.code === "LIFETIME_OFFER_UNAVAILABLE") {
+        setStep("paywall");
+        setCheckoutError(payload.error || LIFETIME_OFFER_EXPIRED);
         return;
       }
       if (!response.ok) {

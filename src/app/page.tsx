@@ -2,11 +2,12 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { WorldIcon } from "@/components/game/world-icon";
 import { HomePattern } from "@/components/marketing/home-pattern";
+import { LifetimeOfferContent } from "@/components/marketing/lifetime-offer";
 import { MetaConsent } from "@/components/marketing/meta-consent";
 import { ParentFooter } from "@/components/marketing/parent-page";
 import { getGameCatalog } from "@/lib/game-catalog";
 import { FREE_LEVELS_PER_WORLD } from "@/lib/level-access";
-import { formatRupiah, PRICING_PLANS } from "@/lib/pricing-plans";
+import { formatRupiah, PAID_PLAN_BENEFITS, PRICING_PLANS } from "@/lib/pricing-plans";
 import styles from "./home.module.css";
 
 const worldColors = ["yellow", "lilac", "peach", "mint", "blue", "pink"] as const;
@@ -183,6 +184,8 @@ export default async function HomePage() {
                 <ul>
                   <li>{FREE_LEVELS_PER_WORLD} level pertama di setiap dunia</li>
                   <li>Langsung main tanpa akun</li>
+                  <li>Main bebas iklan</li>
+                  <li>Progres tersimpan di perangkat</li>
                 </ul>
                 {/* Mulai dokumen baru agar Pixel pemasaran tidak ikut ke area bermain. */}
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -194,22 +197,24 @@ export default async function HomePage() {
                 <p className={styles.planTerm}>Berlaku 30 hari</p>
                 <ul>
                   <li>Seluruh {levelTotal} level di {worlds.length} dunia</li>
-                  <li>Bisa diperpanjang kapan saja</li>
+                  {[...monthly_40k.benefits, ...PAID_PLAN_BENEFITS].map((benefit) => <li key={benefit}>{benefit}</li>)}
                 </ul>
                 <a className={styles.planButton} href="/checkout?paket=30-hari">Pilih 30 hari <Arrow /></a>
               </article>
               <article className={`${styles.plan} ${styles.featured}`}>
                 <h3>Akses Selamanya</h3>
-                <p className={styles.price}>
-                  {lifetime_49k.referenceAmount && <s className={styles.referencePrice}><span className="sr-only">Harga acuan </span>{formatRupiah(lifetime_49k.referenceAmount)}</s>}
-                  <span>{formatRupiah(lifetime_49k.amount)}</span>
-                </p>
-                <p className={styles.planTerm}>Sekali bayar, berlaku selamanya</p>
-                <ul>
-                  <li>Seluruh {levelTotal} level tanpa batas waktu</li>
-                  <li>Bebas biaya perpanjangan</li>
-                </ul>
-                <a className={styles.primary} href="/checkout?paket=selamanya">Pilih akses selamanya <Arrow /></a>
+                <LifetimeOfferContent countdownAfterDetails>
+                  <p className={styles.price}>
+                    {lifetime_49k.referenceAmount && <s className={styles.referencePrice}><span className="sr-only">Harga acuan </span>{formatRupiah(lifetime_49k.referenceAmount)}</s>}
+                    <span>{formatRupiah(lifetime_49k.amount)}</span>
+                  </p>
+                  <p className={styles.planTerm}>Sekali bayar, berlaku selamanya</p>
+                  <ul>
+                    <li>Seluruh {levelTotal} level tanpa batas waktu</li>
+                    {[...lifetime_49k.benefits, ...PAID_PLAN_BENEFITS].map((benefit) => <li key={benefit}>{benefit}</li>)}
+                  </ul>
+                  <a className={styles.primary} href="/checkout?paket=selamanya">Pilih akses selamanya <Arrow /></a>
+                </LifetimeOfferContent>
               </article>
             </div>
           </div>
