@@ -1,12 +1,16 @@
 .control {
   min-block-size: 2.75rem;
-  border: 1px solid var(--puzzle-line);
-  border-radius: .75rem;
-  background: var(--puzzle-paper);
+  border: 2px solid var(--puzzle-line);
+  border-radius: .9rem;
+  background: #ffffff;
   color: var(--puzzle-ink);
+  box-shadow: 0 3px 0 rgba(22, 78, 67, 0.14);
+  transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
 }
 
 .control:not(:disabled) { cursor: pointer; }
+.control:not(:disabled):hover { border-color: var(--puzzle-ink); transform: translateY(-1px); }
+.control:not(:disabled):active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(22, 78, 67, 0.14); }
 .control:focus-visible { outline: 2px solid var(--puzzle-ink); outline-offset: 2px; }
 .control[aria-pressed="true"] { border-color: var(--puzzle-ink); background-color: var(--puzzle-selected); }
 
@@ -32,18 +36,18 @@
   place-items: center;
   padding: .5rem;
   border: 2px solid var(--puzzle-ink);
-  border-radius: .75rem;
-  background: var(--puzzle-paper);
+  border-radius: .85rem;
+  background: #ffffff;
   color: var(--puzzle-ink);
-  font-size: 1.45rem;
-  box-shadow: 0 4px 10px #0003;
+  font-size: 1.5rem;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
   pointer-events: none;
   transform: translate(-50%, calc(-100% - .75rem));
 }
 
 .shapeDragArea {
   --shape-cell-size: clamp(2.75rem, 12vw, 3.35rem);
-  --shape-cell-gap: .23rem;
+  --shape-cell-gap: .25rem;
 }
 
 .assembly {
@@ -54,22 +58,40 @@
   gap: var(--shape-cell-gap);
 }
 
-.assembly .control { border-style: dashed; font-size: 1.1rem; font-weight: 800; }
-.assembly .filled { border-style: solid; border-color: currentColor; }
+.assembly .control {
+  border-style: dashed;
+  border-color: #94a3b8;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.assembly .filled {
+  border-style: solid;
+  border-color: currentColor;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.16);
+}
+
+.assembly .previewCell {
+  border-style: solid;
+  border-color: #059669;
+  background: #d1fae5;
+}
 
 .piece {
   display: inline-grid;
-  grid-auto-columns: .72rem;
-  grid-auto-rows: .72rem;
-  gap: .10rem;
+  grid-auto-columns: 1.15rem;
+  grid-auto-rows: 1.15rem;
+  gap: .14rem;
 }
 
 .pieceTile {
   display: grid;
   place-items: center;
-  border: 1px solid currentColor;
-  border-radius: .15rem;
-  font: 800 .65rem/1 sans-serif;
+  border: 1.5px solid currentColor;
+  border-radius: .25rem;
+  font: 800 .75rem/1 sans-serif;
 }
 
 .shapeDragArea .dragGhost {
@@ -95,32 +117,56 @@
 
 .shapeDragArea .dragGhost .pieceTile {
   border-radius: .75rem;
-  font-size: 1.1rem;
-  box-shadow: 0 3px 8px #0003;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
 }
 
-.piece1 { background: #c9e9d9; color: #174d3d; }
-.piece2 { background: #ffe4a6; color: #724516; }
-.piece3 { background: #e4daf3; color: #48316a; }
+.piece1 { background: #a7f3d0; color: #064e3b; }
+.piece2 { background: #fde68a; color: #78350f; }
+.piece3 { background: #ddd6fe; color: #4c1d95; }
 
 .map {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(3.3rem, auto);
-  gap: .2rem;
+  grid-auto-rows: minmax(3.6rem, auto);
+  gap: .35rem;
 }
 
 .swatch {
   display: inline-grid;
   place-items: center;
-  min-width: 1.4rem;
-  min-height: 1.35rem;
-  border: 1px solid currentColor;
-  border-radius: .35rem;
+  min-width: 1.45rem;
+  min-height: 1.45rem;
+  border: 1.5px solid currentColor;
+  border-radius: .4rem;
   font: 800 .9rem/1 sans-serif;
 }
 
-.red { background-color: #ffd7d3; color: #851e33; }
-.yellow { background-color: #ffe7a9; color: #603900; }
-.blue { background-color: #d5eaff; color: #164a86; }
-.map .conflict { border: 2px solid #a02136; }
+.red { background-color: #fecdd3; color: #881337; border-color: #e11d48; }
+.yellow { background-color: #fef08a; color: #713f12; border-color: #ca8a04; }
+.blue { background-color: #bfdbfe; color: #1e3a8a; border-color: #2563eb; }
+.map .conflict {
+  border: 2.5px solid #be123c;
+  box-shadow: 0 0 0 2px rgba(190, 18, 60, 0.25);
+}
+
+.trainTrack {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding-bottom: .45rem;
+}
+
+.trainTrack::after {
+  content: "";
+  position: absolute;
+  left: .5rem;
+  right: .5rem;
+  bottom: 0;
+  height: 4px;
+  border-radius: 9999px;
+  background: repeating-linear-gradient(90deg, #94a3b8 0 12px, #cbd5e1 12px 18px);
+}

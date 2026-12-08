@@ -13,6 +13,8 @@ export interface GameHudProps {
   backLabel?: string;
   showBackButton?: boolean;
   playerLabel?: string;
+  playerAvatar?: string;
+  onPlayerClick?: () => void;
 }
 
 /**
@@ -27,7 +29,23 @@ export function GameHud({
   backLabel = "Menu",
   showBackButton = true,
   playerLabel,
+  playerAvatar,
+  onPlayerClick,
 }: GameHudProps) {
+  const playerContent = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-lg"
+      >
+        {playerAvatar ? playerAvatar : <KikoMascot pose="menyapa" size={26} />}
+      </span>
+      <span className="font-display max-w-28 truncate text-sm font-bold text-[var(--text)]">
+        {playerLabel}
+      </span>
+    </>
+  );
+
   return (
     <header className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2.5">
@@ -43,17 +61,20 @@ export function GameHud({
             </span>
           </GameLink>
         ) : playerLabel ? (
-          <div className="inline-flex items-center gap-2 rounded-full border-2 border-white bg-white/90 py-1 pr-3 pl-1.5 shadow-[0_4px_0_rgba(148,163,184,0.65)]">
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100"
+          onPlayerClick ? (
+            <button
+              type="button"
+              onClick={onPlayerClick}
+              aria-label={`Ganti profil (${playerLabel})`}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-white bg-white/95 py-1 pr-3 pl-1.5 shadow-[0_4px_0_rgba(148,163,184,0.65)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
             >
-              <KikoMascot pose="menyapa" size={26} />
-            </span>
-            <span className="font-display text-sm font-bold text-[var(--text)]">
-              {playerLabel}
-            </span>
-          </div>
+              {playerContent}
+            </button>
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-full border-2 border-white bg-white/90 py-1 pr-3 pl-1.5 shadow-[0_4px_0_rgba(148,163,184,0.65)]">
+              {playerContent}
+            </div>
+          )
         ) : null}
 
         {/* Glossy Star Counter Capsule */}

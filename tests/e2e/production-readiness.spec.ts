@@ -399,3 +399,54 @@ test("progres offline tersinkron setelah koneksi pulih tanpa muat ulang", async 
   await expect.poll(() => entries).toContainEqual({ module: "target", levelNumber: 1, stars: 3 });
   await expect(page).toHaveURL(/\/play\/target$/);
 });
+
+test("profil anak bisa ditambah, dipilih, dan dihapus dengan progres terpisah", async ({ page }) => {
+  const parentUserId = "test-parent";
+  const first = { id: "first", parentUserId, nickname: "Ayu", avatarId: "kiko", age: 7, createdAt: "2026-01-01" };
+  const second = { ...first, id: "second", nickname: "Bima", avatarId: "owl" };
+  let profiles = [first];
+  await page.route("**/api/entitlements/me", (route) => route.fulfill({
+    json: { authenticated: true, hasActiveEntitlement: false, planType: null },
+  }));
+  await page.route(/\/api\/profiles(?:\?.*)?$/, async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const profile = { ...second, ...request.postDataJSON() };
+      profiles = [...profiles, profile];
+      return route.fulfill({ status: 201, json: { profile } });
+    }
+    if (request.method() === "DELETE") {
+      const id = new URL(request.url()).searchParams.get("id");
+      profiles = profiles.filter((profile) => profile.id !== id);
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: { profiles } });
+  });
+  await page.route(/\/api\/progress\/sync(?:\?.*)?$/, (route) => route.fulfill({ status: 403, json: {} }));
+  await page.addInitScript(() => {
+    localStorage.setItem("logika_anak_progress_v1:first", JSON.stringify({
+      completed: { target: [1] },
+      starsByModule: { target: { 1: 3 } },
+    }));
+  });
+
+  await page.goto("/play");
+  await page.getByRole("button", { name: "Ganti profil (Ayu)" }).click();
+  const dialog = page.getByRole("dialog", { name: "Profil Anak" });
+  await dialog.getByLabel("Nama Panggilan").fill("Bima");
+  await dialog.getByRole("button", { name: "Burung Hantu" }).click();
+  await dialog.getByRole("button", { name: "Tambah Profil", exact: true }).click();
+  await expect(dialog.getByText("Bima", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Tutup dialog" }).click();
+  await expect(page.getByLabel("0 Bintang", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Ganti profil (Bima)" }).click();
+  await dialog.getByRole("button", { name: "Pilih", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByLabel("3 Bintang", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ganti profil (Ayu)" }).click();
+  await dialog.getByRole("button", { name: "Hapus profil Bima" }).click();
+  await expect(dialog.getByText("Bima", { exact: true })).toBeHidden();
+  await dialog.getByRole("button", { name: "Tutup dialog" }).click();
+  await expect(page.getByLabel("3 Bintang", { exact: true })).toBeVisible();
+});

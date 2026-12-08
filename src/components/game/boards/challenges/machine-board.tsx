@@ -6,21 +6,50 @@ import { machineResult, sameSignals, type MachineCard, type MachineLevel, type M
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
 
 const TRAITS: Record<MachineTrait, { icon: string; label: string }> = {
-  daun: { icon: "🍃", label: "daun" }, bintang: { icon: "⭐", label: "bintang" },
-  garis: { icon: "▤", label: "garis" }, titik: { icon: "⠿", label: "titik" },
+  daun: { icon: "🍃", label: "Daun" },
+  bintang: { icon: "⭐", label: "Bintang" },
+  garis: { icon: "▤", label: "Garis" },
+  titik: { icon: "⠿", label: "Titik" },
 };
 const SIGNALS: Record<MachineSignal, { icon: string; label: string }> = {
-  lampu: { icon: "💡", label: "lampu menyala" }, bel: { icon: "🔔", label: "bel berbunyi" },
+  lampu: { icon: "💡", label: "Lampu menyala" },
+  bel: { icon: "🔔", label: "Bel berbunyi" },
 };
 
-function Traits({ traits }: { traits: readonly MachineTrait[] }) {
-  return <span>{traits.map((trait) => <span key={trait} className="inline-block px-1"><span aria-hidden="true">{TRAITS[trait].icon} </span>{TRAITS[trait].label}</span>)}</span>;
+function TraitBadges({ traits }: { traits: readonly MachineTrait[] }) {
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
+      {traits.map((trait) => (
+        <span
+          key={trait}
+          className="inline-flex items-center gap-1 rounded-lg border border-amber-700/20 bg-white px-2 py-0.5 text-xs font-extrabold text-amber-950 shadow-2xs"
+        >
+          <span aria-hidden="true">{TRAITS[trait].icon}</span>
+          <span>{TRAITS[trait].label}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
-function Signals({ signals }: { signals: readonly MachineSignal[] }) {
-  return signals.length === 0 ? "Tidak ada reaksi" : signals.map((signal) => (
-    <span key={signal} className="block"><span aria-hidden="true">{SIGNALS[signal].icon} </span>{SIGNALS[signal].label}</span>
-  ));
+function SignalBadges({ signals }: { signals: readonly MachineSignal[] }) {
+  if (signals.length === 0) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">
+        <span aria-hidden="true">🔕</span> Tidak ada reaksi
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex flex-col items-center gap-1">
+      {signals.map((signal) => (
+        <span key={signal} className="inline-flex items-center gap-1 text-xs font-extrabold">
+          <span aria-hidden="true">{SIGNALS[signal].icon}</span>
+          <span>{SIGNALS[signal].label}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: MachineLevel } & LogicGameActions) {
@@ -42,31 +71,85 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
 
   return (
     <div className="grid gap-3">
-      <PuzzleSurface className="p-3">
-        <h2 className="font-display text-base font-bold">Aturan mesin</h2>
-        <ul className="grid gap-1.5 text-sm font-semibold">
+      <PuzzleSurface className="p-3.5">
+        <h2 className="font-display mb-2 flex items-center gap-1.5 text-base font-bold">
+          <span aria-hidden="true">⚙️</span> Panel Aturan Mesin
+        </h2>
+        <ul className="grid gap-2 text-sm font-semibold">
           {level.rules.map((rule) => (
-            <li key={rule.signal}>
-              Jika ada {rule.traits.map((trait) => `${TRAITS[trait].icon} ${TRAITS[trait].label}`).join(rule.match === "any" ? " atau " : " dan ")}, {SIGNALS[rule.signal].label}.
+            <li
+              key={rule.signal}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/10 bg-white px-2.5 py-2"
+            >
+              <span className="flex flex-wrap items-center gap-1">
+                <span>Jika</span>
+                {rule.traits.map((trait, idx) => (
+                  <span key={trait} className="inline-flex items-center gap-1">
+                    {idx > 0 ? (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-extrabold text-amber-900 uppercase">
+                        {rule.match === "any" ? "atau" : "dan"}
+                      </span>
+                    ) : null}
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold">
+                      <span aria-hidden="true">{TRAITS[trait].icon}</span> {TRAITS[trait].label.toLowerCase()}
+                    </span>
+                  </span>
+                ))}
+              </span>
+              <span className="inline-flex items-center gap-1 font-extrabold text-emerald-900">
+                <span aria-hidden="true">➔ {SIGNALS[rule.signal].icon}</span>
+                <span>{SIGNALS[rule.signal].label}</span>
+              </span>
             </li>
           ))}
         </ul>
       </PuzzleSurface>
-      <div className="text-center text-sm font-bold">
-        {task.direction === "predict" ? <>Kartu masuk <Traits traits={task.card.traits} /></> : <>Hasil yang diminta <Signals signals={task.result} /></>}
+
+      <div className="rounded-2xl border-2 border-amber-700/20 bg-amber-50/90 p-3 text-center">
+        <p className="mb-1.5 text-xs font-extrabold tracking-wide text-amber-900 uppercase">
+          {task.direction === "predict" ? "Kartu Masuk ke Mesin" : "Hasil Mesin yang Diminta"}
+        </p>
+        {task.direction === "predict" ? (
+          <TraitBadges traits={task.card.traits} />
+        ) : (
+          <SignalBadges signals={task.result} />
+        )}
       </div>
+
       <PuzzleTray label={task.direction === "predict" ? "Pilih hasil mesin" : "Pilih kartu masuk"}>
-        {task.direction === "predict" ? task.options.map((signals, index) => (
-          <PuzzleChoice key={signals.join("-")} state={state(index)} onPick={attempt?.correct ? undefined : () => pick(index, task.card, signals)}>
-            <span><Signals signals={signals} /></span>
-          </PuzzleChoice>
-        )) : task.options.map((card, index) => (
-          <PuzzleChoice key={card.id} state={state(index)} onPick={attempt?.correct ? undefined : () => pick(index, card, task.result)}>
-            <Traits traits={card.traits} />
-          </PuzzleChoice>
-        ))}
+        {task.direction === "predict"
+          ? task.options.map((signals, index) => (
+              <PuzzleChoice
+                key={signals.join("-") || "none"}
+                state={state(index)}
+                className="min-h-13 px-3 py-2"
+                onPick={attempt?.correct ? undefined : () => pick(index, task.card, signals)}
+              >
+                <SignalBadges signals={signals} />
+              </PuzzleChoice>
+            ))
+          : task.options.map((card, index) => (
+              <PuzzleChoice
+                key={card.id}
+                state={state(index)}
+                className="min-h-13 px-3 py-2"
+                onPick={attempt?.correct ? undefined : () => pick(index, card, task.result)}
+              >
+                <TraitBadges traits={card.traits} />
+              </PuzzleChoice>
+            ))}
       </PuzzleTray>
-      <LogicFeedback message={attempt ? attempt.correct ? "Reaksi mesinnya tepat!" : "Coba baca lagi setiap aturan mesin." : ""} wrong={attempt?.correct === false} />
+
+      <LogicFeedback
+        message={
+          attempt
+            ? attempt.correct
+              ? "Reaksi mesinnya tepat!"
+              : "Coba cek lagi satu per satu aturan di panel mesin."
+            : ""
+        }
+        wrong={attempt?.correct === false}
+      />
     </div>
   );
 }

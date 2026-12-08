@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
 import { KikoMascot } from "@/components/game/kiko-mascot";
+import { TactileButton } from "@/components/ui/tactile-button";
 import { winningStarMoves, type StarsLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
 import styles from "./stars-board.module.css";
@@ -14,7 +15,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
   const [remaining, setRemaining] = useState(level.total);
   const [taking, setTaking] = useState(0);
   const [result, setResult] = useState<"win" | "loss">();
-  const [message, setMessage] = useState("Giliranmu.");
+  const [message, setMessage] = useState("Giliranmu! Pilih berapa bintang yang ingin diambil.");
   const replyTimer = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -25,7 +26,10 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
     const playerWon = playerTookLast !== Boolean(level.lastLoses);
     setRemaining(0);
     setResult(playerWon ? "win" : "loss");
-    setMessage(`${turnMessage} ${playerWon ? "Kamu menang!" : "Kiko menang. Coba atur langkahmu lagi!"}`);
+    const tip = level.lastLoses
+      ? "Tip: Sisakan 1 bintang terakhir untuk Kiko!"
+      : "Tip: Sisakan jumlah bintang yang tidak bisa dihabiskan Kiko sekaligus!";
+    setMessage(`${turnMessage} ${playerWon ? "Kamu menang!" : `Kiko menang. ${tip}`}`);
     if (playerWon) onSolve();
     else onMistake();
   }
@@ -44,7 +48,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
     const afterKiko = afterPlayer - reply;
     setRemaining(afterPlayer);
     setTaking(reply);
-    setMessage(`Giliran Kiko. Kiko mengambil ${reply} bintang.`);
+    setMessage(`Giliran Kiko... Kiko mengambil ${reply} bintang.`);
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     replyTimer.current = window.setTimeout(() => {
@@ -54,40 +58,105 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
         endRound(false, `Kiko mengambil ${reply} bintang terakhir.`);
       } else {
         setRemaining(afterKiko);
-        setMessage(`Kiko mengambil ${reply}. Tersisa ${afterKiko} bintang. Giliranmu.`);
+        setMessage(`Kiko mengambil ${reply}. Tersisa ${afterKiko} bintang. Giliranmu!`);
       }
     }, reduceMotion ? REDUCED_TURN_MS : KIKO_TURN_MS);
   }
 
   return (
     <div className="grid gap-3">
-      <PuzzleSurface className="grid min-h-25 place-content-center gap-1 p-3 text-center">
+      <PuzzleSurface className="grid min-h-28 place-content-center gap-1.5 p-3.5 text-center">
+        <div className="flex items-center justify-center gap-2">
+          <span
+            className={[
+              "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
+              result === "win"
+                ? "bg-emerald-100 text-emerald-900"
+                : result === "loss"
+                  ? "bg-rose-100 text-rose-900"
+                  : taking > 0
+                    ? "bg-amber-200 text-amber-950"
+                    : "bg-indigo-100 text-indigo-900",
+            ].join(" ")}
+          >
+            {result === "win"
+              ? "Kamu Menang!"
+              : result === "loss"
+                ? "Kiko Menang"
+                : taking > 0
+                  ? "Giliran Kiko..."
+                  : "Giliranmu"}
+          </span>
+        </div>
+
         <h2 className="font-display text-lg font-bold">{remaining} bintang tersisa</h2>
+
         <div className={styles.playfield} style={{ "--kiko-turn": `${KIKO_TURN_MS}ms` } as CSSProperties}>
           <div className={styles.kiko} data-taking={taking > 0 || undefined}>
-            <KikoMascot pose={taking ? "merayakan" : "berpikir"} size={64} alt="Kiko" className="size-full object-contain" />
+            <KikoMascot
+              pose={result === "win" ? "kaget" : taking || result === "loss" ? "merayakan" : "berpikir"}
+              size={64}
+              alt="Kiko"
+              className="size-full object-contain"
+            />
           </div>
           <div aria-hidden="true" className={styles.stars}>
             {Array.from({ length: remaining }, (_, index) => {
               const flight = index - (remaining - taking);
               return (
                 <span
-                  key={index} className={styles.star} data-kiko-star={flight >= 0 || undefined}
-                  style={{ "--star-offset": (remaining - 1) / 2 - index, "--star-delay": `${Math.min(2, Math.max(0, flight)) * 55}ms` } as CSSProperties}
-                >⭐</span>
+                  key={index}
+                  className={styles.star}
+                  data-kiko-star={flight >= 0 || undefined}
+                  style={{
+                    "--star-offset": (remaining - 1) / 2 - index,
+                    "--star-delay": `${Math.min(2, Math.max(0, flight)) * 55}ms`,
+                  } as CSSProperties}
+                >
+                  ⭐
+                </span>
               );
             })}
           </div>
         </div>
-        <p className="text-sm font-semibold">Yang mengambil bintang terakhir {level.lastLoses ? "kalah" : "menang"}.</p>
+
+        <p className="text-xs font-bold text-[var(--muted)]">
+          Aturan: Yang mengambil bintang terakhir{" "}
+          <strong className={level.lastLoses ? "text-rose-700" : "text-emerald-800"}>
+            {level.lastLoses ? "KALAH" : "MENANG"}
+          </strong>.
+        </p>
       </PuzzleSurface>
+
       <PuzzleTray label="Giliranmu">
         {result === "loss" ? (
-          <PuzzleChoice onPick={() => { setRemaining(level.total); setResult(undefined); setMessage("Giliranmu."); onMove(); }}>Main lagi</PuzzleChoice>
-        ) : level.moves.filter((move) => move <= remaining).map((move) => (
-          <PuzzleChoice key={move} className="disabled:cursor-wait disabled:opacity-60" disabled={taking > 0} onPick={() => take(move)}>Ambil {move}</PuzzleChoice>
-        ))}
+          <TactileButton
+            size="sm"
+            onClick={() => {
+              setRemaining(level.total);
+              setResult(undefined);
+              setMessage("Giliranmu! Pilih berapa bintang yang ingin diambil.");
+              onMove();
+            }}
+          >
+            Main Lagi Lawan Kiko ↻
+          </TactileButton>
+        ) : (
+          level.moves
+            .filter((move) => move <= remaining)
+            .map((move) => (
+              <PuzzleChoice
+                key={move}
+                className="px-3.5 text-sm disabled:cursor-wait disabled:opacity-60"
+                disabled={taking > 0 || result === "win"}
+                onPick={() => take(move)}
+              >
+                Ambil {move} ⭐
+              </PuzzleChoice>
+            ))
+        )}
       </PuzzleTray>
+
       <LogicFeedback message={message} wrong={result === "loss"} />
     </div>
   );

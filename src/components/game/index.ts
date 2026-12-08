@@ -1,3 +1,7 @@
+export {
+  ChildProfilesModal,
+  type ChildProfilesModalProps,
+} from "./child-profiles-modal";
 export { GameHud, type GameHudProps } from "./game-hud";
 export { GameStageCard, type GameStageCardProps } from "./game-stage-card";
 export { HomeHub } from "./home-hub";

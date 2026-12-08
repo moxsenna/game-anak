@@ -1,4 +1,4 @@
-import { CHALLENGE_WORLD_IDS, type ChallengeWorldId, type GameModuleMeta } from "@/lib/game-types";
+import { CHALLENGE_WORLD_IDS, type ChallengeWorldId, type GameModuleMeta } from "../lib/game-types";
 import type { ChallengePuzzle } from "@/lib/challenge-rules";
 import { DETECTIVE_LEVELS } from "./challenges/detective";
 import { SHAPES_LEVELS } from "./challenges/shapes";

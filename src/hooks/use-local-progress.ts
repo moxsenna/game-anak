@@ -1,9 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { getActiveChildProfile, setActiveChildProfile, type ChildProfile } from "@/hooks/use-child-profiles";
 import { GAME_MODULE_IDS, MAX_PROGRESS_SYNC_ENTRIES, type GameModuleId, type LevelStars } from "@/lib/game-types";
 
-const STORAGE_KEY = "logika_anak_progress_v1";
+const BASE_STORAGE_KEY = "logika_anak_progress_v1";
+const LEGACY_PROFILE_KEY = "logika_legacy_progress_profile_v1";
+
+function getStorageKey(profileId?: string | null): string {
+  return profileId ? `${BASE_STORAGE_KEY}:${profileId}` : BASE_STORAGE_KEY;
+}
 
 export interface LocalProgressSnapshot {
   lastCompletedWorld?: GameModuleId;
@@ -20,6 +26,7 @@ const EMPTY_SNAPSHOT: LocalProgressSnapshot = {
   starsByModule: byWorld(() => ({})),
 };
 
+let cachedKey: string | null = null;
 let cachedRaw: string | null = null;
 let cachedSnapshot: LocalProgressSnapshot = EMPTY_SNAPSHOT;
 const listeners = new Set<() => void>();
@@ -41,11 +48,12 @@ function parseProgress(raw: string | null): LocalProgressSnapshot {
   }
 }
 
-function getSnapshot(): LocalProgressSnapshot {
+function getSnapshotForKey(storageKey: string): LocalProgressSnapshot {
   if (typeof window === "undefined") return EMPTY_SNAPSHOT;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw !== cachedRaw) {
+    const raw = window.localStorage.getItem(storageKey);
+    if (storageKey !== cachedKey || raw !== cachedRaw) {
+      cachedKey = storageKey;
       cachedRaw = raw;
       cachedSnapshot = parseProgress(raw);
     }
@@ -55,6 +63,11 @@ function getSnapshot(): LocalProgressSnapshot {
   }
 }
 
+function getSnapshot(): LocalProgressSnapshot {
+  const activeProfile = getActiveChildProfile();
+  return getSnapshotForKey(getStorageKey(activeProfile?.id));
+}
+
 function getServerSnapshot(): LocalProgressSnapshot {
   return EMPTY_SNAPSHOT;
 }
@@ -62,26 +75,38 @@ function getServerSnapshot(): LocalProgressSnapshot {
 function subscribe(callback: () => void): () => void {
   listeners.add(callback);
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) callback();
+    if (
+      event.key === null ||
+      event.key === BASE_STORAGE_KEY ||
+      event.key.startsWith(`${BASE_STORAGE_KEY}:`)
+    ) {
+      callback();
+    }
   };
+  const handleProfileChange = () => callback();
   if (typeof window !== "undefined") {
     window.addEventListener("storage", handleStorage);
+    window.addEventListener("logiko:profile-change", handleProfileChange);
   }
   return () => {
     listeners.delete(callback);
     if (typeof window !== "undefined") {
       window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("logiko:profile-change", handleProfileChange);
     }
   };
 }
 
-function writeSnapshot(next: LocalProgressSnapshot) {
+function writeSnapshot(next: LocalProgressSnapshot, storageKey = getStorageKey(getActiveChildProfile()?.id)) {
   if (typeof window === "undefined") return;
   try {
     const raw = JSON.stringify(next);
-    window.localStorage.setItem(STORAGE_KEY, raw);
-    cachedRaw = raw;
-    cachedSnapshot = next;
+    window.localStorage.setItem(storageKey, raw);
+    if (storageKey === getStorageKey(getActiveChildProfile()?.id)) {
+      cachedKey = storageKey;
+      cachedRaw = raw;
+      cachedSnapshot = next;
+    }
     listeners.forEach((listener) => listener());
   } catch {
     // Ignore storage quota errors in private mode.
@@ -143,12 +168,39 @@ async function syncLocalProgress() {
   syncRequested = false;
   let retry = false;
   try {
-    const response = await fetch("/api/progress/sync", { cache: "no-store" });
-    if (response.status === 401 || response.status === 403) return;
+    const activeProfile = getActiveChildProfile();
+    const profileId = activeProfile?.id;
+    const syncUrl = profileId
+      ? `/api/progress/sync?profileId=${encodeURIComponent(profileId)}`
+      : "/api/progress/sync";
+
+    const response = await fetch(syncUrl, { cache: "no-store" });
+    if (response.status === 401 || response.status === 403 || response.status === 404) return;
     if (!response.ok) throw new Error("Progress unavailable");
-    const remote: Pick<LocalProgressSnapshot, "completed" | "starsByModule"> = await response.json();
-    const local = getSnapshot();
-    writeSnapshot(mergeSnapshots(local, remote));
+    const remote: {
+      profileId?: string;
+      completed: Record<GameModuleId, number[]>;
+      starsByModule: Record<GameModuleId, Record<number, number>>;
+    } = await response.json();
+    const targetProfileId = profileId ?? remote.profileId;
+    if (profileId && remote.profileId && profileId !== remote.profileId) return;
+    const storageKey = getStorageKey(targetProfileId);
+    let local = getSnapshotForKey(storageKey);
+    if (targetProfileId && !profileId) {
+      // Bind pre-profile progress to the first default profile that syncs on this device.
+      try {
+        const owner = window.localStorage.getItem(LEGACY_PROFILE_KEY);
+        if (!owner) window.localStorage.setItem(LEGACY_PROFILE_KEY, targetProfileId);
+        if (!owner || owner === targetProfileId) {
+          const legacy = getSnapshotForKey(BASE_STORAGE_KEY);
+          local = mergeSnapshots(local, legacy);
+          local.lastCompletedWorld ??= legacy.lastCompletedWorld;
+        }
+      } catch {
+        // Scoped progress can still sync when legacy storage is unavailable.
+      }
+    }
+    writeSnapshot(mergeSnapshots(local, remote), storageKey);
 
     // Local progress is the durable record of entries that the server has yet to confirm.
     const entries: Array<{ module: GameModuleId; levelNumber: number; stars: LevelStars }> = [];
@@ -164,10 +216,21 @@ async function syncLocalProgress() {
       const upload = await fetch("/api/progress/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entries: entries.slice(offset, offset + MAX_PROGRESS_SYNC_ENTRIES) }),
+        body: JSON.stringify({
+          ...(targetProfileId ? { profileId: targetProfileId } : {}),
+          entries: entries.slice(offset, offset + MAX_PROGRESS_SYNC_ENTRIES),
+        }),
       });
-      if (upload.status === 401 || upload.status === 403) return;
+      if (upload.status === 401 || upload.status === 403 || upload.status === 404) return;
       if (!upload.ok) throw new Error("Progress upload failed");
+    }
+    if (!profileId && targetProfileId && !getActiveChildProfile()) {
+      const profilesResponse = await fetch("/api/profiles", { cache: "no-store" });
+      if (profilesResponse.ok) {
+        const { profiles } = await profilesResponse.json() as { profiles: ChildProfile[] };
+        const fallbackProfile = profiles.find((profile) => profile.id === targetProfileId);
+        if (fallbackProfile && !getActiveChildProfile()) setActiveChildProfile(fallbackProfile);
+      }
     }
     retryDelay = 2_000;
   } catch {
@@ -198,9 +261,14 @@ export function useLocalProgress() {
     requestProgressSync();
     window.addEventListener("online", requestProgressSync);
     window.addEventListener("logiko:progress-sync", requestProgressSync);
+    const syncAfterStorageChange = (event: StorageEvent) => {
+      if (event.key === null || event.key === "logika_active_profile_v1") requestProgressSync();
+    };
+    window.addEventListener("storage", syncAfterStorageChange);
     return () => {
       window.removeEventListener("online", requestProgressSync);
       window.removeEventListener("logiko:progress-sync", requestProgressSync);
+      window.removeEventListener("storage", syncAfterStorageChange);
     };
   }, []);
 

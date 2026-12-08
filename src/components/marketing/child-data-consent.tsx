@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChildProfilesModal } from "@/components/game/child-profiles-modal";
 import { ParentalGateModal } from "@/components/game/parental-gate-modal";
+import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
 
 export function ChildDataConsent() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [showGate, setShowGate] = useState(false);
+  const [showProfiles, setShowProfiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const childProfiles = useChildProfiles(enabled === true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,7 +38,9 @@ export function ChildDataConsent() {
       });
       if (!response.ok) throw new Error("Consent update failed");
       setEnabled(next);
-      if (next) window.dispatchEvent(new Event("logiko:progress-sync"));
+      if (next) {
+        window.dispatchEvent(new Event("logiko:progress-sync"));
+      }
     } catch {
       setError("Pengaturan belum tersimpan. Coba lagi.");
     } finally {
@@ -47,14 +53,30 @@ export function ChildDataConsent() {
       <h2 className="font-bold">Sinkronisasi progres anak</h2>
       <p className="mt-1">Izinkan Logiko menyimpan profil dan progres bermain anak di akun ini agar dapat digunakan lintas perangkat. Progres tetap tersimpan di perangkat ketika sinkronisasi dimatikan. <a href="/privacy" className="underline">Kebijakan privasi</a></p>
       {enabled !== null && (
-        <button
-          type="button"
-          className="mt-3 min-h-11 rounded-lg border border-current px-3 font-bold"
-          disabled={busy}
-          onClick={() => enabled ? void save(false) : setShowGate(true)}
-        >
-          {enabled ? "Matikan sinkronisasi" : "Saya setuju, aktifkan sinkronisasi"}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-current px-3 font-bold"
+            disabled={busy}
+            onClick={() => enabled ? void save(false) : setShowGate(true)}
+          >
+            {enabled ? "Matikan sinkronisasi" : "Saya setuju, aktifkan sinkronisasi"}
+          </button>
+          {enabled ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-lg bg-emerald-50 px-3 font-bold text-emerald-950 border border-emerald-900/20 hover:bg-emerald-100"
+              onClick={() => {
+                void childProfiles.refresh();
+                setShowProfiles(true);
+              }}
+            >
+              {childProfiles.activeProfile
+                ? `${getChildAvatarIcon(childProfiles.activeProfile.avatarId)} Kelola profil (${childProfiles.activeProfile.nickname})`
+                : "Kelola profil anak (maks 3)"}
+            </button>
+          ) : null}
+        </div>
       )}
       {error && <p role="status" className="mt-2 text-red-800">{error}</p>}
       <ParentalGateModal
@@ -65,6 +87,19 @@ export function ChildDataConsent() {
           setShowGate(false);
           void save(true);
         }}
+      />
+      <ChildProfilesModal
+        open={showProfiles}
+        onClose={() => setShowProfiles(false)}
+        profiles={childProfiles.profiles}
+        activeProfile={childProfiles.activeProfile}
+        isLoading={childProfiles.isLoading}
+        unauthenticated={childProfiles.unauthenticated}
+        consentRequired={childProfiles.consentRequired}
+        error={childProfiles.error}
+        onSelect={childProfiles.selectProfile}
+        onCreate={childProfiles.createProfile}
+        onDelete={childProfiles.deleteProfile}
       />
     </section>
   );

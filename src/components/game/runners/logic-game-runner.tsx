@@ -8,6 +8,7 @@ import { SortingBoard } from "@/components/game/boards/logic/sorting-board";
 import { StoryBoard } from "@/components/game/boards/logic/story-board";
 import { GameHud } from "@/components/game/game-hud";
 import { GameStageCard } from "@/components/game/game-stage-card";
+import type { KikoPose } from "@/components/game/kiko-mascot";
 import { LevelStepper } from "@/components/game/level-stepper";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
 import { useGameAudio } from "@/components/game/game-audio-provider";
@@ -36,6 +37,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
+  const [reaction, setReaction] = useState<"idle" | "wrong" | "solved">("idle");
 
   const world = WORLDS[mode];
   const completed = progress.progress.completed[mode];
@@ -53,22 +55,29 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
     attempt.reset();
     setChosenLevel(index);
     setAttemptNumber((previous) => previous + 1);
+    setReaction("idle");
   }
 
   const actions = {
     onMove() {
       setChosenLevel(currentIndex);
+      setReaction("idle");
       audio.playTap();
     },
     onMistake() {
       setChosenLevel(currentIndex);
+      setReaction("wrong");
       attempt.recordMistake();
     },
     onSolve() {
       setChosenLevel(currentIndex);
+      setReaction("solved");
       progress.recordLevelComplete(mode, level.id, attempt.finish(360));
     },
   };
+
+  const mascotPose: KikoPose =
+    reaction === "solved" ? "merayakan" : reaction === "wrong" ? "kaget" : "berpikir";
 
   const boardKey = `${level.id}-${attemptNumber}`;
   const board = "kind" in level ? <ChallengeBoard key={boardKey} level={level} {...actions} />
@@ -105,6 +114,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
           title={level.title}
           hint={mode === "sorting" ? undefined : level.hint}
           tagTone={world.tone}
+          mascotPose={mascotPose}
         >
           {board}
           {attempt.canReopenWin ? <WinResultButton onClick={attempt.openWin} /> : null}

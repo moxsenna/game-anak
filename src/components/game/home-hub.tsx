@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { GameLink } from "./game-link";
 import { useState } from "react";
-import { GameHud, InstallGuideModal, ModuleCard, PaidUnlockFlow } from "@/components/game";
+import {
+  ChildProfilesModal,
+  GameHud,
+  InstallGuideModal,
+  ModuleCard,
+  PaidUnlockFlow,
+  ParentAuthModal,
+} from "@/components/game";
+import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
 import { CHALLENGE_WORLD_IDS } from "@/lib/game-types";
@@ -14,9 +22,12 @@ import { KikoMascot } from "./kiko-mascot";
 export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const audio = useGameAudio();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
+  const childProfiles = useChildProfiles(authenticated);
   const { progress, totalStars } = useLocalProgress();
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [showUnlockFlow, setShowUnlockFlow] = useState(false);
+  const [showProfilesModal, setShowProfilesModal] = useState(false);
+  const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
 
   const worlds = catalog.map((world) => {
     const completedIds = new Set(progress.completed[world.id]);
@@ -47,6 +58,21 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
         <GameHud
           stars={totalStars}
           showBackButton={false}
+          playerLabel={childProfiles.activeProfile?.nickname}
+          playerAvatar={
+            childProfiles.activeProfile
+              ? getChildAvatarIcon(childProfiles.activeProfile.avatarId)
+              : undefined
+          }
+          onPlayerClick={
+            childProfiles.activeProfile
+              ? () => {
+                  audio.playTap();
+                  void childProfiles.refresh();
+                  setShowProfilesModal(true);
+                }
+              : undefined
+          }
           isMuted={audio.isMuted}
           onToggleMute={audio.toggleMute}
         />
@@ -137,6 +163,17 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
               className="min-h-11 cursor-pointer font-bold text-emerald-900 underline underline-offset-4"
               onClick={() => {
                 audio.playTap();
+                void childProfiles.refresh();
+                setShowProfilesModal(true);
+              }}
+            >
+              Kelola profil anak
+            </button>
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer font-bold text-emerald-900 underline underline-offset-4"
+              onClick={() => {
+                audio.playTap();
                 setShowInstallModal(true);
               }}
             >
@@ -162,6 +199,33 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
         accessUnavailable={isUnavailable}
         onRefreshEntitlements={refresh}
         onClose={() => setShowUnlockFlow(false)}
+      />
+      <ChildProfilesModal
+        open={showProfilesModal}
+        onClose={() => setShowProfilesModal(false)}
+        profiles={childProfiles.profiles}
+        activeProfile={childProfiles.activeProfile}
+        isLoading={childProfiles.isLoading}
+        unauthenticated={!authenticated && (childProfiles.unauthenticated || childProfiles.profiles.length === 0)}
+        consentRequired={childProfiles.consentRequired}
+        error={childProfiles.error}
+        onSelect={childProfiles.selectProfile}
+        onCreate={childProfiles.createProfile}
+        onDelete={childProfiles.deleteProfile}
+        onOpenAuth={() => {
+          setShowProfilesModal(false);
+          setShowAuthForProfiles(true);
+        }}
+      />
+      <ParentAuthModal
+        open={showAuthForProfiles}
+        onClose={() => setShowAuthForProfiles(false)}
+        onAuthenticated={async () => {
+          await Promise.all([refresh(), childProfiles.refresh()]);
+          setShowAuthForProfiles(false);
+          setShowProfilesModal(true);
+          return undefined;
+        }}
       />
     </div>
   );
