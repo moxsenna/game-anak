@@ -6,7 +6,9 @@ Git LFS menyimpan media sumber dan hasil render dalam `design/`, `homepage-tease
 
 ## Metadata publik
 
-Atur `BETTER_AUTH_URL` ke URL publik Logiko pada lingkungan build dan deploy agar gambar pratinjau, `robots.txt`, dan sitemap memakai domain yang benar.
+Setel `NEXT_PUBLIC_SITE_URL` atau `BETTER_AUTH_URL` ke URL publik Logiko di environment build/CI. `metadataBase` memakai nilai tersebut saat build untuk menghasilkan `og:image` dan `twitter:image` pada halaman statis. Jika keduanya disetel, `BETTER_AUTH_URL` diprioritaskan, jadi gunakan domain produksi yang sama pada kedua variabel.
+
+Di Cloudflare Workers, `robots.txt` dan `sitemap.xml` membaca environment pada setiap request dan memakai origin dari header request jika kedua variabel kosong atau tidak valid. Setel URL publik juga di runtime jika semua request harus memakai domain kanonis yang sama.
 
 ## Getting Started
 

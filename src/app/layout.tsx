@@ -3,7 +3,7 @@ import { Fredoka, Nunito } from "next/font/google";
 import { GameAudioProvider } from "@/components/game/game-audio-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import { GameWorldBackdrop } from "@/components/ui/game-world-backdrop";
-import { SITE_URL } from "@/lib/site-url";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -30,7 +30,7 @@ const socialImage = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: title,
     template: "%s | Logiko",

@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site-url";
+import { getRequestOrigin } from "@/lib/request-origin";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = getSiteUrl(await getRequestOrigin());
   return ["/", "/play", "/checkout", "/support", "/privacy", "/terms", "/refund"]
-    .map((pathname) => ({ url: new URL(pathname, SITE_URL).href }));
+    .map((pathname) => ({ url: new URL(pathname, siteUrl).href }));
 }
