@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { KikoMascot } from "@/components/game/kiko-mascot";
 import { DIRECTIONS, DirectionPad, type Direction } from "@/components/game/foundation/direction-pad";
 import type { MazeLevel } from "@/data/logic-levels";
@@ -44,6 +44,7 @@ const KEY_TO_DIRECTION: Partial<Record<string, MazeDirection>> = {
 };
 
 export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameActions & { level: MazeLevel }) {
+  const board = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(() => findCell(level.rows, "S"));
   const [hasKey, setHasKey] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -215,7 +216,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
   }
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (solved) return;
+    if (solved || event.defaultPrevented) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target;
     if (
@@ -229,6 +230,11 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
     const direction = KEY_TO_DIRECTION[event.key];
     if (!direction) return;
     event.preventDefault();
+    if (board.current?.closest("[data-kiko-walkthrough-active]")) {
+      const key = DIRECTIONS.find(({ dx, dy }) => dx === direction.dx && dy === direction.dy)?.key;
+      board.current.querySelector<HTMLButtonElement>(`[data-kiko-target="${key}"]`)?.click();
+      return;
+    }
     move(direction);
   });
 
@@ -238,7 +244,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
   }, []);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div ref={board} className="flex flex-col gap-2.5">
       {level.parSteps !== undefined ? (
         <div className="mx-auto flex items-center gap-2 text-xs font-semibold text-[#5c4631]">
           <span className="rounded-full bg-[#f6eace] px-3 py-1 border border-[#bccd9d]">

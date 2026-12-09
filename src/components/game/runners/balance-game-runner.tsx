@@ -18,8 +18,9 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
-  const attempt = useLevelAttempt();
+  const attempt = useLevelAttempt({ moduleId: "balance", progress, totalStars, recordLevelComplete });
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [attemptNumber, setAttemptNumber] = useState(0);
   const [placedValue, setPlacedValue] = useState<number | null>(null);
   const [placedValues, setPlacedValues] = useState<(number | null)[]>([null, null]);
   const [movedBlock, setMovedBlock] = useState<{ from: "left" | "right"; index: number } | null>(null);
@@ -114,12 +115,13 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
   function changeLevel(index: number) {
     audio.playTap();
     attempt.reset();
+    setAttemptNumber((number) => number + 1);
     setChosenLevel(index);
     resetBoardState();
   }
 
   function completeCurrentLevel() {
-    recordLevelComplete("balance", level.id, attempt.finish(420));
+    attempt.finish(420, level.id);
   }
 
   function placeChoice(value: number) {
@@ -257,6 +259,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
         />
         <GameStageCard
           levelTag={`Level ${level.id} • ${worldTitle}`}
+          walkthrough={level.id === 1 ? { mode: "balance", attempt: attemptNumber } : undefined}
           title={level.title ?? "Seimbangkan Timbangan!"}
           hint={level.hint}
           tagTone="indigo"

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { paymentOrders } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
+import { reconcilePendingPayCoreOrder } from "@/lib/paycore-reconciliation";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -21,17 +22,7 @@ export async function GET(
   const { orderId } = await context.params;
   const db = getDb();
 
-  const [order] = await db
-    .select({
-      externalOrderId: paymentOrders.externalOrderId,
-      paycoreOrderId: paymentOrders.paycoreOrderId,
-      planType: paymentOrders.planType,
-      amount: paymentOrders.amount,
-      status: paymentOrders.status,
-      checkoutUrl: paymentOrders.checkoutUrl,
-      expiresAt: paymentOrders.expiresAt,
-    })
-    .from(paymentOrders)
+  const [order] = await db.select().from(paymentOrders)
     .where(
       and(
         eq(paymentOrders.userId, session.user.id),
@@ -47,5 +38,15 @@ export async function GET(
     return NextResponse.json({ error: "Order not found" }, { status: 404, headers: NO_STORE_HEADERS });
   }
 
-  return NextResponse.json(order, { headers: NO_STORE_HEADERS });
+  const status = await reconcilePendingPayCoreOrder(db, order);
+
+  return NextResponse.json({
+    externalOrderId: order.externalOrderId,
+    paycoreOrderId: order.paycoreOrderId,
+    planType: order.planType,
+    amount: order.amount,
+    status,
+    checkoutUrl: order.checkoutUrl,
+    expiresAt: order.expiresAt,
+  }, { headers: NO_STORE_HEADERS });
 }

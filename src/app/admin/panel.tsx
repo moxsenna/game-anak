@@ -8,6 +8,7 @@ const sections = [
   { id: "overview", label: "Ringkasan", href: "/admin" },
   { id: "users", label: "Pengguna", href: "/admin/users" },
   { id: "games", label: "Game", href: "/admin/games" },
+  { id: "payments", label: "Pembayaran", href: "/admin/payments" },
 ] as const;
 
 export function Panel({ active, admin, title, description, back, children }: {

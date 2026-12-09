@@ -1,0 +1,57 @@
+.screen {
+  display: grid;
+  flex: 1;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: linear-gradient(#bae6fd, #fef9c3 78%, #dcfce7);
+  color: #1e293b;
+  font-family: var(--font-nunito, system-ui, sans-serif);
+}
+
+.card {
+  display: grid;
+  gap: .75rem;
+  justify-items: center;
+  width: min(100%, 27rem);
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 10px 24px #1e293b24;
+  text-align: center;
+}
+
+.card h1 {
+  margin: 0;
+  font: 700 clamp(1.6rem, 5vw, 2.2rem)/1.15 var(--font-fredoka, system-ui, sans-serif);
+  text-wrap: balance;
+}
+
+.card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.card button {
+  min-height: 3rem;
+  margin-top: .4rem;
+  padding: .55rem 1.4rem;
+  border: 0;
+  border-radius: .75rem;
+  background: #4f46e5;
+  color: white;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.card button:hover {
+  background: #3730a3;
+}
+
+.card button:focus-visible {
+  outline: 3px solid #3730a3;
+  outline-offset: 3px;
+}

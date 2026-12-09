@@ -122,6 +122,7 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
           ? task.options.map((signals, index) => (
               <PuzzleChoice
                 key={signals.join("-") || "none"}
+                tutorialTarget={`reaction-${signals.join("-")}`}
                 state={state(index)}
                 className="min-h-13 px-3 py-2"
                 onPick={attempt?.correct ? undefined : () => pick(index, task.card, signals)}

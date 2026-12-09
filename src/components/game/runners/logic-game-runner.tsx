@@ -26,6 +26,7 @@ const WIN_TITLE: Partial<Record<keyof typeof WORLDS, string>> = {
   maze: "Kiko Sampai!",
   sorting: "Semua Kartu Terpilah!",
   story: "Ceritanya Sudah Urut!",
+  rainbow: "Peta Berhasil Diwarnai!",
 };
 
 export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | ChallengeWorldId; worldTitle: string }) {
@@ -33,7 +34,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
   const audio = useGameAudio();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const progress = useLocalProgress();
-  const attempt = useLevelAttempt();
+  const attempt = useLevelAttempt({ moduleId: mode, ...progress });
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
@@ -72,7 +73,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
     onSolve() {
       setChosenLevel(currentIndex);
       setReaction("solved");
-      progress.recordLevelComplete(mode, level.id, attempt.finish(360));
+      attempt.finish(360, level.id);
     },
   };
 
@@ -111,8 +112,9 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
         />
         <GameStageCard
           levelTag={`Level ${level.id} • ${worldTitle}`}
+          walkthrough={level.id === 1 ? { mode, attempt: attemptNumber } : undefined}
           title={level.title}
-          hint={mode === "sorting" ? undefined : level.hint}
+          hint={mode === "sorting" || mode === "rainbow" ? undefined : level.hint}
           tagTone={world.tone}
           mascotPose={mascotPose}
         >

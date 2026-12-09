@@ -134,6 +134,21 @@ export function shareEdge(a: MapRegion, b: MapRegion) {
   return (touchX && overlapY) || (touchY && overlapX);
 }
 
+export function nextRainbowTurn(level: RainbowLevel, painting: Partial<Record<string, MapColor>>) {
+  return level.regions
+    .filter(({ id }) => !painting[id])
+    .map((region) => {
+      const neighbors = level.regions.flatMap((other) => {
+        const color = painting[other.id];
+        return color && shareEdge(region, other) ? [{ region: other, color }] : [];
+      });
+      const usedColors = new Set(neighbors.map(({ color }) => color));
+      return { region, neighbors, usedColors };
+    })
+    .sort((a, b) => b.usedColors.size - a.usedColors.size)
+    .at(0);
+}
+
 export function colorConflicts(regions: readonly MapRegion[], colors: Partial<Record<string, MapColor>>) {
   const conflicts = new Set<string>();
   regions.forEach((region, index) => {

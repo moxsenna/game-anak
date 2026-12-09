@@ -1,5 +1,6 @@
 .playfield {
-  --star-slot: clamp(1.55rem, 7vw, 1.9rem);
+  --star-row-limit: min(calc(100vw - 5.5rem), 23rem);
+  --star-slot: min(clamp(1.55rem, 7vw, 1.9rem), calc(var(--star-row-limit) / var(--star-count)));
   --kiko-size: 4rem;
   --kiko-gap: .35rem;
   display: grid;

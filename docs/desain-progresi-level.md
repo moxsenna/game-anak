@@ -137,6 +137,21 @@ Soal angka, bentuk, dan labirin dapat dibuat dari templat dengan aturan yang jel
 3. Tambahkan mekanik bab berikutnya, periksa soal dari templat, lalu kurasi tantangan akhir bab dan cerita.
 4. Verifikasi setiap mode mencapai 200 level sebelum menandai cakupan awal selesai.
 
+## Enam dunia tantangan tambahan
+
+Masing-masing dunia mempunyai satu bab berisi 25 level. Level 1–5 bisa dimainkan gratis. Level 6–25 terbuka dengan Akses Penuh setelah pemain menyelesaikan level sebelumnya.
+
+| Dunia | Perkembangan tantangan |
+| --- | --- |
+| Detektif Kiko | Cocokkan empat lalu lima hadiah. Petunjuk berkembang dari pasangan pasti ke rangkaian pengecualian. |
+| Bengkel Bentuk | Putar dan susun tiga sampai lima keping. Perhatikan lekukan, lubang, dan sudut cetakan. |
+| Mesin Kalau–Maka | Tebak hasil atau telusuri hasil kembali ke kartu masukan dengan aturan “dan”, “atau”, dan reaksi yang sama. |
+| Tukar Gerbong | Susun lima sampai tujuh gerbong dengan menukar tetangga dalam batas langkah. |
+| Peta Pelangi | Warnai peta dengan dua atau tiga warna. Gunakan petak terkunci dan periksa semua tetangga yang berbagi sisi. |
+| Rebut Bintang | Rencanakan jawaban terhadap pilihan Kiko dengan jumlah pengambilan yang berbeda dan aturan bintang terakhir yang bergantian. |
+
+**Album Stiker Kiko** mengambil progres profil yang sedang bermain. Stiker terbuka pada 15, 30, 60, atau 100 bintang dan setelah satu bab penuh diselesaikan di dunia mana pun. Pada kemenangan, Kiko bisa mengucapkan pujian umum, merayakan stiker baru, atau merayakan bab yang baru ditamatkan. Tiga klip tambahan tersedia offline setelah aset selesai disimpan oleh PWA.
+
 ## Galeri komponen
 
 Buka `/preview/komponen` lewat **Untuk Orang Tua → Galeri 48 Bab**. Galeri memuat satu contoh interaktif untuk setiap bab, pemilih 25 level, status keping, dan dialog kemenangan. Data tersebut dipakai untuk meninjau tampilan serta alur interaksi selama redesign.

@@ -129,6 +129,7 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
             return (
               <button
                 key={key}
+                data-kiko-target={`cell-${key}`}
                 type="button"
                 disabled={solved}
                 data-puzzle-drop={solved ? undefined : key}
@@ -174,6 +175,7 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
         ))}
         <PuzzleChoice
           disabled={solved || !activePieceValid}
+          tutorialTarget="rotate"
           className="min-h-13 px-3.5 text-sm"
           onPick={solved || !activePieceValid ? undefined : rotate}
         >

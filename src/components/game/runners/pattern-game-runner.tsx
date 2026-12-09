@@ -33,11 +33,12 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
 
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [attemptNumber, setAttemptNumber] = useState(0);
   const [placedValues, setPlacedValues] = useState<(PatternToken | null)[]>([]);
   const [foundWrongTile, setFoundWrongTile] = useState(false);
   const [wrongTileMistake, setWrongTileMistake] = useState(false);
   const [selectedBranchIndex, setSelectedBranchIndex] = useState<number | null>(null);
-  const attempt = useLevelAttempt();
+  const attempt = useLevelAttempt({ moduleId: "pattern", progress, totalStars, recordLevelComplete });
 
   const nextUnfinished = levels.findIndex((item) => !progress.completed.pattern.includes(item.id));
   const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
@@ -97,6 +98,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
 
   const goToLevel = (idx: number) => {
     attempt.reset();
+    setAttemptNumber((number) => number + 1);
     setChosenLevel(idx);
     setPlacedValues([]);
     setFoundWrongTile(false);
@@ -143,7 +145,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
     if (!isMultiGap) {
       setPlacedValues([value]);
       if (value === expectedAnswers[0]) {
-        recordLevelComplete("pattern", level.id, attempt.finish(360));
+        attempt.finish(360, level.id);
       } else {
         attempt.recordMistake();
       }
@@ -158,7 +160,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
 
     if (next.every((item) => item !== null)) {
       if (next.every((item, idx) => item === expectedAnswers[idx])) {
-        recordLevelComplete("pattern", level.id, attempt.finish(360));
+        attempt.finish(360, level.id);
       } else {
         attempt.recordMistake();
       }
@@ -201,6 +203,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
 
         <GameStageCard
           levelTag={`Level ${level.id} • ${worldTitle}`}
+          walkthrough={level.id === 1 ? { mode: "pattern", attempt: attemptNumber } : undefined}
           title={level.title ?? "Sambung Jembatan!"}
           hint={level.hint}
           tagTone="amber"

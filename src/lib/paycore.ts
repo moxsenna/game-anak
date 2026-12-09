@@ -233,7 +233,7 @@ export async function createPayCoreOrder(
 
 export async function getPayCoreOrder(
   orderId: string
-): Promise<PayCoreOrderResponse> {
+): Promise<unknown> {
   const cfg = getPayCoreConfig();
   if (!cfg.baseUrl || !cfg.keyId || !cfg.appSecret) {
     throw new Error(
@@ -248,11 +248,12 @@ export async function getPayCoreOrder(
     timestamp,
     method: "GET",
     path,
-    rawBody: "{}",
+    rawBody: "",
   });
 
   const response = await fetch(`${cfg.baseUrl}${path}`, {
     method: "GET",
+    cache: "no-store",
     headers: {
       "X-PayCore-App": cfg.appId,
       "X-PayCore-Key-Id": cfg.keyId,
@@ -267,5 +268,5 @@ export async function getPayCoreOrder(
     throw new Error(`PayCore get order failed (${response.status}): ${errText}`);
   }
 
-  return (await response.json()) as PayCoreOrderResponse;
+  return response.json();
 }

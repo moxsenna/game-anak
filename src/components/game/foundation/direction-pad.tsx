@@ -21,13 +21,16 @@ export function DirectionPad({ onMove, disabled = false }: { onMove: (direction:
         const direction = DIRECTIONS.find(({ key }) => event.key === key);
         if (direction) {
           event.preventDefault();
-          if (!disabled) onMove(direction);
+          if (!disabled) {
+            event.currentTarget.querySelector<HTMLButtonElement>(`[data-kiko-target="${direction.key}"]`)?.click();
+          }
         }
       }}
     >
       {DIRECTIONS.map((direction) => (
         <TactileButton
           key={direction.key}
+          data-kiko-target={direction.key}
           variant="amber"
           size="md"
           className={`min-h-12 px-1! py-1! text-2xl! ${direction.key === "ArrowUp" ? "col-start-2 row-start-1" : "row-start-2"}`}

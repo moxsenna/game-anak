@@ -489,6 +489,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
               key={stepIndex}
               type="button"
               aria-disabled={isPlaced}
+              data-kiko-target={`story-${stepIndex}`}
               aria-label={isPlaced ? `${level.steps[stepIndex]}, sudah disusun` : undefined}
               onClick={() => pick(stepIndex)}
               className="min-h-11 cursor-pointer rounded-xl border border-[#af9dcf] bg-[#faf7ff] px-3 py-1.5 text-left text-sm leading-tight font-extrabold text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:bg-emerald-50 aria-disabled:text-emerald-900 aria-disabled:shadow-none"

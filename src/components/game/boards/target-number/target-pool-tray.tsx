@@ -31,6 +31,7 @@ export function TargetPoolTray({
           return (
             <TactileButton
               key={`pool-${idx}-${num}`}
+              data-kiko-target={`card-${idx}`}
               variant={isSelected ? "primary" : "amber"}
               size="tile"
               className="h-13! min-w-11! flex-[1_1_44px] px-2!"

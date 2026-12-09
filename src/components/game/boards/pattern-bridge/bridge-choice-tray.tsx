@@ -33,6 +33,7 @@ export function BridgeChoiceTray({
           return (
             <TactileButton
               key={String(choice)}
+              data-kiko-target={`piece-${choice}`}
               variant="amber"
               size="tile"
               aria-label={patternPieceLabel(choice)}

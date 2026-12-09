@@ -31,11 +31,34 @@ export function LifetimeCountdown({ remaining, prominent = false }: { remaining:
 
 export function LifetimeOfferContent({ children, countdownAfterDetails = false }: { children: ReactNode; countdownAfterDetails?: boolean }) {
   const offer = useLifetimeOffer();
-
-  if (offer.status !== "active") {
-    return <p role="status" className="my-3 text-sm font-bold">{offer.status === "expired" ? LIFETIME_OFFER_EXPIRED : offer.status === "unavailable" ? "Penawaran Lifetime belum bisa diperiksa. Coba muat ulang halaman." : "Memeriksa penawaran Lifetime…"}</p>;
-  }
-
+  const active = offer.status === "active";
   const countdown = <LifetimeCountdown remaining={offer.remaining} prominent={countdownAfterDetails} />;
-  return countdownAfterDetails ? <>{children}{countdown}</> : <>{countdown}{children}</>;
+  const message = {
+    loading: "Memeriksa penawaran Lifetime…",
+    expired: LIFETIME_OFFER_EXPIRED,
+    unavailable: "Penawaran Lifetime belum bisa diperiksa. Coba muat ulang halaman.",
+  };
+
+  return (
+    <div className="grid w-full flex-1 grid-cols-1">
+      <div
+        className={`col-start-1 row-start-1 min-w-0 ${countdownAfterDetails ? "flex flex-col items-start" : ""} ${active ? "" : "invisible"}`}
+        inert={!active}
+      >
+        {countdownAfterDetails ? <>{children}{countdown}</> : <>{countdown}{children}</>}
+      </div>
+      {offer.status !== "active" && (
+        <div className="col-start-1 row-start-1 min-w-0">
+          <p role="status" className="my-3 text-sm font-bold">{message[offer.status]}</p>
+          {offer.status === "loading" && (
+            <div aria-hidden="true" className="mt-5 grid gap-3">
+              <span className="h-8 w-1/2 rounded-md bg-amber-950/10" />
+              <span className="h-3 w-3/4 rounded-md bg-amber-950/10" />
+              <span className="h-3 w-2/3 rounded-md bg-amber-950/10" />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

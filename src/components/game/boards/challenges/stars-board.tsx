@@ -92,7 +92,10 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
 
         <h2 className="font-display text-lg font-bold">{remaining} bintang tersisa</h2>
 
-        <div className={styles.playfield} style={{ "--kiko-turn": `${KIKO_TURN_MS}ms` } as CSSProperties}>
+        <div
+          className={styles.playfield}
+          style={{ "--kiko-turn": `${KIKO_TURN_MS}ms`, "--star-count": level.total } as CSSProperties}
+        >
           <div className={styles.kiko} data-taking={taking > 0 || undefined}>
             <KikoMascot
               pose={result === "win" ? "kaget" : taking || result === "loss" ? "merayakan" : "berpikir"}
@@ -114,7 +117,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
                     "--star-delay": `${Math.min(2, Math.max(0, flight)) * 55}ms`,
                   } as CSSProperties}
                 >
-                  <GameAssetIcon token="⭐" className="size-7" />
+                  <GameAssetIcon token="⭐" className="aspect-square w-[88%] max-w-7" />
                 </span>
               );
             })}
@@ -148,6 +151,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
             .map((move) => (
               <PuzzleChoice
                 key={move}
+                tutorialTarget={`take-${move}`}
                 className="px-3.5 text-sm disabled:cursor-wait disabled:opacity-60"
                 disabled={taking > 0 || result === "win"}
                 onPick={() => take(move)}

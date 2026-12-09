@@ -563,6 +563,7 @@ export function BalanceScaleBoard({
             {choices.map((choice) => (
               <TactileButton
                 key={choice}
+                data-kiko-target={`weight-${choice}`}
                 variant="amber"
                 size="tile"
                 aria-label={`Pilih angka ${choice}`}

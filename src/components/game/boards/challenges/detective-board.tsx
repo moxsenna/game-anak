@@ -101,6 +101,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
           return (
             <PuzzleChoice
               key={gift.id}
+              tutorialTarget={`gift-${gift.id}`}
               label={`Hadiah ${gift.label}${isUsed ? ", sudah dibagikan" : ""}`}
               dragId={solved ? undefined : gift.id}
               state={isSelected ? "selected" : isUsed ? "correct" : "default"}
@@ -132,6 +133,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
           return (
             <button
               key={animal.id}
+              data-kiko-target={`animal-${animal.id}`}
               type="button"
               disabled={solved}
               data-puzzle-drop={solved ? undefined : animal.id}
@@ -177,6 +179,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
         variant="success"
         disabled={solved}
         className="touch-manipulation"
+        data-kiko-target="check-gifts"
         onPointerDown={(event) => {
           handledTouch.current = false;
           touch.current = event.pointerType === "touch" && event.isPrimary

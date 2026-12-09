@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ChildProfilesModal } from "@/components/game/child-profiles-modal";
 import { ParentalGateModal } from "@/components/game/parental-gate-modal";
 import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
+import { ParentProgress } from "./parent-progress";
 
 export function ChildDataConsent() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [showGate, setShowGate] = useState(false);
   const [showProfiles, setShowProfiles] = useState(false);
+  const [showProgressGate, setShowProgressGate] = useState(false);
+  const [showProgress, setShowProgress] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const childProfiles = useChildProfiles(enabled === true);
+  const progressId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,6 +42,7 @@ export function ChildDataConsent() {
       });
       if (!response.ok) throw new Error("Consent update failed");
       setEnabled(next);
+      if (!next) setShowProgress(false);
       if (next) {
         window.dispatchEvent(new Event("logiko:progress-sync"));
       }
@@ -67,6 +72,7 @@ export function ChildDataConsent() {
               type="button"
               className="min-h-11 rounded-lg bg-emerald-50 px-3 font-bold text-emerald-950 border border-emerald-900/20 hover:bg-emerald-100"
               onClick={() => {
+                setShowProgress(false);
                 void childProfiles.refresh();
                 setShowProfiles(true);
               }}
@@ -76,9 +82,26 @@ export function ChildDataConsent() {
                 : "Kelola profil anak (maks 3)"}
             </button>
           ) : null}
+          {enabled ? (
+            <button type="button" className="min-h-11 rounded-lg border border-current px-3 font-bold hover:bg-emerald-50"
+              aria-expanded={showProgress} aria-controls={showProgress ? progressId : undefined}
+              onClick={() => showProgress ? setShowProgress(false) : setShowProgressGate(true)}>
+              {showProgress ? "Tutup ringkasan progres" : "Lihat perkembangan anak"}
+            </button>
+          ) : null}
         </div>
       )}
       {error && <p role="status" className="mt-2 text-red-800">{error}</p>}
+      {enabled && showProgress && <ParentProgress id={progressId} />}
+      <ParentalGateModal
+        open={showProgressGate}
+        onClose={() => setShowProgressGate(false)}
+        description="Konfirmasi bahwa Anda adalah orang tua atau wali sebelum membuka ringkasan perkembangan anak."
+        onVerified={() => {
+          setShowProgressGate(false);
+          setShowProgress(true);
+        }}
+      />
       <ParentalGateModal
         open={showGate}
         onClose={() => setShowGate(false)}

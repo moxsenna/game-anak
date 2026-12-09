@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LevelStepItem } from "@/lib/game-types";
+import { LEVELS_PER_CHAPTER } from "@/lib/progress-badges";
 import { GameAssetIcon } from "./assets";
-
-const LEVELS_PER_CHAPTER = 25;
 
 export interface LevelStepperProps {
   levels: LevelStepItem[];

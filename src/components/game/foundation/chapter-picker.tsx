@@ -1,7 +1,8 @@
 import { GameAssetIcon } from "@/components/game/assets";
+import { LEVELS_PER_CHAPTER } from "@/lib/progress-badges";
 import { PuzzleChoice } from "./puzzle-parts";
 
-export const LEVELS_PER_CHAPTER = 25;
+export { LEVELS_PER_CHAPTER };
 
 export function ChapterPicker({ count, selected, onSelect }: { count: number; selected: number; onSelect: (index: number) => void }) {
   return (

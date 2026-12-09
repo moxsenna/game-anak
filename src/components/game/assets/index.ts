@@ -1,7 +1,6 @@
 export {
   GameAssetIcon,
   getGameAssetLabel,
-  lookupGameAsset,
-  type GameAssetEntry,
   type GameAssetIconProps,
 } from "./game-asset-icon";
+export { lookupGameAsset, type GameAssetEntry } from "./game-asset-registry";

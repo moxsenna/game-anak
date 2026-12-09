@@ -14,7 +14,7 @@ export const CHALLENGE_WORLDS = {
   shapes: { title: "Bengkel Bentuk", subtitle: "Putar dan pasang keping sampai cetakannya penuh.", tone: "emerald", icon: "🧩", levels: SHAPES_LEVELS },
   machine: { title: "Mesin Kalau–Maka", subtitle: "Baca aturan mesin dan tebak reaksinya.", tone: "amber", icon: "⚙️", levels: MACHINE_LEVELS },
   trains: { title: "Tukar Gerbong", subtitle: "Tukar gerbong yang berdampingan sampai urutannya pas.", tone: "indigo", icon: "🚃", levels: TRAINS_LEVELS },
-  rainbow: { title: "Peta Pelangi", subtitle: "Warnai peta agar wilayah yang berbagi sisi punya warna berbeda.", tone: "emerald", icon: "🗺️", levels: RAINBOW_LEVELS },
+  rainbow: { title: "Peta Pelangi", subtitle: "Pilih warna untuk petak yang disorot sampai petanya penuh.", tone: "emerald", icon: "🗺️", levels: RAINBOW_LEVELS },
   stars: { title: "Rebut Bintang", subtitle: "Pikirkan langkah berikutnya dan menangkan giliran melawan Kiko.", tone: "amber", icon: "⭐", levels: STARS_LEVELS },
 } as const satisfies Record<ChallengeWorldId, ChallengeWorld>;
 

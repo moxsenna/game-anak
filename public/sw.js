@@ -1,4 +1,4 @@
-const CACHE_NAME = "logika-anak-v7";
+const CACHE_NAME = "logika-anak-v8";
 const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
 const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
 const PLAY_ROUTES = new Set([
@@ -13,10 +13,14 @@ const GAME_ASSETS = [
   "/icons/icon-512.png",
   "/icons/icon.svg",
   ...ILLUSTRATED_WORLDS.map((world) => "/icons/worlds/" + world + ".webp"),
+  ...["ui", "nature-weather", "animal", "food-fruit", "object-vehicle"].map((category) => "/icons/game/" + category + ".svg"),
   "/audio/aku-kiko-yuk-kita-main.mp3",
   "/audio/hampir-yuk-coba-lagi.mp3",
   "/audio/win/kamu-hebat.mp3",
   "/audio/win/luar-biasa.mp3",
+  "/audio/win/terus-semangat.mp3",
+  "/audio/win/stiker-baru.mp3",
+  "/audio/win/bab-selesai.mp3",
   "/audio/bgm/main.mp3",
   "/audio/bgm/pattern.mp3",
   "/audio/bgm/balance.mp3",

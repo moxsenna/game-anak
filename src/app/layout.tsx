@@ -3,6 +3,7 @@ import { Fredoka, Nunito } from "next/font/google";
 import { GameAudioProvider } from "@/components/game/game-audio-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import { GameWorldBackdrop } from "@/components/ui/game-world-backdrop";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -19,13 +20,24 @@ const nunito = Nunito({
   display: "swap",
 });
 
+const title = "Logiko — Game Logika & Matematika Anak";
+const description = "Logiko adalah game petualangan logika dan matematika seru untuk anak usia 6–9 tahun. 100% bebas iklan, aman, dan bisa dimainkan offline.";
+const socialImage = {
+  url: "/images/logiko-social.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Keluarga bermain Logiko bersama",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Logiko — Game Logika & Matematika Anak",
+    default: title,
     template: "%s | Logiko",
   },
-  description:
-    "Logiko adalah game petualangan logika dan matematika seru untuk anak usia 6–9 tahun. 100% bebas iklan, aman, dan bisa dimainkan offline.",
+  description,
+  openGraph: { title, description, siteName: "Logiko", locale: "id_ID", type: "website", images: [socialImage] },
+  twitter: { card: "summary_large_image", title, description, images: [socialImage] },
   applicationName: "Logiko",
   appleWebApp: {
     capable: true,

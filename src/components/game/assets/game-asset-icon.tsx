@@ -1,32 +1,4 @@
-import type { ReactNode } from "react";
-import { ANIMAL_ICONS } from "./animal-icons";
-import { FOOD_FRUIT_ICONS } from "./food-fruit-icons";
-import { NATURE_WEATHER_ICONS } from "./nature-weather-icons";
-import { OBJECT_VEHICLE_ICONS } from "./object-vehicle-icons";
-import { UI_ICONS } from "./ui-icons";
-
-export interface GameAssetEntry {
-  label: string;
-  svg: () => ReactNode;
-}
-
-const ALL_ASSETS: Record<string, GameAssetEntry> = {
-  ...UI_ICONS,
-  ...NATURE_WEATHER_ICONS,
-  ...ANIMAL_ICONS,
-  ...FOOD_FRUIT_ICONS,
-  ...OBJECT_VEHICLE_ICONS,
-};
-
-export function lookupGameAsset(token: string | number): GameAssetEntry | undefined {
-  if (typeof token === "number") return undefined;
-  const direct = ALL_ASSETS[token];
-  if (direct) return direct;
-  const withVs = ALL_ASSETS[`${token}\uFE0F`];
-  if (withVs) return withVs;
-  const withoutVs = ALL_ASSETS[token.replace(/\uFE0F/g, "")];
-  return withoutVs;
-}
+import { lookupGameAsset } from "./game-asset-registry";
 
 export function getGameAssetLabel(token: string | number): string {
   return lookupGameAsset(token)?.label ?? String(token);
@@ -63,7 +35,7 @@ export function GameAssetIcon({
       role={title ? "img" : undefined}
       className={className}
     >
-      {entry.svg()}
+      <use href={entry.href} width="64" height="64" />
     </svg>
   );
 }

@@ -68,6 +68,15 @@ function getSnapshot(): LocalProgressSnapshot {
   return getSnapshotForKey(getStorageKey(activeProfile?.id));
 }
 
+export function getLocalProgressForProfile(profileId: string): LocalProgressSnapshot {
+  if (typeof window === "undefined") return EMPTY_SNAPSHOT;
+  try {
+    return parseProgress(window.localStorage.getItem(getStorageKey(profileId)));
+  } catch {
+    return EMPTY_SNAPSHOT;
+  }
+}
+
 function getServerSnapshot(): LocalProgressSnapshot {
   return EMPTY_SNAPSHOT;
 }

@@ -2,9 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGameAudio } from "@/components/game/game-audio-provider";
-import type { LevelStars } from "@/lib/game-types";
+import type { LocalProgressSnapshot } from "@/hooks/use-local-progress";
+import type { GameModuleId, LevelStars } from "@/lib/game-types";
+import { getNewProgressAchievement } from "@/lib/progress-badges";
 
-export function useLevelAttempt() {
+export function useLevelAttempt(tracking?: {
+  moduleId: GameModuleId;
+  progress: LocalProgressSnapshot;
+  totalStars: number;
+  recordLevelComplete: (moduleId: GameModuleId, level: number, stars: LevelStars) => void;
+}) {
   const audio = useGameAudio();
   const mistakes = useRef(0);
   const winTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -21,11 +28,24 @@ export function useLevelAttempt() {
     audio.playWrongAnswer(mistakes.current);
   };
 
-  const finish = (delay: number): LevelStars => {
+  const finish = (delay: number, level?: number): LevelStars => {
     const stars = mistakes.current === 0 ? 3 : mistakes.current === 1 ? 2 : 1;
+    let achievement;
+    if (tracking && level !== undefined) {
+      if (winTimer.current !== null) return stars;
+      const { moduleId, progress, totalStars, recordLevelComplete } = tracking;
+      achievement = getNewProgressAchievement(
+        totalStars,
+        progress.starsByModule[moduleId][level] ?? 0,
+        stars,
+        progress.completed[moduleId],
+        level,
+      );
+      recordLevelComplete(moduleId, level, stars);
+    }
     setStarsEarned(stars);
     audio.playPlace();
-    audio.playCorrectAnswer();
+    audio.playCorrectAnswer(achievement);
     winTimer.current = setTimeout(() => setShowWin(true), delay);
     return stars;
   };

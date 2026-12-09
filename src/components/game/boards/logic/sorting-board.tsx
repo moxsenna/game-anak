@@ -371,10 +371,10 @@ function CardSortingBoard({ level, onMove, onMistake, onSolve }: SortingBoardPro
               <>
                 {detail ? <p id="sorting-rule-detail" className="text-sm leading-snug font-semibold">{detail}</p> : null}
                 <div className="grid grid-cols-2 gap-2">
-                  <TactileButton variant="amber" glossy={false} className="min-h-14" onClick={() => answer(true)}>
+                  <TactileButton variant="amber" glossy={false} className="min-h-14" data-kiko-target="yes" onClick={() => answer(true)}>
                     Ya
                   </TactileButton>
-                  <TactileButton variant="amber" glossy={false} className="min-h-14" onClick={() => answer(false)}>
+                  <TactileButton variant="amber" glossy={false} className="min-h-14" data-kiko-target="no" onClick={() => answer(false)}>
                     Tidak
                   </TactileButton>
                 </div>

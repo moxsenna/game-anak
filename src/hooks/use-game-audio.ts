@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ProgressAchievement } from "@/lib/progress-badges";
 
 type OscillatorShape = OscillatorType;
 
@@ -19,7 +20,13 @@ const BGM_DUCKED_GAIN = 0.06;
 const WIN_VOICE_CLIPS = [
   "/audio/win/kamu-hebat.mp3",
   "/audio/win/luar-biasa.mp3",
+  "/audio/win/terus-semangat.mp3",
 ] as const;
+
+const ACHIEVEMENT_VOICE_CLIPS: Record<ProgressAchievement, string> = {
+  sticker: "/audio/win/stiker-baru.mp3",
+  chapter: "/audio/win/bab-selesai.mp3",
+};
 
 interface VoicePlayback {
   controller: AbortController;
@@ -47,7 +54,7 @@ export interface GameAudioControls {
   playRemove: () => void;
   playWin: () => void;
   playWelcome: () => void;
-  playCorrectAnswer: () => void;
+  playCorrectAnswer: (achievement?: ProgressAchievement) => void;
   playWrongAnswer: (attempt: number) => void;
   playError: () => void;
 }
@@ -402,7 +409,11 @@ export function useGameAudioEngine(
     });
   }, [playVoice]);
 
-  const playCorrectAnswer = useCallback(() => {
+  const playCorrectAnswer = useCallback((achievement?: ProgressAchievement) => {
+    if (achievement) {
+      playVoice(ACHIEVEMENT_VOICE_CLIPS[achievement], undefined, playWin);
+      return;
+    }
     playVoice(
       WIN_VOICE_CLIPS[nextWinVoiceRef.current],
       () => {

@@ -31,6 +31,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
 
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [attemptNumber, setAttemptNumber] = useState(0);
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [signs, setSigns] = useState<Record<number, 1 | -1>>({});
@@ -41,7 +42,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [bonusAchieved, setBonusAchieved] = useState(false);
 
-  const attempt = useLevelAttempt();
+  const attempt = useLevelAttempt({ moduleId: "target", progress, totalStars, recordLevelComplete });
 
   const nextUnfinished = levels.findIndex((item) => !progress.completed.target.includes(item.id));
   const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
@@ -89,6 +90,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
 
   const goToLevel = (idx: number) => {
     attempt.reset();
+    setAttemptNumber((number) => number + 1);
     setChosenLevel(idx);
     resetBoardState();
   };
@@ -144,7 +146,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
       }
 
       setStatusNote(null);
-      recordLevelComplete("target", level.id, attempt.finish(320));
+      attempt.finish(320, level.id);
     } else if (!isRemoving && result.isWrong) {
       attempt.recordMistake();
     } else {
@@ -214,6 +216,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
 
         <GameStageCard
           levelTag={`Level ${level.id} • ${worldTitle}`}
+          walkthrough={level.id === 1 ? { mode: "target", attempt: attemptNumber } : undefined}
           title={level.title ?? `Capai Angka ${level.target}!`}
           hint={level.hint}
           tagTone="emerald"

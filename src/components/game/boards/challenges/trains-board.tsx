@@ -103,6 +103,7 @@ export function TrainsBoard({ level, onMove, onMistake, onSolve }: { level: Trai
             return (
               <PuzzleChoice
                 key={id}
+                tutorialTarget={`car-${id}`}
                 label={`Gerbong ${cars.get(id)!.label}${isMatched ? ", posisi sudah tepat" : ""}`}
                 className="flex-col gap-0.5 px-2.5 py-1.5 text-2xl"
                 state={isSelected ? "selected" : isMatched ? "correct" : "default"}

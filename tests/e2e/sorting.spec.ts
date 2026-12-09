@@ -15,6 +15,7 @@ async function openSortingLevel(page: Page, level: number) {
 
 test("jawaban Ya atau Tidak yang keliru mempertahankan kartu sampai pemain menjawab tepat", async ({ page }) => {
   await openSortingLevel(page, 1);
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
   const choices = page.getByRole("group", { name: "Apakah kartu ini berbentuk lingkaran?" });
   const yes = choices.getByRole("button", { name: "Ya", exact: true });
   const no = choices.getByRole("button", { name: "Tidak", exact: true });

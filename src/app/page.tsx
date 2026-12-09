@@ -13,7 +13,7 @@ import styles from "./home.module.css";
 const worldColors = ["yellow", "lilac", "peach", "mint", "blue", "pink"] as const;
 
 const questions = (freeLevelTotal: number) => [
-  ["LoGiko cocok untuk usia berapa?", "LoGiko dirancang untuk anak usia 6–9 tahun. Anak bisa mulai dari tantangan dasar dan maju sesuai ritmenya."],
+  ["Logiko cocok untuk usia berapa?", "Logiko dirancang untuk anak usia 6–9 tahun. Anak bisa mulai dari tantangan dasar dan maju sesuai ritmenya."],
   ["Bagaimana cara mencoba tanpa akun?", `Buka menu permainan dan pilih dunia yang disukai. Kamu bisa mencoba ${FREE_LEVELS_PER_WORLD} level pertama di setiap dunia, total ${freeLevelTotal} level gratis.`],
   ["Bagaimana cara mendampingi anak saat main?", "Coba satu teka-teki bersama. Minta anak memilih jawabannya, lalu dengarkan bagaimana ia sampai pada pilihan itu."],
   ["Apa yang terjadi setelah akses 30 hari habis?", "Akses berakhir otomatis. Ayah dan Bunda bisa membeli akses 30 hari lagi atau memilih akses selamanya dengan sekali bayar."],
@@ -39,7 +39,7 @@ export default async function HomePage() {
     <div className={styles.home}>
       <header className={`${styles.wrap} ${styles.header}`}>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className={styles.brand} aria-label="LoGiko">
+        <a href="/" className={styles.brand} aria-label="Logiko">
           <Image src="/images/logiko-logo.svg" alt="" width={152} height={42} loading="eager" unoptimized />
         </a>
         <nav className={styles.nav} aria-label="Navigasi utama">
@@ -56,7 +56,7 @@ export default async function HomePage() {
           <div className={styles.heroCopy}>
             <h1 id="judul-home">Main teka-teki. <em>Temukan caramu.</em></h1>
             <p>
-              Di LoGiko, anak usia 6–9 tahun main angka, menyusun pola, dan mencari jalan keluar bersama Kiko.
+              Di Logiko, anak usia 6–9 tahun main angka, menyusun pola, dan mencari jalan keluar bersama Kiko.
             </p>
             <div className={styles.actions}>
               {/* Mulai dokumen baru agar Pixel pemasaran tidak ikut ke area bermain. */}
@@ -79,7 +79,7 @@ export default async function HomePage() {
               controls
               playsInline
             >
-              <a href="/media/logiko-teaser.mp4">Unduh teaser LoGiko</a>
+              <a href="/media/logiko-teaser.mp4">Unduh teaser Logiko</a>
             </video>
             <figcaption>
               <span id="judul-teaser">Lihat Kiko beraksi di enam dunia</span>
@@ -163,7 +163,7 @@ export default async function HomePage() {
                 </div>
                 <p>
                   Studi <cite>Science</cite> meneliti latihan matematika bersama orang tua lewat aplikasi lain.
-                  Dampak LoGiko terhadap hasil belajar masih perlu diuji langsung.
+                  Dampak Logiko terhadap hasil belajar masih perlu diuji langsung.
                 </p>
               </div>
             </details>

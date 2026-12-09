@@ -15,10 +15,12 @@ import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
 import { CHALLENGE_WORLD_IDS } from "@/lib/game-types";
+import { getProgressBadges } from "@/lib/progress-badges";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
 import { GameAssetIcon } from "./assets";
 import { KikoMascot } from "./kiko-mascot";
+import { ProgressAlbum } from "./progress-album";
 
 export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const audio = useGameAudio();
@@ -29,6 +31,9 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showUnlockFlow, setShowUnlockFlow] = useState(false);
   const [showProfilesModal, setShowProfilesModal] = useState(false);
   const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
+  const [showAlbum, setShowAlbum] = useState(false);
+  const badges = getProgressBadges(totalStars, progress.completed);
+  const unlockedStickers = badges.filter(({ unlocked }) => unlocked).length;
 
   const worlds = catalog.map((world) => {
     const completedIds = new Set(progress.completed[world.id]);
@@ -111,6 +116,23 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
             <span aria-hidden="true" className="relative z-10">→</span>
           </GameLink>
         </section>
+
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border border-emerald-800/25 bg-[#fffaf0] px-3.5 py-2.5 text-left text-emerald-950 shadow-[0_2px_0_#ccd8bc] hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900"
+          onClick={() => {
+            audio.playTap();
+            setShowAlbum(true);
+          }}
+        >
+          <GameAssetIcon token="🏆" className="size-8" />
+          <span className="min-w-0 flex-1">
+            <span className="font-display block text-lg leading-tight font-semibold">Album Stiker Kiko</span>
+            <span className="block text-xs font-bold text-emerald-800">{unlockedStickers} dari {badges.length} stiker</span>
+          </span>
+          <span aria-hidden="true" className="text-lg font-bold">→</span>
+        </button>
 
         <section aria-labelledby="worlds-heading">
           <h2 id="worlds-heading" tabIndex={-1} className="mb-2 scroll-mt-4 px-1 text-xl font-semibold">Pilih Dunia</h2>
@@ -195,6 +217,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
       </main>
 
       <InstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
+      {showAlbum ? <ProgressAlbum open onClose={() => setShowAlbum(false)} badges={badges} /> : null}
       <PaidUnlockFlow
         open={showUnlockFlow}
         authenticated={authenticated}

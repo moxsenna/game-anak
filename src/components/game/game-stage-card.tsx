@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import type { GameModuleId } from "@/lib/game-types";
 import { KikoMascot, type KikoPose } from "./kiko-mascot";
+import { KikoWalkthrough } from "./kiko-walkthrough";
 
 export interface GameStageCardProps {
   levelTag: string;
@@ -10,6 +12,7 @@ export interface GameStageCardProps {
   mascotPose?: KikoPose;
   children: ReactNode;
   tray?: ReactNode;
+  walkthrough?: { mode: GameModuleId; attempt: number };
 }
 
 const STAGE_TONES = {
@@ -27,6 +30,7 @@ export function GameStageCard({
   mascotPose,
   children,
   tray,
+  walkthrough,
 }: GameStageCardProps) {
   return (
     <section className={`rounded-3xl border px-3 py-3.5 sm:px-5 ${STAGE_TONES[tagTone]}`}>
@@ -43,7 +47,11 @@ export function GameStageCard({
         ) : null}
       </header>
 
-      <div className="mt-3">{children}</div>
+      <div className="mt-3">
+        {walkthrough ? (
+          <KikoWalkthrough key={walkthrough.attempt} mode={walkthrough.mode}>{children}</KikoWalkthrough>
+        ) : children}
+      </div>
 
       {tray ? <div className="mt-3 border-t border-current/20 pt-3 text-center">{tray}</div> : null}
     </section>

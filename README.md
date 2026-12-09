@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Aset pemasaran
+
+Git LFS menyimpan media sumber dan hasil render dalam `design/`, `homepage-teaser/`, `promo-video/`, dan `promo-video-9x16/`. Jalankan `git lfs install` lalu `git lfs pull` jika Anda perlu mengerjakan materi pemasaran. CI aplikasi dapat memakai `GIT_LFS_SKIP_SMUDGE=1` karena semua aset runtime ada di `public/`.
+
+## Metadata publik
+
+Atur `BETTER_AUTH_URL` ke URL publik Logiko pada lingkungan build dan deploy agar gambar pratinjau, `robots.txt`, dan sitemap memakai domain yang benar.
+
 ## Getting Started
 
 First, run the development server:

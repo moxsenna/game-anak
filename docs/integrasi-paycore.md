@@ -15,7 +15,7 @@ Dokumen ini mencatat integrasi server-to-server antara **Petualangan Logika** da
 3. Server menandatangani permintaan `POST /v1/orders` ke PayCore menggunakan Web Crypto HMAC-SHA256 dan `PAYCORE_QRIS_METHOD` (default `NQ` — QRIS Nobu), lalu mengembalikan `checkoutUrl` ke klien.
 4. Setelah user membayar QRIS di halaman checkout, Duitku mengirim callback ke PayCore, lalu PayCore mengirim event bertanda tangan `payment.succeeded` ke `POST /api/webhooks/paycore`.
 5. [route.ts](../src/app/api/webhooks/paycore/route.ts) memverifikasi `X-PayCore-Event-Timestamp` (±5 menit) dan `X-PayCore-Event-Signature` dengan `PAYCORE_WEBHOOK_SECRET`, melakukan deduplikasi atomik di tabel `processed_payment_events` (`event_id` & `order_id`), memperbarui `payment_orders.status = "paid"`, dan mengaktifkan `entitlements` (`paymentProviderRef = "paycore:<order_id>"`).
-6. Halaman [/payment/return](../src/app/payment/return/page.tsx) hanya mem-polling `GET /api/payments/orders/[orderId]` dan **tidak pernah** mengaktifkan akses dari parameter URL.
+6. Halaman [/payment/return](../src/app/payment/return/page.tsx) memeriksa `GET /api/payments/orders/[orderId]` dengan sesi akun orang tua. Jika pesanan PayCore masih menunggu selama 15 detik, server dapat meminta status PayCore secara langsung. Pemeriksaan lanjutan dibatasi satu kali per pesanan setiap 15 detik. Server memverifikasi ID PayCore, ID pesanan lokal, nominal, mata uang, dan waktu pelunasan sebelum memperbarui status dan akses dalam satu operasi database. Pesanan manual tetap dikelola dari admin. Jika PayCore belum merespons, halaman tetap menampilkan status lokal.
 
 Terapkan migrasi [`0003_parent_purchase_pin.sql`](../drizzle/0003_parent_purchase_pin.sql) sebelum menerapkan versi yang menggunakan PIN.
 

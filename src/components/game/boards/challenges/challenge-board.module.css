@@ -125,31 +125,6 @@
 .piece2 { background: #fde68a; color: #78350f; }
 .piece3 { background: #ddd6fe; color: #4c1d95; }
 
-.map {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(3.6rem, auto);
-  gap: .35rem;
-}
-
-.swatch {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.45rem;
-  min-height: 1.45rem;
-  border: 1.5px solid currentColor;
-  border-radius: .4rem;
-  font: 800 .9rem/1 sans-serif;
-}
-
-.red { background-color: #fecdd3; color: #881337; border-color: #e11d48; }
-.yellow { background-color: #fef08a; color: #713f12; border-color: #ca8a04; }
-.blue { background-color: #bfdbfe; color: #1e3a8a; border-color: #2563eb; }
-.map .conflict {
-  border: 2.5px solid #be123c;
-  box-shadow: 0 0 0 2px rgba(190, 18, 60, 0.25);
-}
-
 .trainTrack {
   position: relative;
   display: flex;
