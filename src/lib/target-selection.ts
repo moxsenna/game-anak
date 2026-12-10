@@ -49,7 +49,8 @@ export function evaluateTargetSelection(
   const isSolved = hasSelection && blankReady && sum === effectiveTarget && countMatches;
   const isWrong =
     isOver ||
-    (requiredCount !== undefined && !isSolved && (sum === effectiveTarget || count >= requiredCount));
+    (requiredCount !== undefined && !isSolved &&
+      (count > requiredCount || (blankReady && (sum === effectiveTarget || count === requiredCount))));
 
   return { sum, isSolved, isOver, isWrong };
 }

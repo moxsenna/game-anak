@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { childProfiles, levelProgress } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { hasChildDataConsent } from "@/lib/child-data-consent";
+import { ensureDefaultChildProfile } from "@/lib/default-child-profile";
 import {
   GAME_MODULE_IDS,
   MAX_PROGRESS_SYNC_ENTRIES,
@@ -40,16 +41,7 @@ async function resolveChildProfileId(
 
   if (first) return first.id;
 
-  const [created] = await db
-    .insert(childProfiles)
-    .values({
-      parentUserId: userId,
-      nickname: "Petualang Cilik",
-      avatarId: "kiko",
-      age: 7,
-    })
-    .returning({ id: childProfiles.id });
-
+  const created = await ensureDefaultChildProfile(db, userId);
   return created.id;
 }
 

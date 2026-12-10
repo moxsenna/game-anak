@@ -256,8 +256,8 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
       <div
         role="img"
         aria-label={`Peta ${level.rows.length} baris dan ${columns} kolom. Bendera di ${coordinates(goal)}.${needsKey ? ` Kunci di ${coordinates(key)}.` : ""}`}
-        className="mx-auto grid w-full max-w-70 gap-1 rounded-2xl border border-[#bccd9d] bg-[#ced9aa] p-2"
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        className="mx-auto grid w-full justify-center gap-x-1.5 gap-y-2 rounded-[20px] border-2 border-[#A6C98C] bg-linear-to-b from-[#F4FADB] to-[#D8EFBA] p-2.5 pb-3"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 64px))` }}
       >
         {level.rows.flatMap((row, y) => [...row].map((rawTile, x) => {
           const isCollapsed = collapsedBridges.has(`${x},${y}`);
@@ -265,19 +265,20 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
           const isHere = x === position.x && y === position.y;
           const oneWay = ONE_WAY_DIRS[tile];
 
-          let cellBg = "bg-[#f6eace]";
-          if (tile === "X") cellBg = "bg-[#abbd8d]";
-          else if (tile === "I") cellBg = "bg-[#d6eff8]";
-          else if (tile === "=") cellBg = "bg-[#e7c99b]";
-          else if (tile === "D" && !switchOpen) cellBg = "bg-[#d5b895]";
+          let cellBg = "border-[#5B9B4E] from-[#E3F9C8] to-[#C4EE9A] shadow-[0_3px_0_#5B9B4E]";
+          if (tile === "X") cellBg = "border-[#264A1F] from-[#568F48] to-[#3A6B30] shadow-[0_3px_0_#264A1F]";
+          else if (tile === "G") cellBg = "border-[#B45309] from-[#FEF08A] to-[#FCD34D] shadow-[0_3px_0_#B45309]";
+          else if (tile === "I") cellBg = "border-[#589BB6] from-[#E5FAFF] to-[#ABDFF8] shadow-[0_3px_0_#589BB6]";
+          else if (tile === "=") cellBg = "border-[#9C6B3B] from-[#F6DBAC] to-[#DEAF70] shadow-[0_3px_0_#9C6B3B]";
+          else if (tile === "D" && !switchOpen) cellBg = "border-[#78350F] from-[#DDB587] to-[#B98148] shadow-[0_3px_0_#78350F]";
 
           return (
             <div
               key={`${x}-${y}`}
-              className={`relative grid aspect-square place-items-center rounded-lg ${cellBg} ${isHere ? "ring-2 ring-inset ring-[#71602e]" : ""}`}
+              className={`relative grid aspect-[8/7] min-w-0 place-items-center rounded-[clamp(6px,4vw,15px)] border-[2.5px] bg-linear-to-b ${cellBg} ${isHere ? "ring-2 ring-inset ring-[#71602e]" : ""}`}
             >
-              {isHere ? <KikoMascot pose={solved ? "merayakan" : "menyapa"} size={52} className="size-full object-contain p-0.5" /> : null}
-              {tile === "X" ? <span className="h-[48%] w-[63%] rotate-[-12deg] rounded-[40%] bg-[#54664c] shadow-[inset_0_-4px_0_#3f4e37]" /> : null}
+              {isHere ? <KikoMascot pose={solved ? "merayakan" : "menyapa"} size={52} className="size-full min-w-0 object-contain drop-shadow-[0_3px_3px_rgba(0,0,0,0.22)] motion-safe:animate-[popIn_0.2s_ease]" /> : null}
+              {tile === "X" ? <span className="h-[54%] w-[77%] rounded-[48%_54%_34%_40%] bg-[#285628] shadow-[inset_0_3px_0_#467A3E,inset_0_-3px_0_#204721]" /> : null}
               {!isHere && tile === "G" ? (
                 <span className="relative block h-[58%] w-[5%] rounded-full bg-[#5c4631]">
                   <span className={`absolute top-0 left-full h-1/2 w-5 [clip-path:polygon(0_0,100%_50%,0_100%)] ${goalLocked ? "bg-amber-800" : "bg-[#b84737]"}`} />

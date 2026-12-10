@@ -3,7 +3,15 @@
 import type { LevelStars } from "@/lib/game-types";
 import { ModalDialog, TactileButton } from "@/components/ui";
 import { GameAssetIcon } from "./assets";
+import styles from "./win-modal.module.css";
 import { KikoMascot } from "./kiko-mascot";
+
+const CONFETTI_COLORS = ["var(--gold-mid)", "var(--emerald-mid)", "var(--coral-mid)", "var(--sky-mid)", "var(--berry-mid)"];
+const CONFETTI_PIECES = Array.from({ length: 16 }, (_, index) => ({
+  left: `${4 + index * 6}%`,
+  backgroundColor: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+  animationDelay: `${(index % 7) * 110}ms`,
+}));
 
 export interface WinModalProps {
   open: boolean;
@@ -46,7 +54,26 @@ export function WinModal({
     <ModalDialog
       open={open}
       onClose={onClose}
-      icon={<KikoMascot pose="merayakan" size={96} className="mx-auto" />}
+      maxWidthClass="max-w-[356px]"
+      appearance="win"
+      icon={
+        <div className={styles.celebration}>
+          {open ? (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden rounded-[25px] motion-safe:block">
+              {CONFETTI_PIECES.map((style) => (
+                <span key={style.left} style={style} className="absolute -top-4 h-3.5 w-[9px] rounded-[3px] motion-safe:animate-[confettiFall_2.4s_ease-out_infinite]" />
+              ))}
+            </div>
+          ) : null}
+          <div className={styles.mascot}>
+            <div className={`${styles.rays} pointer-events-none motion-safe:animate-[spinSlow_14s_linear_infinite]`} />
+            <KikoMascot pose="merayakan" size={104} className="object-contain motion-safe:animate-[bounceCelebrate_1.6s_ease-in-out_infinite]" />
+          </div>
+          <div className={`${styles.ribbon} toy-face toy-green`}>
+            <GameAssetIcon token="✨" className="inline-block size-4 align-middle" /> LEVEL SELESAI!
+          </div>
+        </div>
+      }
       title={title}
       subtitle={message}
       showCloseButton={false}
@@ -55,7 +82,7 @@ export function WinModal({
       <div
         role="img"
         aria-label={`Mendapatkan ${starsEarned} bintang`}
-        className="mb-4 flex items-center justify-center gap-2.5 rounded-2xl bg-amber-50 py-3"
+        className={styles.stars}
       >
         {Array.from({ length: 3 }).map((_, idx) => {
           const earned = idx < starsEarned;
@@ -63,21 +90,20 @@ export function WinModal({
             <span
               key={idx}
               aria-hidden="true"
-              className={[
-                "inline-flex items-center justify-center transition-transform",
-                earned
-                  ? "scale-110 drop-shadow-[0_3px_0_#D97706] motion-safe:animate-[popIn_0.35s_ease]"
-                  : "opacity-25 grayscale",
-              ].join(" ")}
+              style={{ animationDelay: `${idx * 160}ms` }}
+              className={styles.star}
             >
-              <GameAssetIcon token="⭐" className="size-9" />
+              <GameAssetIcon
+                token="⭐"
+                className={earned ? "drop-shadow-[0_3px_0_#B45309]" : "opacity-30 grayscale"}
+              />
             </span>
           );
         })}
       </div>
 
-      <div className="flex flex-col gap-2.5">
-        <TactileButton variant="success" size="md" fullWidth onClick={onNextLevel}>
+      <div className={styles.actions}>
+        <TactileButton variant="success" size="md" className="rounded-[18px] py-3" fullWidth onClick={onNextLevel}>
           {nextLevelLabel ??
             (isLastLevel ? (
               "Ulangi dari Level 1"
@@ -89,7 +115,7 @@ export function WinModal({
             ))}
         </TactileButton>
         {onReplay ? (
-          <TactileButton variant="surface" size="sm" fullWidth className="min-h-11" onClick={onReplay}>
+          <TactileButton variant="surface" size="sm" fullWidth className="min-h-11 rounded-[18px] text-sm" onClick={onReplay}>
             Mainkan Ulang Level Ini
           </TactileButton>
         ) : null}

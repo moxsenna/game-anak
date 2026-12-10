@@ -2,28 +2,33 @@
 
 import { useState } from "react";
 import { nextRainbowTurn, type MapColor, type MapRegion, type RainbowLevel } from "@/lib/challenge-rules";
+import { KikoMascot } from "@/components/game/kiko-mascot";
+import { TactileButton, type TactileButtonVariant } from "@/components/ui/tactile-button";
 import type { LogicGameActions } from "../logic/logic-feedback";
+import { GameAssetIcon } from "../../assets";
 import styles from "./rainbow-board.module.css";
 
 const COLOR_NAMES: Record<MapColor, string> = { red: "Merah", yellow: "Kuning", blue: "Biru" };
 const list = new Intl.ListFormat("id");
 
-function SharedSide({ region, neighbor }: { region: MapRegion; neighbor: MapRegion }) {
+const POT_VARIANTS: Record<MapColor, TactileButtonVariant> = { red: "danger", yellow: "amber", blue: "primary" };
+const MAP_UNIT = 56;
+const MAP_INSET = 5;
+
+function mapX(x: number, y: number) {
+  return MAP_INSET + x * MAP_UNIT + 5 * y;
+}
+
+function mapY(y: number) {
+  return MAP_INSET + y * MAP_UNIT;
+}
+
+function SharedSide({ region, neighbor, conflict }: { region: MapRegion; neighbor: MapRegion; conflict: boolean }) {
   const x = Math.max(region.x, neighbor.x);
   const y = Math.max(region.y, neighbor.y);
-  const width = Math.min(region.x + region.width, neighbor.x + neighbor.width) - x;
-  const height = Math.min(region.y + region.height, neighbor.y + neighbor.height) - y;
-  const vertical = width === 0;
-  return (
-    <span
-      className={styles.sharedSide}
-      data-axis={vertical ? "vertical" : "horizontal"}
-      style={{
-        gridColumn: vertical ? x : `${x + 1} / span ${width}`,
-        gridRow: vertical ? `${y + 1} / span ${height}` : y,
-      }}
-    />
-  );
+  const endX = Math.min(region.x + region.width, neighbor.x + neighbor.width);
+  const endY = Math.min(region.y + region.height, neighbor.y + neighbor.height);
+  return <line x1={mapX(x, y)} y1={mapY(y)} x2={mapX(endX, endY)} y2={mapY(endY)} className={styles.sharedSide} data-conflict={conflict || undefined} />;
 }
 
 export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: RainbowLevel } & LogicGameActions) {
@@ -32,11 +37,14 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
   );
   const [wrongColor, setWrongColor] = useState<MapColor>();
   const turn = nextRainbowTurn(level, painting);
+  const width = Math.max(...level.regions.map(({ x, width }) => x + width));
+  const height = Math.max(...level.regions.map(({ y, height }) => y + height));
   const remaining = level.regions.filter(({ id }) => !painting[id]).length;
   const target = turn?.region.id;
   const neighbors = turn?.neighbors ?? [];
   const neighborIds = list.format(neighbors.map(({ region }) => region.id));
-  const conflictingIds = list.format(neighbors.filter(({ color }) => color === wrongColor).map(({ region }) => region.id));
+  const conflicts = neighbors.filter(({ color }) => color === wrongColor).map(({ region }) => region.id);
+  const conflictingIds = list.format(conflicts);
   const mapLabel = level.regions.map(({ id }) => {
     const color = painting[id];
     return `Petak ${id} ${color ? COLOR_NAMES[color].toLowerCase() : id === target ? "sedang disorot" : "masih kosong"}`;
@@ -71,31 +79,41 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
       <div className={styles.mapStage}>
         <div className={styles.mapHeader}>
           <span>Warnai semua petak</span>
-          <span>{remaining ? `Sisa ${remaining} petak` : "Peta penuh"}</span>
+          <span className={styles.mapBadge} data-conflict={Boolean(wrongColor) || undefined}>
+            {wrongColor ? <><GameAssetIcon token="⚠" className="inline-block size-4 align-middle" /> Konflik warna</> : remaining ? `Sisa ${remaining} petak` : "Peta penuh"}
+          </span>
         </div>
-        <div role="img" aria-label={`Peta. ${mapLabel}.`} className={styles.map}>
+        <svg
+          role="img"
+          aria-label={`Peta. ${mapLabel}.`}
+          className={styles.map}
+          viewBox={`0 0 ${mapX(width, height) + MAP_INSET} ${mapY(height) + MAP_INSET}`}
+        >
           {level.regions.map((region) => {
-            const color = painting[region.id];
-            const active = region.id === target;
+            const { id, x, y, width, height } = region;
+            const color = painting[id];
+            const active = id === target;
+            const points = [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+              .map(([column, row]) => `${mapX(column, row)},${mapY(row)}`).join(" ");
+            const cx = mapX(x + width / 2, y + height / 2);
+            const cy = mapY(y + height / 2);
             return (
-              <div
-                key={region.id}
-                aria-hidden="true"
-                className={styles.tile}
-                data-color={color}
-                data-active={active || undefined}
-                style={{ gridColumn: `${region.x + 1} / span ${region.width}`, gridRow: `${region.y + 1} / span ${region.height}` }}
-              >
-                <span className={styles.tileId}>{region.id}</span>
-                {color ? <span className={styles.mark} /> : active ? <span className={styles.questionMark}>?</span> : null}
-              </div>
+              <g key={id} className={styles.tile} data-color={color} data-active={active || undefined} data-conflict={conflicts.includes(id) || (active && Boolean(wrongColor)) || undefined}>
+                <polygon className={styles.region} points={points} strokeWidth={3} />
+                <text className={styles.tileId} x={mapX(x, y) + 13} y={mapY(y) + 16}>{id}</text>
+                {color === "red" ? <circle className={styles.mapMark} cx={cx} cy={cy + 5} r={8} /> : null}
+                {color === "blue" ? <rect className={styles.mapMark} x={cx - 7} y={cy - 2} width={14} height={14} rx={2} /> : null}
+                {color === "yellow" ? <path className={styles.mapMark} d={`M${cx} ${cy - 4}l9 16h-18z`} /> : null}
+                {active ? <text className={styles.questionMark} x={cx} y={cy + 10}>?</text> : null}
+              </g>
             );
           })}
-          {turn && neighbors.map(({ region }) => <SharedSide key={region.id} region={turn.region} neighbor={region} />)}
-        </div>
+          {turn && neighbors.map(({ region }) => <SharedSide key={region.id} region={turn.region} neighbor={region} conflict={conflicts.includes(region.id)} />)}
+        </svg>
       </div>
 
       <div className={styles.message} role="status" aria-atomic="true">
+        {wrongColor ? <KikoMascot pose="kaget" size={48} className="mx-auto" /> : null}
         <h2>{target ? `Warna apa untuk petak ${target}?` : "Peta selesai!"}</h2>
         {target ? (
           <p className={wrongColor ? styles.correction : undefined}>
@@ -107,18 +125,18 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
       {target ? (
         <div className={styles.choices} role="group" aria-label={`Pilihan warna untuk petak ${target}`}>
           {level.colors.map((color) => (
-            <button
+            <TactileButton
               key={color}
-              type="button"
+              variant={POT_VARIANTS[color]}
               className={styles.choice}
               data-kiko-target={`color-${color}`}
               data-color={color}
               data-wrong={color === wrongColor || undefined}
               onClick={() => chooseColor(color)}
             >
-              <span aria-hidden="true" className={styles.mark} />
+              <span aria-hidden="true" className={styles.pot}><span className={styles.mark} /></span>
               {COLOR_NAMES[color]}
-            </button>
+            </TactileButton>
           ))}
         </div>
       ) : null}

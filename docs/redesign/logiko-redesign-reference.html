@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logiko — Prototipe Redesign 12 Dunia "Storybook Toybox"</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #2B1F16;
+      --ink-forest: #163E35;
+      --ink-muted: #6A5847;
+      --cream: #FFFDF5;
+      --cream-warm: #FFF6E0;
+      --sand-border: #D9BE91;
+      --sand-shadow: #B7945E;
+      --gold-top: #FFE266;
+      --gold-mid: #FFB824;
+      --gold-deep: #D97706;
+      --gold-outline: #8A4504;
+      --emerald-top: #4AE290;
+      --emerald-mid: #16B869;
+      --emerald-deep: #0E7C47;
+      --emerald-outline: #0A5230;
+      --coral-top: #FF8E6E;
+      --coral-mid: #F25C3B;
+      --coral-deep: #B83318;
+      --sky-top: #64C8FF;
+      --sky-mid: #2B9BF0;
+      --sky-deep: #1567B2;
+      --berry-top: #B88CFF;
+      --berry-mid: #8A54F5;
+      --berry-deep: #5C2DC2;
+      --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+      --font-body: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; font-family: var(--font-body); color: var(--ink); background: #142621; min-height: 100vh; }
+
+    /* Showcase shell */
+    .studio-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 12px 28px;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(74, 226, 144, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(255, 184, 36, 0.16), transparent 42%),
+        linear-gradient(180deg, #132A24 0%, #0D1E1A 100%);
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 253, 245, 0.08);
+      border: 1px solid rgba(255, 253, 245, 0.14);
+      border-radius: 18px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .toolbar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #FFFDF5;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .toolbar-badge {
+      background: #FFB824;
+      color: #4A2400;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .screen-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #D7EFE6;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .tab-btn.active {
+      background: #FFB824;
+      border-color: #FFE266;
+      color: #3D1F00;
+      box-shadow: 0 3px 0 #A85B04;
+      transform: translateY(-1px);
+    }
+
+    .compare-toggle {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .compare-btn {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: #B4D4C9;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .compare-btn.active { background: #16B869; color: #FFFFFF; }
+
+    /* Main stage: phone + world switcher/notes */
+    .stage-wrap {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    /* Realistic Mobile Phone Frame */
+    .phone-frame {
+      width: 100%;
+      max-width: 396px;
+      background: #1A1A1F;
+      border-radius: 42px;
+      padding: 11px;
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+    .phone-notch {
+      position: absolute;
+      top: 17px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 96px;
+      height: 22px;
+      background: #141418;
+      border-radius: 999px;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .phone-screen {
+      position: relative;
+      height: 750px;
+      max-height: 82vh;
+      min-height: 610px;
+      border-radius: 32px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #6BD0FF 0%, #B4EAFF 38%, #FFF3C4 76%, #A6F0B4 100%);
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-scroll {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      padding: 36px 14px 20px;
+      scrollbar-width: none;
+    }
+    .phone-scroll::-webkit-scrollbar { display: none; }
+
+    /* Illustrated Sky & Meadow Backdrop */
+    .world-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .sun-glow {
+      position: absolute;
+      top: -24px;
+      right: -14px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #FFF59D 0%, #FFD54F 48%, rgba(255, 213, 79, 0) 72%);
+      animation: pulseSun 4s ease-in-out infinite;
+    }
+    .cloud {
+      position: absolute;
+      opacity: 0.92;
+      animation: drift 12s ease-in-out infinite;
+    }
+    .cloud.c1 { top: 44px; left: -12px; width: 112px; }
+    .cloud.c2 { top: 108px; right: -16px; width: 88px; animation-duration: 15s; animation-direction: reverse; opacity: 0.8; }
+    .hills-svg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 150px;
+    }
+
+    /* Toybox 2.5D Reusable Primitives */
+    .toy-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 18px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      overflow: hidden;
+    }
+    .toy-btn::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 9%;
+      right: 9%;
+      height: 36%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.05) 100%);
+      pointer-events: none;
+    }
+    .toy-btn:hover { transform: translateY(-1.5px); }
+    .toy-btn:active { transform: translateY(3.5px) scale(0.98); }
+    .toy-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .toy-gold {
+      background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-mid) 100%);
+      border: 2.5px solid var(--gold-outline);
+      color: #4A2200;
+      box-shadow: 0 5px 0 var(--gold-outline), 0 8px 16px rgba(138, 69, 4, 0.25);
+    }
+    .toy-gold:active { box-shadow: 0 1px 0 var(--gold-outline); }
+
+    .toy-green {
+      background: linear-gradient(180deg, var(--emerald-top) 0%, var(--emerald-mid) 100%);
+      border: 2.5px solid var(--emerald-outline);
+      color: #FFFFFF;
+      text-shadow: 0 1.5px 0 rgba(10, 82, 48, 0.65);
+      box-shadow: 0 5px 0 var(--emerald-outline), 0 8px 16px rgba(10, 82, 48, 0.28);
+    }
+    .toy-green:active { box-shadow: 0 1px 0 var(--emerald-outline); }
+
+    .toy-cream {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF4DB 100%);
+      border: 2.5px solid #B5925B;
+      color: var(--ink);
+      box-shadow: 0 4px 0 #9D7943;
+    }
+    .toy-cream:active { box-shadow: 0 1px 0 #9D7943; }
+
+    .toy-sky {
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 100%);
+      border: 2.5px solid var(--sky-deep);
+      color: #FFFFFF;
+      text-shadow: 0 1.5px 0 rgba(21, 103, 178, 0.6);
+      box-shadow: 0 4px 0 var(--sky-deep);
+    }
+    .toy-sky:active { box-shadow: 0 1px 0 var(--sky-deep); }
+
+    .toy-berry {
+      background: linear-gradient(180deg, var(--berry-top) 0%, var(--berry-mid) 100%);
+      border: 2.5px solid var(--berry-deep);
+      color: #FFFFFF;
+      text-shadow: 0 1.5px 0 rgba(92, 45, 194, 0.6);
+      box-shadow: 0 4px 0 var(--berry-deep);
+    }
+    .toy-berry:active { box-shadow: 0 1px 0 var(--berry-deep); }
+
+    .toy-coral {
+      background: linear-gradient(180deg, var(--coral-top) 0%, var(--coral-mid) 100%);
+      border: 2.5px solid #8A220C;
+      color: #FFFFFF;
+      text-shadow: 0 1.5px 0 rgba(138, 34, 12, 0.6);
+      box-shadow: 0 4px 0 #8A220C;
+    }
+    .toy-coral:active { box-shadow: 0 1px 0 #8A220C; }
+
+    .toy-icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 15px;
+      padding: 0;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* TOP HUD */
+    .game-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+    .hud-left, .hud-right { display: flex; align-items: center; gap: 7px; }
+    .player-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #FFFDF5;
+      border: 2.5px solid #9D7943;
+      border-radius: 999px;
+      padding: 3px 11px 3px 4px;
+      box-shadow: 0 3.5px 0 #9D7943;
+      cursor: pointer;
+    }
+    .player-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #FFE266, #FFB824);
+      border: 2px solid #8A4504;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+    .player-name { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--ink); }
+
+    .star-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #4B2E19 0%, #2F1A0D 100%);
+      border: 2.5px solid #D97706;
+      border-radius: 999px;
+      padding: 3px 12px 3px 4px;
+      box-shadow: 0 3.5px 0 #7C3C04;
+      color: #FFE266;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .star-coin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #FFF08A 0%, #F59E0B 100%);
+      border: 1.5px solid #92400E;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+    .sticker-badge-dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #F25C3B;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 2px solid #FFFDF5;
+      z-index: 4;
+    }
+
+    /* SCREEN 1: HERO BANNER */
+    .hero-card {
+      position: relative;
+      border-radius: 26px;
+      background: linear-gradient(155deg, #1E6B56 0%, #134A3D 100%);
+      border: 3px solid #0B3027;
+      box-shadow: 0 6px 0 #0B3027, 0 12px 24px rgba(11, 48, 39, 0.28);
+      padding: 14px 14px 13px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .hero-leaf { position: absolute; border-radius: 50%; background: rgba(110, 231, 183, 0.12); pointer-events: none; }
+    .hero-top { display: flex; align-items: center; gap: 8px; position: relative; z-index: 2; }
+    .hero-copy { flex: 1; min-width: 0; }
+    .hero-logo { height: 42px; width: auto; display: block; filter: drop-shadow(0 3px 0 rgba(11, 48, 39, 0.45)); }
+    .hero-sub { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; color: #D7F7DC; line-height: 1.3; }
+    .hero-kiko { width: 106px; height: 106px; object-fit: contain; flex-shrink: 0; margin: -6px -4px -8px 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3)); animation: floatKiko 2.8s ease-in-out infinite; }
+    .hero-cta { width: 100%; margin-top: 10px; padding: 11px 16px; font-size: 17px; border-radius: 18px; }
+    .hero-cta-sub { font-family: var(--font-body); font-size: 11px; font-weight: 900; background: rgba(138, 69, 4, 0.18); padding: 2px 8px; border-radius: 999px; }
+
+    /* SEGMENTED WORLD TABS */
+    .world-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(255, 253, 245, 0.72);
+      border: 2.5px solid #C8B084;
+      border-radius: 18px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .world-tab {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 13px;
+      border: 2px solid transparent;
+      background: transparent;
+      color: #5C4936;
+      cursor: pointer;
+    }
+    .world-tab.active {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF4DB 100%);
+      border-color: #B5925B;
+      color: var(--ink-forest);
+      box-shadow: 0 3px 0 #B5925B;
+    }
+
+    /* 2-COLUMN GAME CARTRIDGE GRID */
+    .world-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .world-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      background: var(--cream);
+      border: 2.5px solid var(--tile-border, #B5925B);
+      box-shadow: 0 5px 0 var(--tile-border, #B5925B), 0 8px 14px rgba(43, 31, 22, 0.12);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .world-tile:hover { transform: translateY(-2px); }
+    .world-tile:active { transform: translateY(3px); }
+    .world-art-bay {
+      position: relative;
+      height: 82px;
+      display: grid;
+      place-items: center;
+      background: var(--tile-bg, #E5F5C8);
+      border-bottom: 2px solid rgba(43, 31, 22, 0.1);
+    }
+    .world-art-img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.15)); }
+    .world-art-emoji { font-size: 40px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.16)); }
+    .world-tag {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 253, 245, 0.92);
+      border: 1.5px solid rgba(43, 31, 22, 0.2);
+      color: var(--ink-forest);
+    }
+    .world-tag.hot { background: #FFE266; border-color: #8A4504; color: #4A2200; }
+    .world-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .world-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1.15; color: var(--ink); margin: 0; }
+    .world-desc { font-size: 11px; font-weight: 700; color: var(--ink-muted); line-height: 1.2; margin: 0; }
+    .world-progress-row { margin-top: auto; padding-top: 4px; display: flex; align-items: center; gap: 6px; }
+    .prog-track { flex: 1; height: 8px; border-radius: 999px; background: #EADCC2; border: 1.5px solid #C8B084; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #34D399, #10B981); }
+    .prog-text { font-family: var(--font-display); font-size: 11px; font-weight: 700; color: #166534; }
+
+    /* BEFORE (OLD) */
+    .old-banner { border-radius: 22px; background: #164e43; color: #fffbeb; padding: 14px; margin-bottom: 12px; }
+    .old-list-row { display: flex; align-items: center; gap: 10px; border-radius: 14px; border: 1px solid #d0dec2; background: #fcfcf0; padding: 9px 11px; margin-bottom: 8px; color: #164e43; }
+    .old-list-icon { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+    .old-list-icon img { width: 40px; height: 40px; object-fit: contain; }
+    .old-details { border-radius: 14px; background: rgba(255, 255, 255, 0.78); padding: 10px 12px; font-size: 13px; font-weight: 700; color: #1e293b; margin-top: 10px; }
+
+    /* SCREEN 2: IN-GAME STAGE — Compact HUD Level Pill + Peta Level Modal */
+    .hud-level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF4DB 100%);
+      border: 2.5px solid #B5925B;
+      border-radius: 999px;
+      padding: 5px 12px;
+      box-shadow: 0 3.5px 0 #9D7943;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-forest);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      white-space: nowrap;
+    }
+    .hud-level-pill:active { transform: translateY(2px); }
+    .stage-prog-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 253, 245, 0.7);
+      border: 1.5px solid #C8B084;
+      overflow: hidden;
+      margin: -4px 2px 10px;
+    }
+    .stage-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4AE290, #16B869);
+      transition: width 0.3s ease;
+    }
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .chap-tab {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 11px;
+      border: 2px solid #D9BE91;
+      background: #FFF6E0;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .chap-tab.active {
+      background: linear-gradient(180deg, #FFE266, #FFB824);
+      border-color: #8A4504;
+      color: #4A2200;
+      box-shadow: 0 2.5px 0 #8A4504;
+    }
+    .level-map-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .map-stone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 52px;
+      border-radius: 15px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      border: 2.5px solid #B5925B;
+      background: #FFFDF5;
+      color: var(--ink);
+      box-shadow: 0 3.5px 0 #9D7943;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .map-stone:active { transform: translateY(2px); }
+    .map-stone.done {
+      background: linear-gradient(180deg, #4AE290, #16B869);
+      border-color: #0A5230;
+      color: #FFFFFF;
+      box-shadow: 0 3.5px 0 #0A5230;
+    }
+    .map-stone.active {
+      background: linear-gradient(180deg, #FFE266, #FFB824);
+      border-color: #8A4504;
+      color: #4A2200;
+      box-shadow: 0 4px 0 #8A4504, 0 0 0 3px rgba(255, 184, 36, 0.35);
+    }
+    .map-stone.paywall {
+      background: #F3ECFA;
+      border-color: #9A7AD6;
+      color: #5C2DC2;
+      box-shadow: 0 3px 0 #7C52B8;
+    }
+    .map-stone-sub {
+      font-size: 9px;
+      line-height: 1;
+      margin-top: 2px;
+      letter-spacing: -1px;
+    }
+    .step-trail { flex: 1; display: flex; align-items: center; gap: 5px; overflow-x: auto; padding: 3px 2px 6px; scrollbar-width: none; }
+    .step-trail::-webkit-scrollbar { display: none; }
+    .step-node { width: 28px; height: 28px; border-radius: 50%; font-family: var(--font-display); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; border: 2px solid #B5925B; background: #FFFDF5; color: var(--ink); box-shadow: 0 2.5px 0 #B5925B; }
+    .step-node.done { background: linear-gradient(180deg, #4AE290, #16B869); border-color: #0A5230; color: #fff; box-shadow: 0 2.5px 0 #0A5230; }
+    .step-node.active { width: 33px; height: 33px; font-size: 14px; background: linear-gradient(180deg, #FFE266, #FFB824); border-color: #8A4504; color: #4A2200; box-shadow: 0 3.5px 0 #8A4504, 0 0 0 3px rgba(255, 255, 255, 0.9); }
+    .step-node.locked { background: #E7DCC8; border-color: #B4A286; color: #7D6D56; }
+    .step-dash { width: 7px; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.85); flex-shrink: 0; }
+    .step-dash.done { background: #FFB824; }
+
+    /* Kiko Comic Speech Bubble */
+    .kiko-coach-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+    .kiko-stage-avatar { width: 58px; height: 58px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 4px 4px rgba(43, 31, 22, 0.22)); }
+    .speech-bubble { position: relative; flex: 1; background: #FFFDF5; border: 2.5px solid #B5925B; border-radius: 18px 18px 18px 6px; padding: 8px 11px; box-shadow: 0 4px 0 #B5925B; }
+    .speech-bubble::before { content: ""; position: absolute; left: -10px; bottom: 12px; border-width: 7px 10px 7px 0; border-style: solid; border-color: transparent #B5925B transparent transparent; }
+    .speech-bubble::after { content: ""; position: absolute; left: -6px; bottom: 13px; border-width: 6px 8px 6px 0; border-style: solid; border-color: transparent #FFFDF5 transparent transparent; }
+    .speech-tag { font-family: var(--font-display); font-size: 11px; font-weight: 700; color: #B45309; text-transform: uppercase; letter-spacing: 0.04em; }
+    .speech-text { margin: 2px 0 0; font-size: 12.5px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+
+    /* Storybook Game Board Frame */
+    .game-board-frame {
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFF7E4 100%);
+      border: 3px solid var(--board-border, #B5925B);
+      border-radius: 26px;
+      box-shadow: 0 7px 0 var(--board-shadow, #9D7943), 0 14px 26px rgba(43, 31, 22, 0.16);
+      padding: 13px 12px 14px;
+    }
+    .board-header-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+    .board-title-pill { font-family: var(--font-display); font-size: 15.5px; font-weight: 700; color: var(--ink-forest); }
+    .target-badge { font-family: var(--font-display); font-size: 12px; font-weight: 700; background: #FEF3C7; border: 2px solid #D97706; color: #78350F; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+    .arena-box {
+      border-radius: 20px;
+      border: 2px solid #D8C7A6;
+      padding: 12px 10px;
+      margin-bottom: 11px;
+      position: relative;
+      overflow: hidden;
+    }
+    .tray-label { font-size: 11.5px; font-weight: 800; color: var(--ink-muted); text-align: center; margin-bottom: 8px; }
+    .tray-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* === WORLD-SPECIFIC BOARD STYLES === */
+    /* 1. Balance */
+    .scale-arena { height: 178px; background: linear-gradient(180deg, #E8F8FF 0%, #F7FDF0 78%, #D8F0C4 100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; }
+    .scale-beam-wrap { position: relative; width: 256px; height: 106px; transform-origin: 50% 78px; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .scale-beam { position: absolute; left: 16px; right: 16px; top: 72px; height: 12px; border-radius: 999px; background: linear-gradient(180deg, #E5A95D, #B56E27); border: 2.5px solid #6D3D10; }
+    .scale-pan { position: absolute; top: 6px; width: 100px; display: flex; flex-direction: column; align-items: center; }
+    .scale-pan.left { left: 4px; } .scale-pan.right { right: 4px; }
+    .pan-items { min-height: 50px; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 4px; }
+    .pan-dish { width: 92px; height: 13px; border-radius: 0 0 18px 18px; background: linear-gradient(180deg, #FFE266, #E59819); border: 2.5px solid #7C4107; }
+    .pan-weight-tag { margin-top: 3px; font-family: var(--font-display); font-size: 12.5px; font-weight: 700; background: #FFFDF5; border: 2px solid #8A5A2B; border-radius: 999px; padding: 1px 8px; }
+    .pan-weight-tag.matched { background: #DCFCE7; border-color: #0E7C47; color: #065F46; }
+    .scale-fulcrum { width: 40px; height: 40px; background: linear-gradient(180deg, #C98238, #8E4F16); border: 2.5px solid #592F09; clip-path: polygon(50% 0%, 100% 100%, 0% 100%); margin-top: -24px; position: relative; z-index: 3; }
+    .scale-base { width: 104px; height: 12px; border-radius: 999px; background: #7A4414; border: 2px solid #4A2708; margin-top: -2px; }
+    .fruit-token { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 40px; height: 44px; border-radius: 12px; background: #FFFDF5; border: 2px solid #B5925B; box-shadow: 0 3px 0 #B5925B; font-size: 18px; line-height: 1; cursor: pointer; }
+    .fruit-token span { font-family: var(--font-display); font-size: 11px; font-weight: 700; margin-top: 2px; }
+    .empty-slot { width: 40px; height: 44px; border-radius: 12px; border: 2px dashed #B5925B; background: rgba(255, 253, 245, 0.65); display: grid; place-items: center; font-family: var(--font-display); font-size: 17px; color: #B5925B; }
+
+    /* 2. Pattern Bridge — Real Illustrated Wooden Suspension Bridge over River */
+    .bridge-arena { background: linear-gradient(180deg, #BEEBFF 0%, #DDF6FF 44%, #4EC2F5 44%, #2595D6 100%); padding: 0; height: 184px; position: relative; }
+    .bridge-scenery { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .bridge-deck-wrap { position: relative; z-index: 3; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 18px 14px 28px; }
+    .bridge-planks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 6px; background: linear-gradient(180deg, #A46224 0%, #7C4312 100%); border: 2.5px solid #4E2707; border-radius: 14px; box-shadow: 0 6px 0 #4E2707, 0 10px 16px rgba(15, 65, 105, 0.35); }
+    .plank-tile { height: 58px; border-radius: 11px; background: linear-gradient(180deg, #F7D494 0%, #DF9F4B 100%); border: 2px solid #7C4312; box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #7C4312; display: grid; place-items: center; font-size: 26px; }
+    .plank-tile.gap { background: rgba(255, 253, 245, 0.32); border: 2.5px dashed #FFFDF5; box-shadow: inset 0 0 12px rgba(255,255,255,0.4); font-family: var(--font-display); color: #FFFDF5; font-size: 24px; text-shadow: 0 2px 0 rgba(78, 39, 7, 0.6); }
+
+    /* 3. Target Vault */
+    .vault-arena { background: linear-gradient(180deg, #274C43, #17332C); color: #FFFDF5; text-align: center; padding: 14px 10px; }
+    .vault-dial { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(180deg, #FFE266, #F59E0B); border: 3px solid #78350F; border-radius: 999px; padding: 5px 16px; color: #451A03; font-family: var(--font-display); font-size: 18px; font-weight: 700; box-shadow: 0 4px 0 #78350F; margin-bottom: 12px; }
+    .eq-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+    .eq-slot { width: 52px; height: 52px; border-radius: 16px; background: rgba(255, 253, 245, 0.14); border: 2.5px dashed #FFE266; display: grid; place-items: center; color: #FFE266; cursor: pointer; }
+    .eq-slot.filled { background: #FFFDF5; border-style: solid; border-color: #D97706; color: #2B1F16; box-shadow: 0 4px 0 #B45309; }
+
+    /* 4. Maze */
+    .maze-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; justify-content: center; }
+    .maze-cell { width: 64px; height: 56px; border-radius: 15px; border: 2.5px solid #5B9B4E; background: linear-gradient(180deg, #E3F9C8, #C4EE9A); box-shadow: 0 4px 0 #5B9B4E; display: grid; place-items: center; font-size: 26px; }
+    .maze-cell.wall { background: linear-gradient(180deg, #568F48, #3A6B30); border-color: #264A1F; box-shadow: 0 4px 0 #264A1F; }
+    .maze-cell.goal { background: linear-gradient(180deg, #FEF08A, #FCD34D); border-color: #B45309; box-shadow: 0 4px 0 #B45309; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 48px); gap: 6px; justify-content: center; margin-top: 8px; }
+
+    /* 5. Sorting */
+    .sort-card { width: 108px; height: 84px; margin: 0 auto 10px; border-radius: 20px; background: #FFFDF5; border: 3px solid #D97706; box-shadow: 0 5px 0 #B45309; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .sort-bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* 6. Story */
+    .story-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+    .story-slot { min-height: 76px; border-radius: 16px; border: 2.5px dashed #A884C9; background: #F7F1FF; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center; font-size: 11px; font-weight: 800; color: #5C2DC2; }
+    .story-slot.filled { border-style: solid; background: #FFFDF5; border-color: #7C52B8; box-shadow: 0 4px 0 #7C52B8; color: var(--ink); }
+
+    /* 7. Detective */
+    .clue-strip { background: #FFF6D6; border: 2px solid #D4A94E; border-radius: 13px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; margin-bottom: 6px; color: #5C3A06; }
+    .det-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+    .det-card { border-radius: 16px; background: #FFFDF5; border: 2.5px solid #8A54F5; box-shadow: 0 4px 0 #5C2DC2; padding: 8px 4px; text-align: center; cursor: pointer; }
+    .det-card.selected { background: #FEF3C7; border-color: #D97706; box-shadow: 0 4px 0 #B45309; }
+
+    /* 8. Shapes — Real Drag & Drop Polyomino Pegboard */
+    .peg-grid { display: grid; grid-template-columns: repeat(3, 54px); gap: 5px; justify-content: center; padding: 8px; border-radius: 18px; background: #D7B889; border: 3px solid #8E6533; box-shadow: inset 0 4px 8px rgba(89, 54, 17, 0.25); }
+    .peg-cell { width: 54px; height: 48px; border-radius: 11px; border: 2px dashed #9A7443; background: #FBF4E4; display: grid; place-items: center; font-weight: 800; color: #B48D5A; transition: background 0.12s, transform 0.12s; }
+    .peg-cell.preview-ok { background: #BBF7D0; border-color: #16A34A; transform: scale(1.04); }
+    .peg-cell.preview-bad { background: #FECACA; border-color: #DC2626; }
+    .peg-cell.filled-L { border-style: solid; background: linear-gradient(180deg, #FF8E6E, #F25C3B); border-color: #8A220C; box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #8A220C; color: #fff; }
+    .peg-cell.filled-I { border-style: solid; background: linear-gradient(180deg, #64C8FF, #2B9BF0); border-color: #1567B2; box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #1567B2; color: #fff; }
+    .peg-cell.filled-O { border-style: solid; background: linear-gradient(180deg, #FFE266, #FFB824); border-color: #8A4504; box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 3px 0 #8A4504; color: #4A2200; }
+    .poly-tray { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .poly-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border-radius: 16px; background: #FFFDF5; border: 2.5px solid #B5925B; box-shadow: 0 4px 0 #9D7943; cursor: grab; touch-action: none; user-select: none; transition: transform 0.14s ease; }
+    .poly-card:active { cursor: grabbing; transform: scale(0.96); }
+    .poly-card.selected { border-color: #D97706; background: #FEF3C7; box-shadow: 0 4px 0 #B45309; }
+    .poly-card.used { opacity: 0.35; pointer-events: none; }
+    .poly-mini-grid { display: grid; gap: 3px; }
+    .poly-mini-cell { width: 18px; height: 18px; border-radius: 5px; }
+    .poly-ghost { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%) scale(1.12); filter: drop-shadow(0 10px 14px rgba(0,0,0,0.28)); }
+
+    /* 9. Machine */
+    .machine-box { background: linear-gradient(180deg, #2C3E50, #1A2733); color: #FFFDF5; border-radius: 20px; border: 3px solid #D97706; padding: 12px; text-align: center; }
+    .rule-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.12); border: 1.5px solid rgba(255, 226, 102, 0.5); border-radius: 12px; padding: 4px 9px; font-size: 13px; font-weight: 800; margin: 2px; }
+
+    /* 10. Trains */
+    .rail-track { background: linear-gradient(180deg, #DFF4FF 0%, #EAF8D6 72%, #A67C52 72%, #8C6239 100%); padding: 16px 8px 18px; }
+    .train-row { display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+    .train-car { width: 64px; height: 60px; border-radius: 15px 15px 8px 8px; border: 2.5px solid #2B1F16; box-shadow: 0 4px 0 #2B1F16; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 20px; font-weight: 700; color: #fff; cursor: pointer; position: relative; }
+    .train-car.selected { transform: translateY(-6px); box-shadow: 0 8px 0 #2B1F16, 0 0 0 3px #FFE266; }
+
+    /* 11. Rainbow */
+    .rainbow-svg { width: 100%; max-width: 240px; height: 146px; display: block; margin: 0 auto; }
+    .region-shape { stroke: #2B1F16; stroke-width: 3; cursor: pointer; transition: opacity 0.15s; }
+    .region-shape:hover { opacity: 0.9; }
+
+    /* 12. Stars — Animated Kiko Grabbing Stars */
+    .stars-mat { position: relative; background: radial-gradient(circle at 50% 35%, #3A2C6B, #1B1336); border-radius: 20px; padding: 12px 10px 14px; text-align: center; color: #FFFDF5; overflow: hidden; }
+    .kiko-stars-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+    .kiko-grabber { width: 58px; height: 58px; object-fit: contain; transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45)); }
+    .kiko-grabber.grabbing { transform: translateY(12px) scale(1.18) rotate(-8deg); }
+    .kiko-loot-pill { font-family: var(--font-display); font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,226,102,0.5); border-radius: 999px; padding: 4px 11px; color: #FFE266; }
+    .star-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 4px; min-height: 44px; position: relative; }
+    .star-gem { font-size: 28px; display: inline-block; filter: drop-shadow(0 3px 0 #B45309); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease; }
+    .star-gem.fly-to-kiko { transform: translateY(-64px) scale(0.45) rotate(220deg); opacity: 0; }
+    .star-gem.fly-to-player { transform: translateY(54px) scale(0.5) rotate(-180deg); opacity: 0; }
+    .maze-kiko-img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.22)); animation: popIn 0.2s ease; }
+
+    /* WIN MODAL & SHEETS */
+    .modal-overlay { position: absolute; inset: 0; z-index: 30; background: rgba(16, 36, 30, 0.62); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .win-card { position: relative; width: 100%; max-width: 332px; background: linear-gradient(180deg, #FFFDF5 0%, #FFF4D6 100%); border: 3.5px solid #B57514; border-radius: 30px; box-shadow: 0 8px 0 #8A4F08, 0 20px 44px rgba(0, 0, 0, 0.4); padding: 20px 18px 18px; text-align: center; overflow: hidden; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .sunburst-wrap { position: relative; width: 140px; height: 114px; margin: -4px auto 4px; display: grid; place-items: center; }
+    .sunburst-rays { position: absolute; width: 190px; height: 190px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 206, 68, 0.38) 0deg 15deg, rgba(255, 206, 68, 0) 15deg 30deg); animation: spinSlow 14s linear infinite; pointer-events: none; }
+    .win-kiko { position: relative; z-index: 2; width: 104px; height: 104px; object-fit: contain; animation: bounceCelebrate 1.6s ease-in-out infinite; }
+    .win-ribbon { display: inline-block; background: linear-gradient(180deg, #4AE290, #16B869); border: 2.5px solid #0A5230; box-shadow: 0 3px 0 #0A5230; color: #fff; font-family: var(--font-display); font-size: 13px; font-weight: 700; padding: 3px 14px; border-radius: 999px; margin-bottom: 6px; }
+    .win-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--ink-forest); margin: 0; }
+    .win-sub { font-size: 13px; font-weight: 800; color: var(--ink-muted); margin: 4px 0 12px; }
+    .win-stars { display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255, 226, 102, 0.35); border: 2px solid #E8B84A; border-radius: 20px; padding: 10px; margin-bottom: 14px; }
+    .win-star { font-size: 38px; display: inline-block; filter: drop-shadow(0 4px 0 #B45309); opacity: 0; animation: starBurst 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .win-star:nth-child(2) { font-size: 46px; animation-delay: 0.16s; }
+    .win-star:nth-child(3) { animation-delay: 0.32s; }
+    .confetti-piece { position: absolute; width: 9px; height: 14px; border-radius: 3px; top: -16px; animation: confettiFall 2.4s ease-out infinite; pointer-events: none; }
+
+    .sheet-card { position: relative; width: 100%; max-width: 332px; background: #FFFDF5; border: 3px solid #9D7943; border-radius: 26px; box-shadow: 0 7px 0 #7E5E2F; padding: 16px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sheet-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--ink-forest); margin: 0; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .sticker-slot { border-radius: 16px; padding: 10px 6px; text-align: center; border: 2px solid #D9BE91; background: #FFF6E0; }
+    .sticker-slot.locked { border-style: dashed; background: #F4EFE4; opacity: 0.65; }
+    .sticker-slot .em { font-size: 28px; display: block; }
+    .sticker-slot .lb { font-size: 11px; font-weight: 800; margin-top: 3px; display: block; }
+
+    /* RIGHT SIDE PANEL: 12-WORLD LAUNCHER & NOTES */
+    .side-panel {
+      flex: 1;
+      min-width: 280px;
+      max-width: 410px;
+      background: rgba(255, 253, 245, 0.07);
+      border: 1px solid rgba(255, 253, 245, 0.14);
+      border-radius: 24px;
+      padding: 16px;
+      color: #E7F5EF;
+    }
+    .side-panel h2 { font-family: var(--font-display); font-size: 17px; margin: 0 0 8px; color: #FFE266; }
+    .side-sub { margin: 0 0 10px; font-size: 12.5px; color: #C4DDD4; line-height: 1.4; }
+    .quick-group-label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: #86EFAC; margin: 10px 0 6px; }
+    .quick-worlds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .qw-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.24);
+      color: #ECFDF5;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .qw-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .qw-btn.active { background: #FFB824; border-color: #FFE266; color: #3D1F00; box-shadow: 0 2.5px 0 #8A4504; }
+    .note-box { margin-top: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: #C4DDD4; }
+    .note-box strong { color: #FFFFFF; display: block; margin-bottom: 3px; font-size: 13px; }
+
+    .hidden { display: none !important; }
+    .choice-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .choice-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .choice-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    @keyframes floatKiko { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(16px); } }
+    @keyframes pulseSun { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes popIn { from { transform: scale(0.84); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes bounceCelebrate { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+    @keyframes starBurst { 0% { opacity: 0; transform: scale(0.25) rotate(-25deg); } 70% { opacity: 1; transform: scale(1.22) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+    @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(340px) rotate(520deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <div class="toolbar">
+      <div class="toolbar-title">
+        <span>Logiko Redesign — 12 Dunia</span>
+        <span class="toolbar-badge">Storybook Toybox</span>
+      </div>
+      <div class="screen-tabs" role="tablist" aria-label="Pilih layar prototipe">
+        <button type="button" class="tab-btn active" data-screen="hub">1. Peta Dunia (/play)</button>
+        <button type="button" class="tab-btn" data-screen="stage">2. Panggung 12 Dunia</button>
+        <button type="button" class="tab-btn" data-screen="win">3. Layar Menang</button>
+      </div>
+      <div class="compare-toggle" id="compareToggleWrap">
+        <button type="button" class="compare-btn active" data-compare="new">Sesudah (Baru)</button>
+        <button type="button" class="compare-btn" data-compare="old">Sebelum (Lama)</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <!-- PHONE PREVIEW -->
+      <div class="phone-frame">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <div class="phone-screen">
+          <div class="world-backdrop" aria-hidden="true">
+            <div class="sun-glow"></div>
+            <svg class="cloud c1" viewBox="0 0 180 70" fill="none"><path d="M32 58H146C160 58 170 48 170 36C170 25 161 16 149 15C143 6 132 0 119 0C104 0 91 9 86 21C81 18 75 16 68 16C52 16 39 27 37 42C24 43 14 50 14 58H32Z" fill="#FFFFFF" /></svg>
+            <svg class="cloud c2" viewBox="0 0 180 70" fill="none"><path d="M28 58H146C160 58 170 48 170 36C170 25 161 16 149 15C143 6 132 0 119 0C104 0 91 9 86 21C81 18 75 16 68 16C52 16 39 27 37 42C24 43 14 50 14 58H28Z" fill="#FFFFFF" /></svg>
+            <svg class="hills-svg" viewBox="0 0 400 150" preserveAspectRatio="none">
+              <path d="M0,78 C95,28 190,110 295,62 C345,40 375,65 400,52 L400,150 L0,150 Z" fill="#82E89B" fill-opacity="0.72" />
+              <path d="M0,108 C110,65 220,135 330,90 C365,75 385,92 400,85 L400,150 L0,150 Z" fill="#4DD174" fill-opacity="0.62" />
+            </svg>
+          </div>
+
+          <div class="phone-scroll" id="phoneScroll">
+            <!-- SCREEN 1: HUB (NEW) -->
+            <div id="viewHubNew">
+              <header class="game-hud">
+                <div class="hud-left">
+                  <button type="button" class="player-pill" id="btnProfileSwitch" title="Ganti profil anak">
+                    <span class="player-avatar" id="hudAvatar">🦊</span>
+                    <span class="player-name" id="hudPlayerName">Bima</span>
+                  </button>
+                  <div class="star-capsule"><span class="star-coin">⭐</span><span id="hudStars">42</span></div>
+                </div>
+                <div class="hud-right">
+                  <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnOpenAlbum" title="Album Stiker" style="overflow: visible;">
+                    <span>🏆</span><span class="sticker-badge-dot">4/6</span>
+                  </button>
+                  <button type="button" class="toy-btn toy-gold toy-icon-btn" id="btnMuteHub" title="Suara">🔊</button>
+                  <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnOpenParent" title="Orang Tua">⚙️</button>
+                </div>
+              </header>
+
+              <section class="hero-card">
+                <div class="hero-leaf" style="width:170px;height:170px;top:-55px;right:-40px;"></div>
+                <div class="hero-leaf" style="width:140px;height:90px;bottom:-35px;left:-30px;"></div>
+                <div class="hero-top">
+                  <div class="hero-copy">
+                    <img src="/images/logiko-logo.svg" alt="Logiko" class="hero-logo" />
+                    <p class="hero-sub">Halo <span id="heroChildName">Bima</span>! Pilih salah satu dari 12 dunia Logiko!</p>
+                  </div>
+                  <img src="/mascots/kiko/kiko-menyapa.webp" alt="Kiko si Kancil" class="hero-kiko" />
+                </div>
+                <button type="button" class="toy-btn toy-gold hero-cta" id="btnHeroPlay">
+                  <span>▶ LANJUT MAIN</span>
+                  <span class="hero-cta-sub">Timbangan · Lv 4</span>
+                </button>
+              </section>
+
+              <div class="world-tabs" role="tablist">
+                <button type="button" class="world-tab active" data-wtab="main">🌟 Dunia Utama (6)</button>
+                <button type="button" class="world-tab" data-wtab="challenge">⚡ Tantangan (6)</button>
+              </div>
+              <div class="world-grid" id="worldGrid"></div>
+            </div>
+
+            <!-- SCREEN 1: HUB (OLD BEFORE) -->
+            <div id="viewHubOld" class="hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <div style="background:#fff;border:2px solid #fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;box-shadow:0 3px 0 rgba(148,163,184,0.65);">🦊 Bima</div>
+                  <div style="background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #b45309;border-radius:999px;padding:4px 10px;color:#fcd34d;font-size:13px;font-weight:800;">⭐ 42</div>
+                </div>
+                <div style="background:#fbbf24;border:2px solid #b45309;border-radius:999px;width:38px;height:38px;display:grid;place-items:center;">🔊</div>
+              </div>
+              <div class="old-banner">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="flex:1;"><img src="/images/logiko-logo.svg" alt="Logiko" style="height:36px;" /><p style="font-size:12px;color:#d4edcb;margin:6px 0 0;font-weight:700;">Ayo pecahkan teka-teki bersama Kiko!</p></div>
+                  <img src="/mascots/kiko/kiko-menyapa.webp" alt="Kiko" style="width:90px;height:90px;object-fit:contain;" />
+                </div>
+                <div style="margin-top:8px;background:#fcd34d;border:2px solid #b45309;color:#451a03;font-family:var(--font-display);font-weight:700;text-align:center;padding:10px;border-radius:14px;box-shadow:0 4px 0 #a96217;">Lanjut Main →</div>
+              </div>
+              <div class="old-list-row" style="background:#fffaf0;margin-bottom:12px;"><span style="font-size:24px;">🏆</span><div style="flex:1;"><div style="font-family:var(--font-display);font-weight:700;font-size:15px;">Album Stiker Kiko</div><div style="font-size:11px;font-weight:700;color:#065f46;">4 dari 6 stiker</div></div><span>→</span></div>
+              <div style="font-family:var(--font-display);font-size:17px;font-weight:700;margin:0 0 6px 2px;">Pilih Dunia</div>
+              <div class="old-list-row"><div class="old-list-icon" style="background:#f4e1c6;"><img src="/icons/worlds/balance.webp" alt="" /></div><div style="flex:1;"><div style="font-weight:800;font-size:15px;">Timbangan Ajaib</div><div style="font-size:11px;color:#38594d;">Seimbangkan beban buah</div><div style="font-size:11px;font-weight:800;color:#4c6141;">2 level gratis tersisa</div></div><span>→</span></div>
+              <div class="old-list-row"><div class="old-list-icon" style="background:#cae9e5;"><img src="/icons/worlds/pattern.webp" alt="" /></div><div style="flex:1;"><div style="font-weight:800;font-size:15px;">Jembatan Pola</div><div style="font-size:11px;color:#38594d;">Lengkapi pola jembatan</div><div style="font-size:11px;font-weight:800;color:#4c6141;">4 level gratis tersisa</div></div><span>→</span></div>
+              <div class="old-list-row"><div class="old-list-icon" style="background:#dce9b7;"><img src="/icons/worlds/target.webp" alt="" /></div><div style="flex:1;"><div style="font-weight:800;font-size:15px;">Target Angka</div><div style="font-size:11px;color:#38594d;">Susun angka jadi target</div><div style="font-size:11px;font-weight:800;color:#4c6141;">5 level gratis tersisa</div></div><span>→</span></div>
+              <div class="old-details">Untuk Orang Tua &nbsp; (accordion &lt;details&gt; + link bergaris bawah)</div>
+            </div>
+
+            <!-- SCREEN 2: DYNAMIC 12-WORLD STAGE -->
+            <div id="viewStage" class="hidden">
+              <header class="game-hud">
+                <div class="hud-left">
+                  <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnBackHub" title="Kembali ke Peta Dunia">🏠</button>
+                  <button type="button" class="hud-level-pill" id="btnOpenLevelMap" title="Buka Peta Level">
+                    <span>🗺️</span>
+                    <span id="hudLevelLabel">Bab 1 · Lv 4</span>
+                    <span style="font-size:10px;opacity:0.7;">▾</span>
+                  </button>
+                </div>
+                <div class="hud-right">
+                  <div class="star-capsule" style="padding:2px 9px 2px 3px;font-size:13.5px;"><span class="star-coin" style="width:22px;height:22px;font-size:12px;">⭐</span><span id="stageStars">42</span></div>
+                  <button type="button" class="toy-btn toy-gold toy-icon-btn" id="btnMuteStage" title="Suara">🔊</button>
+                </div>
+              </header>
+
+              <div class="stage-prog-bar" aria-label="Progres Bab">
+                <div class="stage-prog-fill" id="stageProgFill" style="width: 16%;"></div>
+              </div>
+
+              <div class="kiko-coach-row">
+                <img src="/mascots/kiko/kiko-berpikir.webp" alt="Kiko" class="kiko-stage-avatar" id="stageKikoImg" />
+                <div class="speech-bubble">
+                  <div class="speech-tag" id="stageKikoTag">Kiko · Level 4</div>
+                  <p class="speech-text" id="stageKikoText">Yuk selesaikan tantangan ini bersama Kiko!</p>
+                </div>
+              </div>
+
+              <section class="game-board-frame" id="dynamicBoardMount"></section>
+            </div>
+          </div>
+
+          <!-- WIN OVERLAY -->
+          <div class="modal-overlay hidden" id="winOverlay">
+            <div class="win-card">
+              <div id="confettiContainer" aria-hidden="true"></div>
+              <div class="sunburst-wrap">
+                <div class="sunburst-rays"></div>
+                <img src="/mascots/kiko/kiko-merayakan.webp" alt="Kiko Merayakan" class="win-kiko" />
+              </div>
+              <div class="win-ribbon" id="winRibbon">✨ LEVEL SELESAI!</div>
+              <h2 class="win-title" id="winTitle">Hebat, Bima!</h2>
+              <p class="win-sub" id="winSub">Tantangan terpecahkan! Kiko bangga sekali!</p>
+              <div class="win-stars" id="winStarsBox">
+                <span class="win-star">⭐</span><span class="win-star">⭐</span><span class="win-star">⭐</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <button type="button" class="toy-btn toy-green" id="btnWinNext" style="width:100%;padding:12px;font-size:16px;">Coba Dunia Berikutnya ▶</button>
+                <button type="button" class="toy-btn toy-cream" id="btnWinReplay" style="width:100%;padding:9px;font-size:14px;">↺ Main Ulang Level Ini</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STICKER ALBUM MODAL -->
+          <div class="modal-overlay hidden" id="albumOverlay">
+            <div class="sheet-card">
+              <div class="sheet-head">
+                <h3 class="sheet-title">🏆 Album Stiker Kiko</h3>
+                <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnCloseAlbum" style="width:36px;height:36px;font-size:15px;">✕</button>
+              </div>
+              <p style="margin:0;font-size:12px;font-weight:700;color:var(--ink-muted);">4 dari 6 stiker sudah terbuka untuk profil <strong>Bima</strong>!</p>
+              <div class="sticker-grid">
+                <div class="sticker-slot"><span class="em">🌟</span><span class="lb">Bintang Awal</span></div>
+                <div class="sticker-slot"><span class="em">⚖️</span><span class="lb">Ahli Timbang</span></div>
+                <div class="sticker-slot"><span class="em">🦊</span><span class="lb">Sahabat Kiko</span></div>
+                <div class="sticker-slot"><span class="em">🔥</span><span class="lb">Rajin Main</span></div>
+                <div class="sticker-slot locked"><span class="em">🔒</span><span class="lb">50 Bintang</span></div>
+                <div class="sticker-slot locked"><span class="em">🔒</span><span class="lb">Juara Bab 1</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PARENT MENU MODAL -->
+          <div class="modal-overlay hidden" id="parentOverlay">
+            <div class="sheet-card">
+              <div class="sheet-head">
+                <h3 class="sheet-title">⚙️ Pojok Orang Tua</h3>
+                <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnCloseParent" style="width:36px;height:36px;font-size:15px;">✕</button>
+              </div>
+              <p style="margin:0 0 12px;font-size:12px;font-weight:700;color:var(--ink-muted);">Area khusus orang tua — bebas iklan, aman untuk usia 6–9 tahun.</p>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="toy-btn toy-gold" id="btnParentAction1" style="width:100%;padding:10px;font-size:14px;">🔓 Buka Akses Penuh (1.350 Level)</button>
+                <button type="button" class="toy-btn toy-cream" id="btnParentAction2" style="width:100%;padding:10px;font-size:14px;">👨‍👧‍👦 Kelola Profil Anak</button>
+                <button type="button" class="toy-btn toy-cream" id="btnParentAction3" style="width:100%;padding:10px;font-size:14px;">📊 Lihat Perkembangan Belajar</button>
+              </div>
+              <p id="parentFeedback" style="margin:10px 0 0;font-size:12px;font-weight:800;color:#0E7C47;min-height:18px;text-align:center;"></p>
+            </div>
+          </div>
+
+          <!-- LEVEL MAP MODAL (PETA PETUALANGAN 5x5) -->
+          <div class="modal-overlay hidden" id="levelMapOverlay">
+            <div class="sheet-card" style="max-width:344px;">
+              <div class="sheet-head">
+                <h3 class="sheet-title" id="levelMapTitle">🗺️ Peta Petualangan</h3>
+                <button type="button" class="toy-btn toy-cream toy-icon-btn" id="btnCloseLevelMap" style="width:36px;height:36px;font-size:15px;">✕</button>
+              </div>
+              <div class="chapter-tabs" id="chapterTabs"></div>
+              <div class="level-map-grid" id="levelMapGrid"></div>
+              <p id="levelMapFeedback" style="margin:10px 0 0;font-size:11.5px;font-weight:800;color:#5C2DC2;min-height:16px;text-align:center;"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: DIRECT 12-WORLD LAUNCHER -->
+      <aside class="side-panel">
+        <h2>Coba Langsung Seluruh 12 Dunia!</h2>
+        <p class="side-sub">Klik dunia mana saja di bawah (atau ketuk kartu di layar HP) untuk menguji desain papan <strong>Storybook Toybox</strong> yang interaktif untuk setiap mode:</p>
+
+        <div class="quick-group-label">🌟 6 Dunia Utama (200 Level / Dunia)</div>
+        <div class="quick-worlds" id="quickMainWorlds"></div>
+
+        <div class="quick-group-label">⚡ 6 Tantangan Tambahan (25 Level / Dunia)</div>
+        <div class="quick-worlds" id="quickChallengeWorlds"></div>
+
+        <div class="note-box" id="worldDesignNote">
+          <strong>Bahasa Visual Terpadu di 12 Dunia</strong>
+          Setiap papan memakai bingkai buku cerita ber-bevel 3D, warna tema arena khas (sungai, brankas, padang rumput, rel kereta, peta), balon bicara Kiko yang bereaksi real-time, serta tombol mainan 2.5D tanpa warna abu-abu <code>slate</code>/<code>indigo</code> generik.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // --- Web Audio SFX ---
+      let audioCtx = null;
+      let isMuted = false;
+      function ensureAudio() {
+        if (isMuted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+      function playTone(freq, dur, type = "sine", vol = 0.13, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + dur);
+      }
+      function sfxTap() { playTone(520, 0.08, "triangle", 0.11); playTone(680, 0.06, "sine", 0.07, 0.03); }
+      function sfxPop() { playTone(380, 0.09, "sine", 0.13); playTone(580, 0.1, "triangle", 0.11, 0.04); }
+      function sfxWrong() { playTone(240, 0.14, "sawtooth", 0.07); playTone(190, 0.18, "sawtooth", 0.07, 0.1); }
+      function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, "triangle", 0.14, i * 0.09)); }
+
+      const ASSETS = {
+        menyapa: "/mascots/kiko/kiko-menyapa.webp",
+        berpikir: "/mascots/kiko/kiko-berpikir.webp",
+        kaget: "/mascots/kiko/kiko-kaget.webp",
+        merayakan: "/mascots/kiko/kiko-merayakan.webp",
+      };
+
+      const ALL_WORLDS = [
+        // 6 Main
+        { id: "balance", group: "main", title: "Timbangan Ajaib", icon: "⚖️", desc: "Seimbangkan berat buah", img: "/icons/worlds/balance.webp", bg: "#FBE5C4", border: "#C48A3B", done: 3, total: 200, tag: "Lanjut!", hot: true, note: "Arena padang rumput cerah dengan palang kayu yang miring sesuai fisika berat + buah bertag angka besar." },
+        { id: "pattern", group: "main", title: "Jembatan Pola", icon: "🌉", desc: "Lengkapi urutan pola", img: "/icons/worlds/pattern.webp", bg: "#CBEFE9", border: "#2F8E82", done: 1, total: 200, tag: "4 Gratis", note: "Jembatan kayu di atas sungai biru dengan slot papan berkilau yang menunggu potongan pola yang tepat." },
+        { id: "target", group: "main", title: "Target Angka", icon: "🎯", desc: "Gabungkan angka tepat", img: "/icons/worlds/target.webp", bg: "#E3F2BA", border: "#6A9429", done: 0, total: 200, tag: "5 Gratis", note: "Brankas emas bergaya petualangan dengan dial target dan batu angka 3D yang bisa diketuk masuk-keluar." },
+        { id: "maze", group: "main", title: "Jejak Kiko", icon: "🧭", desc: "Arahkan langkah Kiko", img: "/icons/worlds/maze.webp", bg: "#D7F3C8", border: "#3B8B46", done: 2, total: 200, tag: "3 Gratis", note: "Petak rumput 3D dengan semak rimbun, tujuan wortel emas, dan tombol arah D-Pad mainan yang empuk." },
+        { id: "sorting", group: "main", title: "Gudang Bentuk", icon: "📦", desc: "Kelompokkan benda", img: "/icons/worlds/sorting.webp", bg: "#FCE7B8", border: "#C2871E", done: 5, total: 200, tag: "★ Penuh", note: "Kartu benda utama berukuran besar di atas dua kotak mainan berwarna kontras agar anak langsung paham." },
+        { id: "story", group: "main", title: "Urutan Cerita", icon: "📖", desc: "Susun kisah jadi utuh", img: "/icons/worlds/story.webp", bg: "#EBE0FA", border: "#7C52B8", done: 0, total: 200, tag: "5 Gratis", note: "3 panel buku cerita bernomor 1-2-3 yang terisi saat anak mengetuk kartu adegan sesuai urutan waktu." },
+        // 6 Challenges
+        { id: "detective", group: "challenge", title: "Detektif Kiko", icon: "🔍", desc: "Cocokkan petunjuk kado", emoji: "🔍", bg: "#EBE0FA", border: "#7C52B8", done: 2, total: 25, tag: "3 Gratis", note: "Kertas petunjuk perkamen + kartu tokoh yang menyala saat dipilih + token kado 2.5D yang bisa dilepas." },
+        { id: "shapes", group: "challenge", title: "Bengkel Bentuk", icon: "🧩", desc: "Pasang keping puzzle", emoji: "🧩", bg: "#CBEFE9", border: "#2F8E82", done: 1, total: 25, tag: "4 Gratis", note: "Papan pasak kayu (pegboard) yang terisi balok warna-warni secara taktil saat keping puzzle dipilih." },
+        { id: "machine", group: "challenge", title: "Mesin Kalau–Maka", icon: "⚙️", desc: "Tebak aturan mesin", emoji: "⚙️", bg: "#FBE5C4", border: "#C48A3B", done: 0, total: 25, tag: "5 Gratis", note: "Panel aturan visual IF → THEN yang terang di dalam bodi mesin kayu-besi, bukan kalimat abstrak." },
+        { id: "trains", group: "challenge", title: "Tukar Gerbong", icon: "🚂", desc: "Urutkan gerbong kereta", emoji: "🚂", bg: "#FFE1D6", border: "#C45433", done: 0, total: 25, tag: "5 Gratis", note: "Lokomotif + gerbong warna-warni di atas rel kayu; ketuk 2 gerbong untuk langsung bertukar tempat." },
+        { id: "rainbow", group: "challenge", title: "Peta Pelangi", icon: "🌈", desc: "Warnai wilayah beda", emoji: "🌈", bg: "#D7F3C8", border: "#3B8B46", done: 3, total: 25, tag: "2 Gratis", note: "Peta SVG bertepi tebal dengan 3 pot cat 3D dan indikator konflik langsung jika wilayah bertetangga sama." },
+        { id: "stars", group: "challenge", title: "Rebut Bintang", icon: "✨", desc: "Strategi lawan Kiko", emoji: "✨", bg: "#FCE7B8", border: "#C2871E", done: 1, total: 25, tag: "4 Gratis", note: "Alas beludru malam berbintang dengan giliran jelas (Giliranmu vs Kiko) dan tombol ambil 1 atau 2 bintang." },
+      ];
+
+      const PROFILES = [
+        { name: "Bima", avatar: "🦊", stars: 42 },
+        { name: "Rara", avatar: "🐰", stars: 27 },
+        { name: "Dito", avatar: "🐻", stars: 15 },
+      ];
+      let profileIdx = 0;
+      let activeScreen = "hub";
+      let compareMode = "new";
+      let activeWorldTab = "main";
+      let activeWorldId = "balance";
+      let chapterNum = 1;
+      let currentLevelNum = 4;
+
+      // Per-world mini-game state
+      let st = {};
+      function resetWorldState(worldId) {
+        st = {
+          balance: { selected: [] },
+          pattern: { placed: null },
+          target: { slots: [null, null] },
+          maze: { r: 2, c: 0 },
+          sorting: {
+            idx: 0,
+            items: [
+              { shape: "circle", color: "#F25C3B", stroke: "#8A220C", name: "Lingkaran Koral", kind: "circle" },
+              { shape: "tri", color: "#FFB824", stroke: "#8A4504", name: "Segitiga Emas", kind: "tri" },
+              { shape: "square", color: "#2B9BF0", stroke: "#1567B2", name: "Persegi Biru", kind: "square" },
+            ],
+          },
+          story: { picked: [] },
+          detective: { activeChar: 0, assigned: [null, null, null] },
+          shapes: {
+            board: [null, null, null, null, null, null],
+            selectedId: "L",
+            placed: { L: false, I: false, O: false },
+          },
+          machine: { picked: null },
+          trains: { cars: [3, 1, 2], pickedIdx: null },
+          rainbow: { activeColor: "#EF4444", regions: ["#F3ECE0", "#F3ECE0", "#F3ECE0", "#F3ECE0"] },
+          stars: { left: 7, turn: "player", kikoCount: 0, playerCount: 0, kikoGrabbing: false, flyingTo: null, flyingCount: 0 },
+        }[worldId];
+      }
+      resetWorldState("balance");
+
+      // DOM refs
+      const viewHubNew = document.getElementById("viewHubNew");
+      const viewHubOld = document.getElementById("viewHubOld");
+      const viewStage = document.getElementById("viewStage");
+      const winOverlay = document.getElementById("winOverlay");
+      const albumOverlay = document.getElementById("albumOverlay");
+      const parentOverlay = document.getElementById("parentOverlay");
+      const levelMapOverlay = document.getElementById("levelMapOverlay");
+      const compareToggleWrap = document.getElementById("compareToggleWrap");
+      const worldGrid = document.getElementById("worldGrid");
+      const dynamicBoardMount = document.getElementById("dynamicBoardMount");
+      const stageKikoImg = document.getElementById("stageKikoImg");
+      const stageKikoTag = document.getElementById("stageKikoTag");
+      const stageKikoText = document.getElementById("stageKikoText");
+      const confettiContainer = document.getElementById("confettiContainer");
+      const winStarsBox = document.getElementById("winStarsBox");
+      const worldDesignNote = document.getElementById("worldDesignNote");
+
+      function setKiko(pose, html) {
+        stageKikoImg.src = ASSETS[pose] || ASSETS.berpikir;
+        stageKikoText.innerHTML = html;
+      }
+
+      function triggerWin(msg) {
+        sfxWin();
+        PROFILES[profileIdx].stars += 3;
+        document.getElementById("hudStars").textContent = String(PROFILES[profileIdx].stars);
+        document.getElementById("stageStars").textContent = String(PROFILES[profileIdx].stars);
+        const w = ALL_WORLDS.find((x) => x.id === activeWorldId);
+        document.getElementById("winRibbon").textContent = `✨ ${w.title.toUpperCase()} SELESAI!`;
+        document.getElementById("winTitle").textContent = `Hebat, ${PROFILES[profileIdx].name}!`;
+        document.getElementById("winSub").textContent = msg;
+        switchScreen("win");
+      }
+
+      function renderQuickLaunchers() {
+        const mainEl = document.getElementById("quickMainWorlds");
+        const chEl = document.getElementById("quickChallengeWorlds");
+        mainEl.innerHTML = "";
+        chEl.innerHTML = "";
+        ALL_WORLDS.forEach((w) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `qw-btn ${w.id === activeWorldId && activeScreen !== "hub" ? "active" : ""}`;
+          btn.innerHTML = `<span>${w.icon}</span><span>${w.title}</span>`;
+          btn.addEventListener("click", () => {
+            sfxTap();
+            openWorld(w.id);
+          });
+          (w.group === "main" ? mainEl : chEl).appendChild(btn);
+        });
+      }
+
+      function renderHubWorlds() {
+        const list = ALL_WORLDS.filter((w) => w.group === activeWorldTab);
+        worldGrid.innerHTML = "";
+        list.forEach((w) => {
+          const pct = Math.max(8, Math.min(100, Math.round((w.done / Math.min(w.total, 10)) * 100)));
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "world-tile";
+          btn.style.setProperty("--tile-bg", w.bg);
+          btn.style.setProperty("--tile-border", w.border);
+          btn.innerHTML = `
+            <div class="world-art-bay">
+              <span class="world-tag ${w.hot ? "hot" : ""}">${w.tag}</span>
+              ${w.img ? `<img src="${w.img}" alt="" class="world-art-img" />` : `<span class="world-art-emoji">${w.emoji}</span>`}
+            </div>
+            <div class="world-body">
+              <h3 class="world-title">${w.title}</h3>
+              <p class="world-desc">${w.desc}</p>
+              <div class="world-progress-row">
+                <div class="prog-track"><div class="prog-fill" style="width:${w.done > 0 ? pct : 0}%"></div></div>
+                <span class="prog-text">⭐ ${w.done * 3}</span>
+              </div>
+            </div>
+          `;
+          btn.addEventListener("click", () => { sfxTap(); openWorld(w.id); });
+          worldGrid.appendChild(btn);
+        });
+      }
+
+      function openWorld(worldId) {
+        activeWorldId = worldId;
+        resetWorldState(worldId);
+        const w = ALL_WORLDS.find((x) => x.id === worldId);
+        worldDesignNote.innerHTML = `<strong>${w.icon} ${w.title}</strong>${w.note}`;
+        switchScreen("stage");
+      }
+
+      // --- RENDER ACTIVE WORLD BOARD (ALL 12 WORLDS!) ---
+      function renderActiveBoard() {
+        const w = ALL_WORLDS.find((x) => x.id === activeWorldId);
+        stageKikoTag.textContent = `Kiko · ${w.title} · Lv ${currentLevelNum}`;
+        document.getElementById("hudLevelLabel").textContent = `Bab ${chapterNum} · Lv ${currentLevelNum}`;
+        document.getElementById("stageProgFill").style.width = `${Math.min(100, Math.round(((currentLevelNum - (chapterNum - 1) * 25) / 25) * 100))}%`;
+        dynamicBoardMount.style.setProperty("--board-border", w.border);
+        dynamicBoardMount.style.setProperty("--board-shadow", w.border);
+        dynamicBoardMount.innerHTML = "";
+
+        if (activeWorldId === "balance") renderBalance();
+        else if (activeWorldId === "pattern") renderPattern();
+        else if (activeWorldId === "target") renderTarget();
+        else if (activeWorldId === "maze") renderMaze();
+        else if (activeWorldId === "sorting") renderSorting();
+        else if (activeWorldId === "story") renderStory();
+        else if (activeWorldId === "detective") renderDetective();
+        else if (activeWorldId === "shapes") renderShapes();
+        else if (activeWorldId === "machine") renderMachine();
+        else if (activeWorldId === "trains") renderTrains();
+        else if (activeWorldId === "rainbow") renderRainbow();
+        else if (activeWorldId === "stars") renderStars();
+      }
+
+      // 1. TIMBANGAN AJAIB
+      function renderBalance() {
+        const fruits = [{ id: "a", em: "🍎", w: 2 }, { id: "b", em: "🍌", w: 3 }, { id: "m", em: "🍉", w: 4 }, { id: "s", em: "🍓", w: 5 }];
+        const total = st.selected.reduce((acc, f) => acc + f.w, 0);
+        const angle = total === 0 ? -12 : Math.max(-14, Math.min(14, (total - 7) * 3.5));
+
+        if (total === 0) setKiko("berpikir", "Sisi kiri beratnya <strong>7</strong>. Pilih 2 buah agar sisi kanan juga <strong>7</strong>!");
+        else if (total === 7) setKiko("merayakan", "Pas banget <strong>7 = 7</strong>! Tekan <strong>Cek Jawaban</strong>!");
+        else if (total > 7) setKiko("kaget", `Kelebihan jadi <strong>${total}</strong>! Ketuk buah di pan untuk melepas.`);
+        else setKiko("berpikir", `Baru <strong>${total}</strong>. Tambah <strong>${7 - total}</strong> lagi ya!`);
+
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">⚖️ Timbangan Ajaib</span><span class="target-badge">Target: 7</span></div>
+          <div class="arena-box scale-arena">
+            <div class="scale-beam-wrap" style="transform:rotate(${angle}deg)">
+              <div class="scale-pan left"><div class="pan-items"><div class="fruit-token" style="cursor:default;">🍍<span>7</span></div></div><div class="pan-dish"></div><div class="pan-weight-tag">7</div></div>
+              <div class="scale-beam"></div>
+              <div class="scale-pan right"><div class="pan-items" id="bPan"></div><div class="pan-dish"></div><div class="pan-weight-tag ${total === 7 ? "matched" : ""}">${total}</div></div>
+            </div>
+            <div class="scale-fulcrum"></div><div class="scale-base"></div>
+          </div>
+          <div class="choice-grid-4" id="bChoices"></div>
+          <div class="tray-actions">
+            <button type="button" class="toy-btn toy-cream" id="bReset" style="flex:1;padding:9px;font-size:13.5px;">↺ Ulangi</button>
+            <button type="button" class="toy-btn toy-green" id="bCheck" style="flex:1.5;padding:9px;font-size:14.5px;">✓ Cek Jawaban</button>
+          </div>
+        `;
+        const pan = document.getElementById("bPan");
+        st.selected.forEach((f, idx) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "fruit-token"; b.innerHTML = `${f.em}<span>${f.w}</span>`;
+          b.addEventListener("click", () => { sfxTap(); st.selected.splice(idx, 1); renderBalance(); });
+          pan.appendChild(b);
+        });
+        for (let i = st.selected.length; i < 2; i++) pan.insertAdjacentHTML("beforeend", '<div class="empty-slot">?</div>');
+
+        const ch = document.getElementById("bChoices");
+        fruits.forEach((f) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-cream"; b.style.cssText = "flex-direction:column;padding:9px 4px;font-size:22px;";
+          b.disabled = st.selected.some((x) => x.id === f.id) || st.selected.length >= 2;
+          b.innerHTML = `<span>${f.em}</span><span style="font-size:14px;">${f.w}</span>`;
+          b.addEventListener("click", () => { sfxPop(); st.selected.push(f); renderBalance(); });
+          ch.appendChild(b);
+        });
+        document.getElementById("bReset").addEventListener("click", () => { sfxTap(); st.selected = []; renderBalance(); });
+        document.getElementById("bCheck").addEventListener("click", () => {
+          if (total === 7) triggerWin("Timbangan seimbang sempurna 7 = 7!");
+          else { sfxWrong(); setKiko("kaget", "Belum seimbang nih, coba kombinasi buah lain!"); }
+        });
+      }
+
+      // 2. JEMBATAN POLA (Dengan Jembatan Kayu & Sungai Beneran)
+      function renderPattern() {
+        setKiko("berpikir", "Lihat pola papan jembatan kayu: <strong>🍎 → 🍌 → 🍎 → ?</strong>. Pasang papan yang hilang!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🌉 Jembatan Pola</span><span class="target-badge">Pola ABAB</span></div>
+          <div class="arena-box bridge-arena">
+            <svg class="bridge-scenery" viewBox="0 0 320 184" preserveAspectRatio="none">
+              <!-- River ripples -->
+              <path d="M25 142 Q55 135 85 142 T145 142 T205 142 T265 142" stroke="#9BE3FF" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7" />
+              <path d="M55 162 Q85 156 115 162 T175 162 T235 162 T295 162" stroke="#B7EEFF" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6" />
+              <!-- Left & Right Grassy Banks -->
+              <path d="M0 90 Q34 86 42 184 L0 184 Z" fill="#57C466" stroke="#2D7A39" stroke-width="2.5" />
+              <path d="M320 90 Q286 86 278 184 L320 184 Z" fill="#57C466" stroke="#2D7A39" stroke-width="2.5" />
+              <!-- Wooden Support Pillars in Water -->
+              <rect x="34" y="102" width="14" height="82" rx="4" fill="#7C4312" stroke="#4E2707" stroke-width="2.5" />
+              <rect x="272" y="102" width="14" height="82" rx="4" fill="#7C4312" stroke="#4E2707" stroke-width="2.5" />
+              <!-- Top Bridge Posts -->
+              <rect x="14" y="24" width="14" height="82" rx="4" fill="#A46224" stroke="#4E2707" stroke-width="2.5" />
+              <rect x="292" y="24" width="14" height="82" rx="4" fill="#A46224" stroke="#4E2707" stroke-width="2.5" />
+              <!-- Suspension Ropes -->
+              <path d="M21 36 Q160 66 299 36" stroke="#D9A05B" stroke-width="4.5" fill="none" stroke-linecap="round" />
+              <path d="M21 36 Q160 66 299 36" stroke="#6E3B0E" stroke-width="1.5" fill="none" stroke-dasharray="5 4" />
+              <line x1="78" y1="47" x2="78" y2="70" stroke="#8C531E" stroke-width="2.5" />
+              <line x1="160" y1="52" x2="160" y2="70" stroke="#8C531E" stroke-width="2.5" />
+              <line x1="242" y1="47" x2="242" y2="70" stroke="#8C531E" stroke-width="2.5" />
+            </svg>
+            <div class="bridge-deck-wrap">
+              <div class="bridge-planks">
+                <div class="plank-tile">🍎</div>
+                <div class="plank-tile">🍌</div>
+                <div class="plank-tile">🍎</div>
+                <div class="plank-tile ${st.placed ? "" : "gap"}">${st.placed || "?"}</div>
+              </div>
+            </div>
+          </div>
+          <div class="tray-label">Pilih papan kayu yang tepat untuk menyambung jembatan!</div>
+          <div class="choice-grid-3" id="pChoices"></div>
+        `;
+        const opts = ["🍇", "🍌", "🍊"];
+        const wrap = document.getElementById("pChoices");
+        opts.forEach((em) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-cream"; b.style.cssText = "padding:12px;font-size:28px;";
+          b.textContent = em;
+          b.addEventListener("click", () => {
+            if (em === "🍌") { st.placed = em; renderPattern(); setTimeout(() => triggerWin("Jembatan tersambung! Kiko bisa menyeberang!"), 220); }
+            else { sfxWrong(); setKiko("kaget", `Bukan ${em} nih! Ingat urutannya bergantian: Apel, Pisang, Apel...`); }
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      // 3. TARGET ANGKA
+      function renderTarget() {
+        const sum = (st.slots[0] || 0) + (st.slots[1] || 0);
+        if (sum === 10 && st.slots[0] && st.slots[1]) setKiko("merayakan", "Mantap! <strong>" + st.slots[0] + " + " + st.slots[1] + " = 10</strong>! Buka brankasnya!");
+        else setKiko("berpikir", "Pilih 2 batu angka yang jumlahnya tepat <strong>10</strong> untuk membuka brankas emas!");
+
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🎯 Target Angka</span><span class="target-badge">Brankas: 10</span></div>
+          <div class="arena-box vault-arena">
+            <div class="vault-dial">🔐 TARGET 10</div>
+            <div class="eq-row">
+              <button type="button" class="eq-slot ${st.slots[0] ? "filled" : ""}" id="tSlot0">${st.slots[0] ?? "?"}</button>
+              <span>+</span>
+              <button type="button" class="eq-slot ${st.slots[1] ? "filled" : ""}" id="tSlot1">${st.slots[1] ?? "?"}</button>
+              <span>=</span>
+              <span style="color:#FFE266;">${sum || "?"}</span>
+            </div>
+          </div>
+          <div class="choice-grid-4" id="tChoices"></div>
+          <div class="tray-actions">
+            <button type="button" class="toy-btn toy-cream" id="tReset" style="flex:1;padding:9px;font-size:13.5px;">↺ Kosongkan</button>
+            <button type="button" class="toy-btn toy-green" id="tCheck" style="flex:1.5;padding:9px;font-size:14.5px;">🔓 Buka Brankas</button>
+          </div>
+        `;
+        document.getElementById("tSlot0").addEventListener("click", () => { sfxTap(); st.slots[0] = null; renderTarget(); });
+        document.getElementById("tSlot1").addEventListener("click", () => { sfxTap(); st.slots[1] = null; renderTarget(); });
+        [3, 4, 6, 7].forEach((n) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-gold"; b.style.cssText = "padding:12px;font-size:20px;";
+          b.textContent = String(n);
+          b.disabled = st.slots.includes(n) || (st.slots[0] !== null && st.slots[1] !== null);
+          b.addEventListener("click", () => {
+            sfxPop();
+            if (st.slots[0] === null) st.slots[0] = n; else if (st.slots[1] === null) st.slots[1] = n;
+            renderTarget();
+          });
+          document.getElementById("tChoices").appendChild(b);
+        });
+        document.getElementById("tReset").addEventListener("click", () => { sfxTap(); st.slots = [null, null]; renderTarget(); });
+        document.getElementById("tCheck").addEventListener("click", () => {
+          if (sum === 10 && st.slots[0] && st.slots[1]) triggerWin(`Brankas terbuka dengan ${st.slots[0]} + ${st.slots[1]} = 10!`);
+          else { sfxWrong(); setKiko("kaget", `Jumlahnya masih ${sum}. Cari 2 angka yang pas 10 ya!`); }
+        });
+      }
+
+      // 4. JEJAK KIKO
+      function renderMaze() {
+        const walls = new Set(["1,0", "1,1"]);
+        setKiko("berpikir", "Bantu Kiko berjalan ke <strong>🥕 Wortel Emas</strong> tanpa menabrak semak!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🧭 Jejak Kiko</span><span class="target-badge">3×3 Kebun</span></div>
+          <div class="arena-box" style="background:linear-gradient(180deg,#E8F9D4,#CCF0B0);">
+            <div class="maze-grid" id="mGrid"></div>
+          </div>
+          <div class="dpad">
+            <div></div><button type="button" class="toy-btn toy-sky" id="mUp" style="height:44px;font-size:18px;">⬆</button><div></div>
+            <button type="button" class="toy-btn toy-sky" id="mLeft" style="height:44px;font-size:18px;">⬅</button>
+            <button type="button" class="toy-btn toy-sky" id="mDown" style="height:44px;font-size:18px;">⬇</button>
+            <button type="button" class="toy-btn toy-sky" id="mRight" style="height:44px;font-size:18px;">➡</button>
+          </div>
+        `;
+        const grid = document.getElementById("mGrid");
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const cell = document.createElement("div");
+            const isWall = walls.has(`${r},${c}`);
+            const isGoal = r === 0 && c === 0;
+            const isKiko = r === st.r && c === st.c;
+            cell.className = `maze-cell ${isWall ? "wall" : ""} ${isGoal ? "goal" : ""}`;
+            if (isKiko) {
+              cell.innerHTML = `<img src="${ASSETS.menyapa}" alt="Kiko" class="maze-kiko-img" />`;
+            } else {
+              cell.textContent = isWall ? "🌳" : isGoal ? "🥕" : "";
+            }
+            grid.appendChild(cell);
+          }
+        }
+        function move(dr, dc) {
+          const nr = st.r + dr, nc = st.c + dc;
+          if (nr < 0 || nr > 2 || nc < 0 || nc > 2 || walls.has(`${nr},${nc}`)) {
+            sfxWrong(); setKiko("kaget", "Aduh, ada semak! Coba belok ke jalan yang kosong."); return;
+          }
+          sfxPop(); st.r = nr; st.c = nc; renderMaze();
+          if (st.r === 0 && st.c === 0) setTimeout(() => triggerWin("Kiko berhasil menemukan Wortel Emas!"), 180);
+        }
+        document.getElementById("mUp").addEventListener("click", () => move(-1, 0));
+        document.getElementById("mDown").addEventListener("click", () => move(1, 0));
+        document.getElementById("mLeft").addEventListener("click", () => move(0, -1));
+        document.getElementById("mRight").addEventListener("click", () => move(0, 1));
+      }
+
+      // 5. GUDANG BENTUK (Bentuk Geometri SVG Asli, Tanpa Emoji)
+      function shapeSvg(shape, fill, stroke, size = 48) {
+        if (shape === "circle") {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/><ellipse cx="24" cy="21" rx="8" ry="4.5" transform="rotate(-25 24 21)" fill="rgba(255,255,255,0.45)"/></svg>`;
+        }
+        if (shape === "tri") {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8 L57 52 Q59 56 54 56 L10 56 Q5 56 7 52 Z" fill="${fill}" stroke="${stroke}" stroke-width="4.5" stroke-linejoin="round"/><path d="M32 16 L43 36 L26 36 Z" fill="rgba(255,255,255,0.28)"/></svg>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="4.5"/><rect x="16" y="15" width="22" height="7" rx="3.5" fill="rgba(255,255,255,0.42)"/></svg>`;
+      }
+
+      function renderSorting() {
+        const cur = st.items[st.idx];
+        setKiko("berpikir", `Masukkan <strong>${cur.name}</strong> ke kotak bentuk SVG yang cocok! (${st.idx + 1}/${st.items.length})`);
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">📦 Gudang Bentuk</span><span class="target-badge">${st.idx + 1} / ${st.items.length}</span></div>
+          <div class="arena-box" style="background:linear-gradient(180deg,#FFF8E1,#FDECC8);text-align:center;">
+            <div class="sort-card" style="width:136px;height:94px;">
+              ${shapeSvg(cur.shape, cur.color, cur.stroke, 50)}
+              <span style="font-size:12px;font-weight:800;margin-top:4px;">${cur.name}</span>
+            </div>
+            <div class="choice-grid-3">
+              <button type="button" class="toy-btn toy-coral" id="sCircle" style="flex-direction:column;padding:9px 4px;font-size:12px;">
+                ${shapeSvg("circle", "#FFFDF5", "#8A220C", 30)}
+                <span>Lingkaran</span>
+              </button>
+              <button type="button" class="toy-btn toy-gold" id="sTri" style="flex-direction:column;padding:9px 4px;font-size:12px;">
+                ${shapeSvg("tri", "#FFFDF5", "#8A4504", 30)}
+                <span>Segitiga</span>
+              </button>
+              <button type="button" class="toy-btn toy-sky" id="sSquare" style="flex-direction:column;padding:9px 4px;font-size:12px;">
+                ${shapeSvg("square", "#FFFDF5", "#1567B2", 30)}
+                <span>Persegi</span>
+              </button>
+            </div>
+          </div>
+        `;
+        function pick(kind) {
+          if (kind === cur.kind) {
+            sfxPop();
+            if (st.idx + 1 >= st.items.length) triggerWin("Semua bentuk geometri SVG tersusun rapi di gudang!");
+            else { st.idx++; renderSorting(); }
+          } else { sfxWrong(); setKiko("kaget", `Perhatikan sisi dan sudut <strong>${cur.name}</strong> lagi ya!`); }
+        }
+        document.getElementById("sCircle").addEventListener("click", () => pick("circle"));
+        document.getElementById("sTri").addEventListener("click", () => pick("tri"));
+        document.getElementById("sSquare").addEventListener("click", () => pick("square"));
+      }
+
+      // 6. URUTAN CERITA
+      function renderStory() {
+        const cards = [
+          { id: 2, em: "🌧️", label: "Siram air" },
+          { id: 3, em: "🌻", label: "Bunga mekar" },
+          { id: 1, em: "🌱", label: "Tanam biji" },
+        ];
+        setKiko("berpikir", "Ketuk kartu cerita dari awal sampai akhir: <strong>1 → 2 → 3</strong>!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">📖 Urutan Cerita</span><span class="target-badge">3 Adegan</span></div>
+          <div class="story-slots" id="stSlots"></div>
+          <div class="choice-grid-3" id="stChoices"></div>
+          <div class="tray-actions"><button type="button" class="toy-btn toy-cream" id="stReset" style="width:100%;padding:9px;font-size:13.5px;">↺ Ulangi Urutan</button></div>
+        `;
+        const slots = document.getElementById("stSlots");
+        for (let i = 0; i < 3; i++) {
+          const c = st.picked[i];
+          slots.insertAdjacentHTML("beforeend", c
+            ? `<div class="story-slot filled"><span style="font-size:26px;">${c.em}</span><span>${i + 1}. ${c.label}</span></div>`
+            : `<div class="story-slot">Langkah ${i + 1}</div>`);
+        }
+        const ch = document.getElementById("stChoices");
+        cards.forEach((c) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-cream"; b.style.cssText = "flex-direction:column;padding:9px 4px;font-size:11.5px;";
+          b.disabled = st.picked.some((p) => p.id === c.id);
+          b.innerHTML = `<span style="font-size:24px;">${c.em}</span><span>${c.label}</span>`;
+          b.addEventListener("click", () => {
+            sfxPop(); st.picked.push(c); renderStory();
+            if (st.picked.length === 3) {
+              if (st.picked.map((x) => x.id).join("") === "123") setTimeout(() => triggerWin("Urutan cerita menanam bunga tepat 1-2-3!"), 200);
+              else { sfxWrong(); setKiko("kaget", "Hmm, sepertinya urutannya masih tertukar. Yuk klik Ulangi!"); }
+            }
+          });
+          ch.appendChild(b);
+        });
+        document.getElementById("stReset").addEventListener("click", () => { sfxTap(); st.picked = []; renderStory(); });
+      }
+
+      // 7. DETEKTIF KIKO
+      function renderDetective() {
+        const chars = [{ em: "🐰", name: "Lala" }, { em: "🐻", name: "Bobo" }, { em: "🐱", name: "Mimi" }];
+        const gifts = ["⚽", "🎨", "📚"];
+        setKiko("berpikir", "Pilih tokoh lalu ketuk kadonya sesuai petunjuk detektif!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🔍 Detektif Kiko</span><span class="target-badge">Tantangan</span></div>
+          <div class="clue-strip">📌 Petunjuk 1: <strong>Lala 🐰</strong> suka melukis (🎨).</div>
+          <div class="clue-strip">📌 Petunjuk 2: <strong>Bobo 🐻</strong> bukan pemilik buku (📚).</div>
+          <div class="det-cards" id="dChars"></div>
+          <div class="tray-label" style="margin-top:9px;">Pilih kado untuk tokoh yang disorot:</div>
+          <div class="choice-grid-3" id="dGifts"></div>
+        `;
+        const dc = document.getElementById("dChars");
+        chars.forEach((c, idx) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = `det-card ${st.activeChar === idx ? "selected" : ""}`;
+          b.innerHTML = `<div style="font-size:26px;">${c.em}</div><div style="font-weight:800;font-size:12px;">${c.name}</div><div style="margin-top:4px;font-size:20px;">${st.assigned[idx] || "❓"}</div>`;
+          b.addEventListener("click", () => { sfxTap(); st.activeChar = idx; renderDetective(); });
+          dc.appendChild(b);
+        });
+        const dg = document.getElementById("dGifts");
+        gifts.forEach((g) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-berry"; b.style.cssText = "padding:10px;font-size:22px;";
+          b.textContent = g;
+          b.disabled = st.assigned.includes(g);
+          b.addEventListener("click", () => {
+            sfxPop(); st.assigned[st.activeChar] = g;
+            const nextEmpty = st.assigned.findIndex((x) => x === null);
+            if (nextEmpty >= 0) st.activeChar = nextEmpty;
+            renderDetective();
+            if (st.assigned.every(Boolean)) {
+              if (st.assigned[0] === "🎨" && st.assigned[1] === "⚽" && st.assigned[2] === "📚") {
+                setTimeout(() => triggerWin("Kasus terpecahkan! Semua kado cocok dengan pemiliknya!"), 220);
+              } else {
+                sfxWrong(); setKiko("kaget", "Ada yang tertukar! Coba cek petunjuk lagi (ketuk ulangi).");
+                st.assigned = [null, null, null]; st.activeChar = 0; setTimeout(renderDetective, 750);
+              }
+            }
+          });
+          dg.appendChild(b);
+        });
+      }
+
+      // 8. BENGKEL BENTUK (Drag & Drop Polyomino Beneran + Tap Fallback)
+      const POLY_PIECES = {
+        L: { id: "L", name: "Bentuk L", cells: [[0,0],[1,0],[1,1]], cols: 2, color: "#F25C3B", border: "#8A220C" },
+        I: { id: "I", name: "Balok 2", cells: [[0,0],[0,1]], cols: 2, color: "#2B9BF0", border: "#1567B2" },
+        O: { id: "O", name: "Kubus 1", cells: [[0,0]], cols: 1, color: "#FFB824", border: "#8A4504" },
+      };
+
+      function buildMiniShapeHtml(p, cellPx = 18) {
+        const rows = Math.max(...p.cells.map((c) => c[0])) + 1;
+        const set = new Set(p.cells.map((c) => `${c[0]},${c[1]}`));
+        let inner = "";
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < p.cols; c++) {
+            inner += set.has(`${r},${c}`)
+              ? `<span class="poly-mini-cell" style="width:${cellPx}px;height:${cellPx}px;background:${p.color};border:2px solid ${p.border};box-shadow:inset 0 2px 0 rgba(255,255,255,0.4);"></span>`
+              : `<span class="poly-mini-cell" style="width:${cellPx}px;height:${cellPx}px;visibility:hidden;"></span>`;
+          }
+        }
+        return `<div class="poly-mini-grid" style="grid-template-columns:repeat(${p.cols}, ${cellPx}px);">${inner}</div>`;
+      }
+
+      function canPlacePiece(pieceId, anchorR, anchorC) {
+        const p = POLY_PIECES[pieceId];
+        const targets = [];
+        for (const [dr, dc] of p.cells) {
+          const r = anchorR + dr, c = anchorC + dc;
+          if (r < 0 || r > 1 || c < 0 || c > 2) return null;
+          const idx = r * 3 + c;
+          if (st.board[idx] !== null) return null;
+          targets.push(idx);
+        }
+        return targets;
+      }
+
+      function renderShapes() {
+        const remaining = Object.keys(POLY_PIECES).filter((k) => !st.placed[k]);
+        setKiko("berpikir", "<strong>Seret (drag &amp; drop)</strong> keping bentuk di bawah ke papan kayu 2×3 sampai penuh tanpa celah!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🧩 Bengkel Bentuk</span><span class="target-badge">Drag &amp; Drop</span></div>
+          <div class="arena-box" style="background:linear-gradient(180deg,#E2F8F4,#C5EDE6);display:flex;flex-direction:column;align-items:center;">
+            <div class="peg-grid" id="shGrid"></div>
+          </div>
+          <div class="poly-tray" id="shTray"></div>
+          <div class="tray-actions"><button type="button" class="toy-btn toy-cream" id="shReset" style="width:100%;padding:8px;font-size:13px;">↺ Ulangi Susunan</button></div>
+        `;
+        const grid = document.getElementById("shGrid");
+        const cellEls = [];
+        for (let i = 0; i < 6; i++) {
+          const r = Math.floor(i / 3), c = i % 3;
+          const val = st.board[i];
+          const cell = document.createElement("div");
+          cell.className = `peg-cell ${val ? `filled-${val}` : ""}`;
+          cell.dataset.r = String(r);
+          cell.dataset.c = String(c);
+          cell.textContent = val ? "★" : "+";
+          // Tap fallback to place selected piece
+          cell.addEventListener("click", () => {
+            if (!st.selectedId || st.placed[st.selectedId]) return;
+            const targets = canPlacePiece(st.selectedId, r, c);
+            if (!targets) { sfxWrong(); setKiko("kaget", "Keping ini tidak muat di petak itu, coba geser ke petak lain!"); return; }
+            placePiece(st.selectedId, targets);
+          });
+          grid.appendChild(cell);
+          cellEls.push(cell);
+        }
+
+        function clearPreview() { cellEls.forEach((el) => el.classList.remove("preview-ok", "preview-bad")); }
+
+        function placePiece(pieceId, targets) {
+          sfxPop();
+          targets.forEach((idx) => { st.board[idx] = pieceId; });
+          st.placed[pieceId] = true;
+          const next = Object.keys(POLY_PIECES).find((k) => !st.placed[k]) || null;
+          st.selectedId = next;
+          renderShapes();
+          if (st.board.every(Boolean)) setTimeout(() => triggerWin("Keren! Semua keping bentuk pas mengisi papan 2×3!"), 220);
+        }
+
+        const tray = document.getElementById("shTray");
+        Object.values(POLY_PIECES).forEach((p) => {
+          const card = document.createElement("div");
+          card.className = `poly-card ${st.selectedId === p.id && !st.placed[p.id] ? "selected" : ""} ${st.placed[p.id] ? "used" : ""}`;
+          card.innerHTML = `${buildMiniShapeHtml(p, 18)}<span style="font-size:11px;font-weight:800;">${p.name}</span>`;
+
+          card.addEventListener("pointerdown", (ev) => {
+            if (st.placed[p.id]) return;
+            ev.preventDefault();
+            sfxTap();
+            st.selectedId = p.id;
+            const ghost = document.createElement("div");
+            ghost.className = "poly-ghost";
+            ghost.innerHTML = buildMiniShapeHtml(p, 34);
+            ghost.style.left = `${ev.clientX}px`;
+            ghost.style.top = `${ev.clientY}px`;
+            document.body.appendChild(ghost);
+
+            let lastTargets = null;
+            function findCellAt(x, y) {
+              for (const el of cellEls) {
+                const rect = el.getBoundingClientRect();
+                if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+                  return { r: Number(el.dataset.r), c: Number(el.dataset.c) };
+                }
+              }
+              return null;
+            }
+
+            function onMove(moveEv) {
+              ghost.style.left = `${moveEv.clientX}px`;
+              ghost.style.top = `${moveEv.clientY}px`;
+              clearPreview();
+              lastTargets = null;
+              const hit = findCellAt(moveEv.clientX, moveEv.clientY);
+              if (!hit) return;
+              const targets = canPlacePiece(p.id, hit.r, hit.c);
+              if (targets) {
+                lastTargets = targets;
+                targets.forEach((idx) => cellEls[idx].classList.add("preview-ok"));
+              } else {
+                cellEls[hit.r * 3 + hit.c].classList.add("preview-bad");
+              }
+            }
+
+            function onUp() {
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", onUp);
+              window.removeEventListener("pointercancel", onUp);
+              ghost.remove();
+              clearPreview();
+              if (lastTargets) placePiece(p.id, lastTargets);
+              else renderShapes();
+            }
+
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+            window.addEventListener("pointercancel", onUp);
+          });
+          tray.appendChild(card);
+        });
+
+        document.getElementById("shReset").addEventListener("click", () => {
+          sfxTap();
+          st.board = [null, null, null, null, null, null];
+          st.placed = { L: false, I: false, O: false };
+          st.selectedId = "L";
+          renderShapes();
+        });
+      }
+
+      // 9. MESIN KALAU–MAKA
+      function renderMachine() {
+        setKiko("berpikir", "Lihat aturan mesin di layar! Kalau masuk <strong>🍌</strong>, apa yang keluar?");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">⚙️ Mesin Kalau–Maka</span><span class="target-badge">Aturan IF</span></div>
+          <div class="machine-box">
+            <div style="margin-bottom:10px;">
+              <span class="rule-pill">🍎 → ⭐</span>
+              <span class="rule-pill">🍌 → 🎈</span>
+            </div>
+            <div style="font-size:13px;font-weight:800;color:#FFE266;margin-bottom:6px;">MASUKKAN KE MESIN:</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:32px;">
+              <span>🍌</span><span>➡️</span><span style="background:rgba(255,255,255,0.14);padding:4px 14px;border-radius:14px;border:2px dashed #FFE266;">${st.picked || "?"}</span>
+            </div>
+          </div>
+          <div class="choice-grid-3" style="margin-top:11px;" id="mcChoices"></div>
+        `;
+        ["⭐", "🎈", "🎁"].forEach((em) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "toy-btn toy-gold"; b.style.cssText = "padding:11px;font-size:26px;";
+          b.textContent = em;
+          b.addEventListener("click", () => {
+            if (em === "🎈") { st.picked = em; renderMachine(); setTimeout(() => triggerWin("Tepat! Aturan 🍌 → 🎈 berhasil ditebak!"), 220); }
+            else { sfxWrong(); setKiko("kaget", "Cek aturan mesinnya lagi: 🍌 keluarnya apa ya?"); }
+          });
+          document.getElementById("mcChoices").appendChild(b);
+        });
+      }
+
+      // 10. TUKAR GERBONG
+      function renderTrains() {
+        const colors = { 1: "#16B869", 2: "#2B9BF0", 3: "#F25C3B" };
+        setKiko("berpikir", "Ketuk 2 gerbong untuk menukarnya sampai urut <strong>1 → 2 → 3</strong>!");
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🚂 Tukar Gerbong</span><span class="target-badge">Urut: 1-2-3</span></div>
+          <div class="arena-box rail-track">
+            <div class="train-row" id="trRow"><div style="font-size:40px;margin-right:2px;">🚂</div></div>
+          </div>
+          <div class="tray-label">Ketuk gerbong pertama, lalu ketuk gerbong tujuan tukar!</div>
+        `;
+        const row = document.getElementById("trRow");
+        st.cars.forEach((num, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `train-car ${st.pickedIdx === idx ? "selected" : ""}`;
+          b.style.background = colors[num];
+          b.textContent = String(num);
+          b.addEventListener("click", () => {
+            sfxPop();
+            if (st.pickedIdx === null) { st.pickedIdx = idx; renderTrains(); }
+            else if (st.pickedIdx === idx) { st.pickedIdx = null; renderTrains(); }
+            else {
+              const tmp = st.cars[st.pickedIdx]; st.cars[st.pickedIdx] = st.cars[idx]; st.cars[idx] = tmp;
+              st.pickedIdx = null; renderTrains();
+              if (st.cars.join("") === "123") setTimeout(() => triggerWin("Kereta siap berangkat dengan urutan 1-2-3!"), 220);
+            }
+          });
+          row.appendChild(b);
+        });
+      }
+
+      // 11. PETA PELANGI
+      function renderRainbow() {
+        const edges = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]];
+        const hasConflict = edges.some(([a, b]) => st.regions[a] !== "#F3ECE0" && st.regions[a] === st.regions[b]);
+        const allColored = st.regions.every((c) => c !== "#F3ECE0");
+
+        if (hasConflict) setKiko("kaget", "Ups! Ada 2 wilayah bertetangga yang warnanya sama. Ganti salah satunya ya!");
+        else setKiko("berpikir", "Pilih pot cat lalu ketuk 4 wilayah peta. Wilayah bertetangga harus <strong>beda warna</strong>!");
+
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">🌈 Peta Pelangi</span><span class="target-badge">${hasConflict ? "⚠️ Konflik" : "3 Warna"}</span></div>
+          <div class="arena-box" style="background:#FFFDF5;padding:8px;">
+            <svg class="rainbow-svg" viewBox="0 0 240 140">
+              <polygon class="region-shape" data-reg="0" points="14,14 118,14 100,72 14,72" fill="${st.regions[0]}" />
+              <polygon class="region-shape" data-reg="1" points="118,14 226,14 226,72 100,72" fill="${st.regions[1]}" />
+              <polygon class="region-shape" data-reg="2" points="14,72 130,72 114,128 14,128" fill="${st.regions[2]}" />
+              <polygon class="region-shape" data-reg="3" points="130,72 226,72 226,128 114,128" fill="${st.regions[3]}" />
+            </svg>
+          </div>
+          <div class="choice-grid-3" id="rbPots"></div>
+        `;
+        dynamicBoardMount.querySelectorAll(".region-shape").forEach((poly) => {
+          poly.addEventListener("click", () => {
+            sfxPop();
+            st.regions[Number(poly.dataset.reg)] = st.activeColor;
+            renderRainbow();
+            const stillConflict = edges.some(([a, b]) => st.regions[a] !== "#F3ECE0" && st.regions[a] === st.regions[b]);
+            if (!stillConflict && st.regions.every((c) => c !== "#F3ECE0")) {
+              setTimeout(() => triggerWin("Peta Pelangi selesai tanpa satu pun warna bertabrakan!"), 220);
+            }
+          });
+        });
+        const pots = [{ c: "#EF4444", cls: "toy-coral", lb: "🔴 Merah" }, { c: "#F59E0B", cls: "toy-gold", lb: "🟡 Emas" }, { c: "#2B9BF0", cls: "toy-sky", lb: "🔵 Biru" }];
+        pots.forEach((p) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = `toy-btn ${p.cls}`; b.style.cssText = `padding:9px 4px;font-size:13px;${st.activeColor === p.c ? "outline:3px solid #2B1F16;outline-offset:2px;" : ""}`;
+          b.textContent = p.lb;
+          b.addEventListener("click", () => { sfxTap(); st.activeColor = p.c; renderRainbow(); });
+          document.getElementById("rbPots").appendChild(b);
+        });
+      }
+
+      // 12. REBUT BINTANG (Animasi Kiko Melompat & Mengambil Bintang!)
+      function renderStars() {
+        const msg = st.turn === "player"
+          ? `Tersisa <strong>${st.left} bintang</strong>. Ambil 1 atau 2! Yang ambil bintang terakhir menang!`
+          : st.kikoGrabbing
+            ? `Hap! Kiko sedang mengambil <strong>${st.flyingCount} bintang</strong>!`
+            : "Giliran Kiko memilih bintang...";
+        setKiko(st.kikoGrabbing ? "merayakan" : "berpikir", msg);
+
+        const starsHtml = Array.from({ length: st.left }, (_, idx) => {
+          const isFlying = st.flyingTo && idx >= st.left - st.flyingCount;
+          const cls = isFlying ? (st.flyingTo === "kiko" ? "fly-to-kiko" : "fly-to-player") : "";
+          return `<span class="star-gem ${cls}">⭐</span>`;
+        }).join("");
+
+        dynamicBoardMount.innerHTML = `
+          <div class="board-header-row"><span class="board-title-pill">✨ Rebut Bintang</span><span class="target-badge">${st.turn === "player" ? "Giliranmu" : "Giliran Kiko"}</span></div>
+          <div class="stars-mat">
+            <div class="kiko-stars-row">
+              <img src="${st.kikoGrabbing ? ASSETS.merayakan : ASSETS.menyapa}" alt="Kiko" class="kiko-grabber ${st.kikoGrabbing ? "grabbing" : ""}" />
+              <div style="text-align:left;">
+                <div class="kiko-loot-pill">Kiko: ⭐ ${st.kikoCount}</div>
+                <div style="font-size:11px;font-weight:800;color:#C4B5FD;margin-top:4px;">Kamu: ⭐ ${st.playerCount} · Sisa: ${st.left}</div>
+              </div>
+            </div>
+            <div class="star-pool">${starsHtml}</div>
+          </div>
+          <div class="choice-grid-2" style="margin-top:11px;">
+            <button type="button" class="toy-btn toy-gold" id="stTake1" style="padding:11px;font-size:15px;" ${st.turn !== "player" || st.left < 1 ? "disabled" : ""}>Ambil 1 ⭐</button>
+            <button type="button" class="toy-btn toy-berry" id="stTake2" style="padding:11px;font-size:15px;" ${st.turn !== "player" || st.left < 2 ? "disabled" : ""}>Ambil 2 ⭐⭐</button>
+          </div>
+        `;
+        function playerTake(n) {
+          if (st.turn !== "player") return;
+          sfxPop();
+          st.turn = "animating";
+          st.flyingTo = "player";
+          st.flyingCount = n;
+          renderStars();
+          setTimeout(() => {
+            st.left -= n;
+            st.playerCount += n;
+            st.flyingTo = null;
+            st.flyingCount = 0;
+            if (st.left <= 0) {
+              renderStars();
+              setTimeout(() => triggerWin("Strategi jitu! Kamu merebut bintang terakhir dari Kiko!"), 200);
+              return;
+            }
+            st.turn = "kiko";
+            renderStars();
+            // Kiko thinks briefly, then lunges & grabs 1 or 2 stars with fly animation!
+            setTimeout(() => {
+              const kTake = st.left === 2 ? 2 : (st.left >= 4 && st.left % 3 === 2 ? 2 : 1);
+              sfxPop();
+              st.kikoGrabbing = true;
+              st.flyingTo = "kiko";
+              st.flyingCount = kTake;
+              renderStars();
+              setTimeout(() => {
+                st.left -= kTake;
+                st.kikoCount += kTake;
+                st.kikoGrabbing = false;
+                st.flyingTo = null;
+                st.flyingCount = 0;
+                if (st.left <= 0) {
+                  sfxWrong();
+                  setKiko("merayakan", "Hihi, Kiko dapat bintang terakhir! Yuk coba ulang strategimu!");
+                  renderStars();
+                  setTimeout(() => {
+                    st.left = 7; st.kikoCount = 0; st.playerCount = 0; st.turn = "player";
+                    renderStars();
+                  }, 1000);
+                  return;
+                }
+                st.turn = "player";
+                renderStars();
+              }, 460);
+            }, 420);
+          }, 360);
+        }
+        document.getElementById("stTake1").addEventListener("click", () => playerTake(1));
+        document.getElementById("stTake2").addEventListener("click", () => playerTake(2));
+      }
+
+      function spawnConfetti() {
+        const colors = ["#FFB824", "#4AE290", "#FF8E6E", "#64C8FF", "#B88CFF"];
+        confettiContainer.innerHTML = "";
+        for (let i = 0; i < 18; i++) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = `${(i * 5.6) % 96}%`;
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = `${(i % 6) * 0.18}s`;
+          confettiContainer.appendChild(piece);
+        }
+        const starsHtml = winStarsBox.innerHTML;
+        winStarsBox.innerHTML = "";
+        void winStarsBox.offsetWidth;
+        winStarsBox.innerHTML = starsHtml;
+      }
+
+      function switchScreen(screen) {
+        activeScreen = screen;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.screen === screen));
+        compareToggleWrap.classList.toggle("hidden", screen !== "hub");
+
+        viewHubNew.classList.add("hidden");
+        viewHubOld.classList.add("hidden");
+        viewStage.classList.add("hidden");
+        winOverlay.classList.add("hidden");
+        albumOverlay.classList.add("hidden");
+        parentOverlay.classList.add("hidden");
+        levelMapOverlay.classList.add("hidden");
+
+        if (screen === "hub") {
+          if (compareMode === "new") viewHubNew.classList.remove("hidden");
+          else viewHubOld.classList.remove("hidden");
+        } else if (screen === "stage") {
+          viewStage.classList.remove("hidden");
+          renderActiveBoard();
+        } else if (screen === "win") {
+          viewStage.classList.remove("hidden");
+          winOverlay.classList.remove("hidden");
+          spawnConfetti();
+        }
+        renderQuickLaunchers();
+        document.getElementById("phoneScroll").scrollTop = 0;
+      }
+
+      function syncMuteButtons() {
+        const icon = isMuted ? "🔇" : "🔊";
+        ["btnMuteHub", "btnMuteStage"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = icon; el.className = `toy-btn ${isMuted ? "toy-cream" : "toy-gold"} toy-icon-btn`; }
+        });
+      }
+
+      // Wire controls
+      document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => { sfxTap(); switchScreen(b.dataset.screen); }));
+      document.querySelectorAll(".compare-btn").forEach((b) => b.addEventListener("click", () => {
+        sfxTap(); compareMode = b.dataset.compare;
+        document.querySelectorAll(".compare-btn").forEach((x) => x.classList.toggle("active", x === b));
+        switchScreen("hub");
+      }));
+      document.querySelectorAll(".world-tab").forEach((b) => b.addEventListener("click", () => {
+        sfxTap(); activeWorldTab = b.dataset.wtab;
+        document.querySelectorAll(".world-tab").forEach((x) => x.classList.toggle("active", x === b));
+        renderHubWorlds();
+      }));
+
+      document.getElementById("btnHeroPlay").addEventListener("click", () => { sfxTap(); openWorld("balance"); });
+      document.getElementById("btnBackHub").addEventListener("click", () => { sfxTap(); switchScreen("hub"); });
+      function renderLevelMapModal() {
+        const w = ALL_WORLDS.find((x) => x.id === activeWorldId);
+        document.getElementById("levelMapTitle").textContent = `🗺️ ${w.title}`;
+        const chapTabs = document.getElementById("chapterTabs");
+        const maxChap = w.total > 25 ? 4 : 1;
+        chapTabs.innerHTML = "";
+        for (let c = 1; c <= maxChap; c++) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `chap-tab ${chapterNum === c ? "active" : ""}`;
+          b.textContent = `Bab ${c}`;
+          b.addEventListener("click", () => {
+            sfxTap();
+            chapterNum = c;
+            document.getElementById("levelMapFeedback").textContent = "";
+            renderLevelMapModal();
+          });
+          chapTabs.appendChild(b);
+        }
+        const grid = document.getElementById("levelMapGrid");
+        grid.innerHTML = "";
+        const startLvl = (chapterNum - 1) * 25 + 1;
+        for (let i = 0; i < 25; i++) {
+          const lvl = startLvl + i;
+          const isFree = lvl <= 5;
+          const isDone = lvl <= 3;
+          const isActive = lvl === currentLevelNum;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `map-stone ${isActive ? "active" : isDone ? "done" : !isFree ? "paywall" : ""}`;
+          btn.innerHTML = !isFree
+            ? `<span>${lvl}</span><span class="map-stone-sub">🔒</span>`
+            : `<span>${lvl}</span><span class="map-stone-sub">${isDone ? "⭐⭐⭐" : isActive ? "🦊" : "Gratis"}</span>`;
+          btn.addEventListener("click", () => {
+            if (!isFree) {
+              sfxWrong();
+              document.getElementById("levelMapFeedback").textContent = `Level ${lvl} terbuka dengan Akses Penuh (1.350 level).`;
+              return;
+            }
+            sfxPop();
+            currentLevelNum = lvl;
+            levelMapOverlay.classList.add("hidden");
+            renderActiveBoard();
+          });
+          grid.appendChild(btn);
+        }
+      }
+      document.getElementById("btnOpenLevelMap").addEventListener("click", () => {
+        sfxTap();
+        document.getElementById("levelMapFeedback").textContent = "";
+        renderLevelMapModal();
+        levelMapOverlay.classList.remove("hidden");
+      });
+      document.getElementById("btnCloseLevelMap").addEventListener("click", () => {
+        sfxTap();
+        levelMapOverlay.classList.add("hidden");
+      });
+      document.getElementById("btnMuteHub").addEventListener("click", () => { isMuted = !isMuted; syncMuteButtons(); if (!isMuted) sfxTap(); });
+      document.getElementById("btnMuteStage").addEventListener("click", () => { isMuted = !isMuted; syncMuteButtons(); if (!isMuted) sfxTap(); });
+      document.getElementById("btnProfileSwitch").addEventListener("click", () => {
+        sfxTap(); profileIdx = (profileIdx + 1) % PROFILES.length;
+        const p = PROFILES[profileIdx];
+        document.getElementById("hudAvatar").textContent = p.avatar;
+        document.getElementById("hudPlayerName").textContent = p.name;
+        document.getElementById("heroChildName").textContent = p.name;
+        document.getElementById("hudStars").textContent = String(p.stars);
+        document.getElementById("stageStars").textContent = String(p.stars);
+      });
+      document.getElementById("btnOpenAlbum").addEventListener("click", () => { sfxTap(); albumOverlay.classList.remove("hidden"); });
+      document.getElementById("btnCloseAlbum").addEventListener("click", () => { sfxTap(); albumOverlay.classList.add("hidden"); });
+      document.getElementById("btnOpenParent").addEventListener("click", () => { sfxTap(); document.getElementById("parentFeedback").textContent = ""; parentOverlay.classList.remove("hidden"); });
+      document.getElementById("btnCloseParent").addEventListener("click", () => { sfxTap(); parentOverlay.classList.add("hidden"); });
+      ["btnParentAction1", "btnParentAction2", "btnParentAction3"].forEach((id, i) => {
+        const msgs = ["Membuka halaman pilih paket & QRIS (/checkout).", "Membuka modal kelola profil anak.", "Membuka laporan bintang & dunia terkuat anak."];
+        document.getElementById(id).addEventListener("click", () => { sfxTap(); document.getElementById("parentFeedback").textContent = msgs[i]; });
+      });
+
+      document.getElementById("btnWinNext").addEventListener("click", () => {
+        sfxTap();
+        const idx = ALL_WORLDS.findIndex((x) => x.id === activeWorldId);
+        openWorld(ALL_WORLDS[(idx + 1) % ALL_WORLDS.length].id);
+      });
+      document.getElementById("btnWinReplay").addEventListener("click", () => { sfxTap(); openWorld(activeWorldId); });
+
+      renderHubWorlds();
+      renderQuickLaunchers();
+    })();
+  </script>
+</body>
+</html>

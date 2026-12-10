@@ -11,13 +11,13 @@ export interface BadgePillProps {
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   indigo:
-    "bg-indigo-100 text-[var(--primary-dark)] border-indigo-300 shadow-[0_2px_0_#C7D2FE]",
+    "bg-[#CBEFE9] text-[var(--primary-dark)] border-[#7CB9A8] shadow-[0_2px_0_#A2CCBD]",
   amber:
     "bg-amber-100 text-[var(--accent-ink)] border-amber-300 shadow-[0_2px_0_#FDE68A]",
   emerald:
     "bg-emerald-100 text-[var(--success-dark)] border-emerald-300 shadow-[0_2px_0_#A7F3D0]",
   slate:
-    "bg-slate-100 text-[var(--text)] border-slate-300 shadow-[0_2px_0_#CBD5E1]",
+    "bg-cream-warm text-[var(--text)] border-sand shadow-[0_2px_0_#D9BE91]",
   danger:
     "bg-red-100 text-red-900 border-red-300 shadow-[0_2px_0_#FECACA]",
 };

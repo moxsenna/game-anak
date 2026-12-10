@@ -1,0 +1,83 @@
+.celebration {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+}
+
+.mascot {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 180px;
+  height: clamp(84px, 19dvh, 124px);
+}
+
+.mascot img {
+  z-index: 1;
+  width: clamp(80px, 17dvh, 110px);
+  height: auto;
+}
+
+.rays {
+  position: absolute;
+  z-index: -1;
+  width: clamp(132px, 26dvh, 174px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: .58;
+  background: repeating-conic-gradient(rgb(255 206 68 / 45%) 0deg 15deg, transparent 15deg 30deg);
+}
+
+.ribbon {
+  position: relative;
+  z-index: 1;
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: #103329;
+  font: 700 13px/1.2 var(--font-display);
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  margin-bottom: 18px;
+  padding: 10px 8px;
+  border: 2px solid #E8B84A;
+  border-radius: 18px;
+  background: #FFF0B8;
+}
+
+.star {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.star img { display: block; width: 36px; height: 36px; }
+.star:nth-child(2) img { width: 44px; height: 44px; }
+
+.actions { display: grid; gap: 12px; padding-bottom: 5px; }
+.actions button { min-height: 46px; }
+
+@media (max-height: 520px) {
+  .stars { margin-bottom: 13px; min-height: 56px; padding-block: 5px; }
+  .celebration { gap: 10px; }
+  .actions { gap: 10px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star { animation: award-star 450ms cubic-bezier(.34, 1.56, .64, 1) forwards; }
+}
+
+@keyframes award-star {
+  from { opacity: .75; transform: scale(.82) rotate(-12deg); }
+  70% { opacity: 1; transform: scale(1.15) rotate(5deg); }
+  to { opacity: 1; transform: scale(1); }
+}

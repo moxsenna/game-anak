@@ -74,7 +74,7 @@ export function ParentAuthModal({
       subtitle={signedIn ? "Kami memeriksa apakah akun ini sudah memiliki akses." : subtitle}
     >
       {!signedIn && !loginOnly && (
-        <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1">
+        <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl border border-sand bg-cream-warm p-1">
           <button
             type="button"
             disabled={isSubmitting}
@@ -131,7 +131,7 @@ export function ParentAuthModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Bunda Rina"
-                  className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
+                  className="w-full rounded-xl border-2 border-sand bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
                 />
               </div>
             ) : null}
@@ -151,7 +151,7 @@ export function ParentAuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@contoh.com"
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
+                className="w-full rounded-xl border-2 border-sand bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
 
@@ -171,7 +171,7 @@ export function ParentAuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimal 8 karakter"
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
+                className="w-full rounded-xl border-2 border-sand bg-white px-3 py-2 text-sm font-bold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
           </fieldset>

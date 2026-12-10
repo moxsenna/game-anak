@@ -87,10 +87,13 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
     : <StoryBoard key={boardKey} level={level} {...actions} />;
 
   return (
-    <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
-      <main className="flex w-full max-w-md flex-col gap-2.5">
-        <GameHud stars={progress.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+    <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
+      <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
         <LevelStepper
+          renderHud={(levelControl) => (
+            <GameHud levelControl={levelControl} stars={progress.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+          )}
+          onOpenMap={audio.playTap}
           levels={world.levels.map((item) => ({
             levelNumber: item.id,
             isFree: isFreeLevel(item),
@@ -114,8 +117,8 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
           levelTag={`Level ${level.id} • ${worldTitle}`}
           walkthrough={level.id === 1 ? { mode, attempt: attemptNumber } : undefined}
           title={level.title}
-          hint={mode === "sorting" || mode === "rainbow" ? undefined : level.hint}
-          tagTone={world.tone}
+          hint={level.hint}
+          world={mode}
           mascotPose={mascotPose}
         >
           {board}

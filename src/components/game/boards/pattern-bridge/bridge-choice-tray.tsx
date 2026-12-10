@@ -24,7 +24,7 @@ export function BridgeChoiceTray({
 }: BridgeChoiceTrayProps) {
   return (
     <div className="text-center">
-      <p className="mb-1.5 text-sm font-extrabold">
+      <p className="mb-3 text-sm font-extrabold">
         {trayLabel}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -34,8 +34,9 @@ export function BridgeChoiceTray({
             <TactileButton
               key={String(choice)}
               data-kiko-target={`piece-${choice}`}
-              variant="amber"
+              variant="surface"
               size="tile"
+              className="min-h-12 min-w-14! rounded-[18px]!"
               aria-label={patternPieceLabel(choice)}
               aria-disabled={isSolved || isSelected}
               aria-pressed={isSelected}

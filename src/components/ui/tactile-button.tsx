@@ -21,16 +21,11 @@ export interface TactileButtonProps
 }
 
 const VARIANT_CLASSES: Record<TactileButtonVariant, string> = {
-  primary:
-    "bg-gradient-to-b from-indigo-500 to-[var(--primary)] border-2 border-[var(--primary-dark)] text-white shadow-[0_6px_0_var(--primary-dark),0_10px_18px_rgba(55,48,163,0.28)] active:shadow-[0_2px_0_var(--primary-dark)]",
-  amber:
-    "bg-gradient-to-b from-amber-300 via-amber-400 to-[var(--accent)] border-2 border-[var(--accent-deep)] text-[var(--accent-ink)] shadow-[0_6px_0_var(--accent-deep),0_10px_16px_rgba(180,83,9,0.22)] active:shadow-[0_2px_0_var(--accent-deep)]",
-  success:
-    "bg-gradient-to-b from-emerald-500 to-[var(--success)] border-2 border-[var(--success-dark)] text-white shadow-[0_6px_0_var(--success-dark),0_10px_18px_rgba(6,95,70,0.26)] active:shadow-[0_2px_0_var(--success-dark)]",
-  danger:
-    "bg-gradient-to-b from-red-400 to-[var(--danger)] border-2 border-[var(--danger-dark)] text-white shadow-[0_6px_0_var(--danger-dark)] active:shadow-[0_2px_0_var(--danger-dark)]",
-  surface:
-    "bg-gradient-to-b from-white to-slate-100 border-2 border-slate-300 text-[var(--text)] shadow-[0_4px_0_#94A3B8] active:shadow-[0_1px_0_#94A3B8]",
+  primary: "toy-sky",
+  amber: "toy-gold",
+  success: "toy-green",
+  danger: "toy-coral",
+  surface: "toy-cream",
 };
 
 const SIZE_CLASSES: Record<TactileButtonSize, string> = {
@@ -38,7 +33,7 @@ const SIZE_CLASSES: Record<TactileButtonSize, string> = {
   md: "px-4 py-3 text-base rounded-[20px]",
   lg: "px-6 py-4 text-xl rounded-[22px]",
   tile: "min-w-[70px] h-[64px] px-3.5 text-2xl rounded-[20px]",
-  icon: "h-11 w-11 rounded-full text-lg",
+  icon: "size-11 shrink-0 rounded-[15px] text-lg",
 };
 
 /**
@@ -60,10 +55,9 @@ export function TactileButton({
       type={type}
       disabled={disabled}
       className={[
-        "font-display inline-flex items-center justify-center gap-2 font-bold select-none transition-all duration-100",
-        "cursor-pointer hover:-translate-y-0.5 active:translate-y-[4px]",
-        "disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:translate-y-0",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+        "toy-face toy-press font-display inline-flex items-center justify-center gap-2 font-bold select-none cursor-pointer",
+        "disabled:opacity-45 disabled:cursor-not-allowed",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest",
         glossy ? "game-gloss" : "",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],

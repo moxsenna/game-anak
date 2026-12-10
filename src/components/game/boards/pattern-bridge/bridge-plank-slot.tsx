@@ -44,7 +44,9 @@ export function BridgePlankSlot({
         size="sm"
         onClick={canRemove ? onRemovePlaced : undefined}
         ariaLabel={canRemove ? `Lepas kepingan ${patternPieceLabel(piece)}` : undefined}
-        className={`min-w-0! h-11! w-full max-w-13 px-0! ${isWrong ? "ring-2 ring-red-700 ring-offset-1" : ""}`}
+        className={`h-[58px]! min-w-0! w-full rounded-[11px]! px-0! ${piece === null
+          ? "border-cream bg-cream/30 text-cream shadow-[inset_0_0_12px_rgba(255,255,255,0.4)]"
+          : "border-[#7C4312] bg-[linear-gradient(180deg,#F7D494,#DF9F4B)] shadow-[inset_0_2px_0_rgba(255,255,255,0.45),0_3px_0_#7C4312]"} ${isSolved && value === null ? "ring-2 ring-emerald-300" : ""} ${isWrong ? "ring-2 ring-red-700 ring-offset-1" : ""}`}
       />
     </div>
   );

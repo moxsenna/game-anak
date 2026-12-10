@@ -6,6 +6,7 @@ import { CHALLENGE_WORLDS } from "@/data/challenge-worlds";
 import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "@/data/levels";
 import { LOGIC_WORLD_IDS, LOGIC_WORLDS } from "@/data/logic-levels";
 import { CHALLENGE_WORLD_IDS, type GameModuleId } from "./game-types";
+import { WORLD_PRESENTATION } from "./world-presentation";
 import { logServerFailure } from "./production-log";
 import { isFreeLevel } from "./level-access";
 
@@ -13,19 +14,16 @@ const worlds = [
   {
     id: "target",
     title: "Target Angka",
-    subtitle: "Gabungkan kartu untuk mencapai angka tujuan.",
     levels: TARGET_LEVELS,
   },
   {
     id: "pattern",
     title: "Jembatan Pola",
-    subtitle: "Isi keping yang hilang agar Kiko bisa menyeberang.",
     levels: PATTERN_LEVELS,
   },
   {
     id: "balance",
     title: "Timbangan Ajaib",
-    subtitle: "Samakan jumlah di kedua sisi timbangan.",
     levels: BALANCE_LEVELS,
   },
   ...LOGIC_WORLD_IDS.map((id) => ({ id, ...LOGIC_WORLDS[id] })),
@@ -66,7 +64,7 @@ export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
       id: world.id,
       href: `/play/${world.id}`,
       title: settings?.title ?? world.title,
-      subtitle: settings?.description ?? world.subtitle,
+      subtitle: settings?.description ?? WORLD_PRESENTATION[world.id].subtitle,
       published: settings?.published ?? true,
       levelIds: world.levels.map((level) => level.id),
       freeLevelIds: world.levels.filter(isFreeLevel).map((level) => level.id),

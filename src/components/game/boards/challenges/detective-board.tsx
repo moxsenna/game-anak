@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { PuzzleTray } from "@/components/game/foundation/puzzle-parts";
 import { GameAssetIcon } from "@/components/game/assets";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { checkAssignments, type DetectiveLevel } from "@/lib/challenge-rules";
@@ -10,7 +10,6 @@ import { PuzzleDragArea } from "./puzzle-drag-area";
 import styles from "./challenge-board.module.css";
 
 const FEEDBACK = {
-  choose: "Pilih hadiah di bawah dulu, lalu ketuk hewan tujuannya.",
   incomplete: "Bagikan hadiah ke semua hewan dulu ya.",
   duplicate: "Satu hadiah hanya boleh diberikan ke satu hewan.",
   incorrect: "Hmm, masih ada yang belum cocok dengan petunjuk. Coba cek lagi!",
@@ -21,6 +20,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const handledTouch = useRef(false);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [activeAnimal, setActiveAnimal] = useState<string>();
   const [selectedGift, setSelectedGift] = useState<string>();
   const [result, setResult] = useState<keyof typeof FEEDBACK>();
   const solved = result === "correct";
@@ -33,12 +33,14 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
       [animalId]: giftId,
     }));
     setSelectedGift(undefined);
+    setActiveAnimal(undefined);
     setResult(undefined);
     onMove();
   }
 
   function unassign(animalId: string) {
     if (solved || !assignments[animalId]) return;
+    setActiveAnimal(undefined);
     setAssignments((previous) => {
       const next = { ...previous };
       delete next[animalId];
@@ -63,8 +65,8 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
         return icon ? <GameAssetIcon token={icon} className="size-7" /> : undefined;
       }}
     >
-      <PuzzleSurface className="p-3">
-        <h2 className="font-display mb-1.5 flex items-center gap-1.5 text-base font-bold">
+      <section aria-labelledby="detective-clues">
+        <h2 id="detective-clues" className="font-display mb-1.5 flex items-center gap-1.5 text-base font-bold">
           <GameAssetIcon token="🔎" className="size-5" /> Petunjuk Detektif
         </h2>
         <ul className="grid gap-1.5 text-sm font-bold">
@@ -74,7 +76,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
             return (
               <li
                 key={`${animal}-${gift}`}
-                className="flex items-center gap-1.5 rounded-xl bg-white/80 px-2.5 py-1.5"
+                className={styles.clueStrip}
               >
                 <GameAssetIcon token={who.icon} className="size-5" />
                 <span>
@@ -82,51 +84,19 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
                   <span className={excludes ? "text-rose-700 underline decoration-wavy" : "text-emerald-800"}>
                     {excludes ? "BUKAN" : "mendapat"}
                   </span>{" "}
-                  {what.label.toLowerCase()} <GameAssetIcon token={what.icon} className="size-5" />
+                  {what.label.toLowerCase()} <GameAssetIcon token={what.icon} className="inline-block size-5 align-middle" />
                 </span>
               </li>
             );
           })}
         </ul>
-      </PuzzleSurface>
+      </section>
 
       <p className="text-center text-xs font-bold text-[var(--muted)]">
-        Seret hadiah ke hewan, atau ketuk hadiah lalu ketuk hewannya. Ketuk slot terisi untuk melepas.
+        Seret hadiah ke tokoh, atau ketuk hadiah dan tokohnya. Ketuk hadiah yang terpasang untuk melepas.
       </p>
 
-      <PuzzleTray label="Pilihan hadiah">
-        {level.gifts.map((gift) => {
-          const isUsed = assignedGiftIds.has(gift.id);
-          const isSelected = selectedGift === gift.id;
-          return (
-            <PuzzleChoice
-              key={gift.id}
-              tutorialTarget={`gift-${gift.id}`}
-              label={`Hadiah ${gift.label}${isUsed ? ", sudah dibagikan" : ""}`}
-              dragId={solved ? undefined : gift.id}
-              state={isSelected ? "selected" : isUsed ? "correct" : "default"}
-              className={isUsed && !isSelected ? "opacity-75" : ""}
-              onPick={solved ? undefined : () => {
-                setSelectedGift(isSelected ? undefined : gift.id);
-                setResult(undefined);
-                onMove();
-              }}
-            >
-              <span aria-hidden="true" className="mr-1 inline-flex items-center">
-                <GameAssetIcon token={gift.icon} className="size-5" />
-              </span>
-              <span>{gift.label}</span>
-              {isUsed ? (
-                <span aria-hidden="true" className="ml-1 inline-flex items-center text-emerald-700">
-                  <GameAssetIcon token="✓" className="size-3.5" />
-                </span>
-              ) : null}
-            </PuzzleChoice>
-          );
-        })}
-      </PuzzleTray>
-
-      <div role="group" aria-label="Tempat hadiah" className="grid grid-cols-2 gap-2.5">
+      <div role="group" aria-label="Tempat hadiah" className="grid grid-cols-2 gap-2.5 min-[380px]:grid-cols-3">
         {level.animals.map((animal) => {
           const gift = gifts.get(assignments[animal.id]);
           const hasGift = Boolean(gift);
@@ -137,15 +107,9 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
               type="button"
               disabled={solved}
               data-puzzle-drop={solved ? undefined : animal.id}
-              className={[
-                styles.control,
-                "grid content-center gap-1.5 p-2.5 text-sm font-bold",
-                hasGift
-                  ? "!border-emerald-600 !bg-emerald-50"
-                  : selectedGift
-                    ? "!border-dashed !border-indigo-500 !bg-indigo-50/60"
-                    : "!border-dashed",
-              ].join(" ")}
+              data-active={activeAnimal === animal.id || undefined}
+              aria-pressed={activeAnimal === animal.id}
+              className={`${styles.control} ${styles.detectiveCard} grid content-center gap-1.5 p-2.5 text-sm font-bold`}
               aria-label={`${animal.label}, ${gift ? `hadiah ${gift.label}, ketuk untuk melepas` : "belum mendapat hadiah"}`}
               onClick={() => {
                 if (selectedGift) {
@@ -153,7 +117,8 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
                 } else if (hasGift) {
                   unassign(animal.id);
                 } else {
-                  setResult("choose");
+                  setActiveAnimal(activeAnimal === animal.id ? undefined : animal.id);
+                  setResult(undefined);
                 }
               }}
             >
@@ -164,16 +129,55 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
               <span
                 className={[
                   "inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs",
-                  hasGift ? "bg-white text-emerald-900 shadow-xs" : "text-[var(--muted)]",
+                  hasGift ? "border border-sand bg-cream-warm text-ink shadow-[0_2px_0_#B7945E]" : "border border-dashed border-sand-shadow text-muted",
                 ].join(" ")}
               >
                 <GameAssetIcon token={gift ? gift.icon : "🎁"} className="size-4" />
                 <span>{gift?.label ?? "Kosong"}</span>
+                {hasGift && !solved ? <span aria-hidden="true" className="text-[10px] text-muted">· Lepas</span> : null}
               </span>
             </button>
           );
         })}
       </div>
+
+      <PuzzleTray label="Pilihan hadiah">
+        {level.gifts.map((gift) => {
+          const isUsed = assignedGiftIds.has(gift.id);
+          const isSelected = selectedGift === gift.id;
+          return (
+            <TactileButton
+              key={gift.id}
+              data-kiko-target={`gift-${gift.id}`}
+              aria-label={`Hadiah ${gift.label}${isUsed ? ", sudah dibagikan" : ""}`}
+              data-puzzle-drag={solved ? undefined : gift.id}
+              variant={isSelected ? "amber" : "surface"}
+              aria-pressed={isSelected}
+              disabled={solved}
+              className={`min-h-12 px-2.5! py-2! ${isSelected ? "" : styles.gift}`}
+              onClick={() => {
+                if (activeAnimal) {
+                  assign(gift.id, activeAnimal);
+                  return;
+                }
+                setSelectedGift(isSelected ? undefined : gift.id);
+                setResult(undefined);
+                onMove();
+              }}
+            >
+              <span aria-hidden="true" className="mr-1 inline-flex items-center">
+                <GameAssetIcon token={gift.icon} className="size-5" />
+              </span>
+              <span>{gift.label}</span>
+              {isUsed ? (
+                <span aria-hidden="true" className="inline-flex items-center rounded-full border border-[#5C2DC2]/40 bg-cream px-1 text-[10px] font-bold text-forest">
+                  <GameAssetIcon token="✓" className="size-3.5" />
+                </span>
+              ) : null}
+            </TactileButton>
+          );
+        })}
+      </PuzzleTray>
 
       <TactileButton
         variant="success"
@@ -200,7 +204,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
       >
         Periksa Hadiah
       </TactileButton>
-      <LogicFeedback message={result ? FEEDBACK[result] : ""} wrong={Boolean(result && result !== "choose" && !solved)} />
+      <LogicFeedback message={result ? FEEDBACK[result] : ""} wrong={Boolean(result && !solved)} />
     </PuzzleDragArea>
   );
 }

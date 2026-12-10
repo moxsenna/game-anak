@@ -4,6 +4,12 @@ import { useState } from "react";
 import type { StoryLevel } from "@/data/logic-levels";
 import { LogicFeedback, type LogicGameActions } from "./logic-feedback";
 
+const STORY_PANELS = "grid grid-cols-3 gap-2.5 rounded-[18px] border-2 border-[#A884C9] bg-[#EBE0FA] p-2 pb-2.5";
+const STORY_PAGE = "flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] border-[2.5px] px-1 py-1.5 text-center text-[11px] leading-tight font-bold shadow-[0_3px_0_#A884C9]";
+const EMPTY_PAGE = "border-dashed border-[#A884C9] bg-[#F7F1FF] text-[#5C2DC2]";
+const FILLED_PAGE = "border-[#7C52B8] bg-cream text-ink";
+const PAGE_NUMBER = "font-display grid size-5 shrink-0 place-items-center rounded-full bg-[#E5D4FA] font-bold text-[#5C2DC2]";
+
 function deterministicShuffle<T>(items: readonly T[], seedInit: number): T[] {
   const arr = [...items];
   let seed = seedInit >>> 0;
@@ -63,28 +69,20 @@ function MissingStoryBoard({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <ol aria-label="Urutan ceritamu" className="grid gap-1 rounded-xl border border-[#d8d8ed] bg-[#eeedf7] p-1.5">
+      <ol aria-label="Urutan ceritamu" className={STORY_PANELS}>
         {level.steps.map((step, index) => {
           const isSlot = index === missingIndex;
           const isEmptySlot = isSlot && !filledMissing;
           return (
             <li
               key={`${index}-${step}`}
-              className={`flex min-h-7 items-center gap-2 rounded-lg pr-2 pl-1.5 text-xs leading-tight font-bold ${
-                isEmptySlot
-                  ? "border border-dashed border-indigo-400 bg-indigo-50/90 text-indigo-900"
-                  : isSlot && filledMissing
-                    ? "border border-emerald-500/40 bg-emerald-50 text-emerald-950"
-                    : "bg-white/80"
-              }`}
+              className={`${STORY_PAGE} ${isEmptySlot ? EMPTY_PAGE : FILLED_PAGE}`}
             >
               <span
                 aria-hidden="true"
-                className={`font-display grid size-5 shrink-0 place-items-center rounded-full font-semibold ${
-                  isEmptySlot ? "bg-indigo-200 text-indigo-950" : "bg-[#e0def1] text-indigo-950"
-                }`}
+                className={PAGE_NUMBER}
               >
-                {isEmptySlot ? "?" : index + 1}
+                {index + 1}
               </span>
               {isEmptySlot ? "Pilih kejadian yang hilang" : step}
             </li>
@@ -92,7 +90,7 @@ function MissingStoryBoard({
         })}
       </ol>
 
-      <div role="group" aria-label="Kartu kejadian" className="grid gap-1.5">
+      <div role="group" aria-label="Kartu kejadian" className="grid grid-cols-2 gap-3 pb-1">
         {choices.map((choice) => {
           const isChosenCorrect = filledMissing && choice === answer;
           return (
@@ -102,10 +100,10 @@ function MissingStoryBoard({
               aria-disabled={filledMissing}
               aria-label={isChosenCorrect ? `${choice}, jawaban benar` : undefined}
               onClick={() => pickMissing(choice)}
-              className={`min-h-11 cursor-pointer rounded-xl border px-3 py-1.5 text-left text-sm leading-tight font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 ${
+              className={`min-h-11 cursor-pointer rounded-[15px] border-[2.5px] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 isChosenCorrect
                   ? "border-emerald-800/30 bg-emerald-50 text-emerald-900 shadow-none"
-                  : "border-[#af9dcf] bg-[#faf7ff] text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
+                  : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
               }`}
             >
               {choice}
@@ -155,7 +153,7 @@ function CauseEffectBoard({
   return (
     <div className="flex flex-col gap-2.5">
       {level.clue ? (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs leading-snug font-bold text-indigo-950">
+        <div className="rounded-xl border border-[#A2CCBD] bg-[#E0F3EC] px-3 py-2 text-xs leading-snug font-bold text-forest">
           {level.clue}
         </div>
       ) : null}
@@ -165,13 +163,13 @@ function CauseEffectBoard({
           className={`flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-bold ${
             solved
               ? "border border-emerald-500/40 bg-emerald-50 text-emerald-950"
-              : "border border-dashed border-indigo-400 bg-white text-indigo-900"
+              : "border border-dashed border-[#519586] bg-white text-forest"
           }`}
         >
-          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-900">SEBAB</span>
+          <span className="rounded bg-[#CBEFE9] px-1.5 py-0.5 text-[10px] font-extrabold text-forest">SEBAB</span>
           <span>{solved ? cause : "Pilih kejadian penyebabnya"}</span>
         </div>
-        <div className="flex min-h-8 items-center gap-2 rounded-lg bg-white/90 px-2 py-1 text-xs font-bold text-slate-900">
+        <div className="flex min-h-8 items-center gap-2 rounded-lg bg-white/90 px-2 py-1 text-xs font-bold text-ink">
           <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">AKIBAT</span>
           <span>{effect}</span>
         </div>
@@ -186,10 +184,10 @@ function CauseEffectBoard({
               type="button"
               aria-disabled={solved}
               onClick={() => pickCause(choice)}
-              className={`min-h-11 cursor-pointer rounded-xl border px-3 py-1.5 text-left text-sm leading-tight font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 ${
+              className={`min-h-11 cursor-pointer rounded-[15px] border-[2.5px] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 isAnswer
                   ? "border-emerald-800/30 bg-emerald-50 text-emerald-900 shadow-none"
-                  : "border-[#af9dcf] bg-[#faf7ff] text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
+                  : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
               }`}
             >
               {choice}
@@ -242,10 +240,10 @@ function OddOneOutBoard({
               type="button"
               aria-disabled={solved}
               onClick={() => pickCard(stepIndex)}
-              className={`min-h-11 cursor-pointer rounded-xl border px-3 py-1.5 text-left text-sm leading-tight font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 ${
+              className={`min-h-11 cursor-pointer rounded-[15px] border-[2.5px] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 isOdd
                   ? "border-rose-400 bg-rose-50 text-rose-900 line-through shadow-none"
-                  : "border-[#af9dcf] bg-[#faf7ff] text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:bg-emerald-50 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
+                  : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
               }`}
             >
               {level.steps[stepIndex]}
@@ -288,17 +286,17 @@ function MultiValidBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
   return (
     <div className="flex flex-col gap-2.5">
       {level.clue ? (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-950">
+        <div className="rounded-xl border border-[#A2CCBD] bg-[#E0F3EC] px-3 py-1.5 text-xs font-bold text-forest">
           {level.clue}
         </div>
       ) : null}
 
-      <ol aria-label="Urutan ceritamu" className="grid gap-1 rounded-xl border border-[#d8d8ed] bg-[#eeedf7] p-1.5">
+      <ol aria-label="Urutan ceritamu" className={STORY_PANELS}>
         {level.steps.map((_, index) => {
           const pickedIndex = chosen[index];
           return (
-            <li key={index} className="flex min-h-7 items-center gap-2 rounded-lg bg-white/80 pr-2 pl-1.5 text-xs leading-tight font-bold">
-              <span aria-hidden="true" className="font-display grid size-5 shrink-0 place-items-center rounded-full bg-[#e0def1] font-semibold text-indigo-950">
+            <li key={index} className={`${STORY_PAGE} ${pickedIndex === undefined ? EMPTY_PAGE : FILLED_PAGE}`}>
+              <span aria-hidden="true" className={PAGE_NUMBER}>
                 {index + 1}
               </span>
               {pickedIndex !== undefined ? level.steps[pickedIndex] : index === chosen.length ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
@@ -307,7 +305,7 @@ function MultiValidBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
         })}
       </ol>
 
-      <div role="group" aria-label="Kartu kejadian" className="grid gap-1.5">
+      <div role="group" aria-label="Kartu kejadian" className="grid grid-cols-2 gap-3 pb-1">
         {level.displayOrder.map((stepIndex) => {
           const isPlaced = chosen.includes(stepIndex);
           return (
@@ -316,7 +314,7 @@ function MultiValidBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               type="button"
               aria-disabled={isPlaced}
               onClick={() => pick(stepIndex)}
-              className="min-h-11 cursor-pointer rounded-xl border border-[#af9dcf] bg-[#faf7ff] px-3 py-1.5 text-left text-sm leading-tight font-extrabold text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:bg-emerald-50 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
+              className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
               {level.steps[stepIndex]}
             </button>
@@ -383,18 +381,18 @@ function MergeStoryBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap gap-1.5 text-xs font-bold">
         {branches.map((b) => (
-          <span key={b.actor} className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-indigo-950">
+          <span key={b.actor} className="rounded-lg border border-[#A2CCBD] bg-[#E0F3EC] px-2 py-1 text-forest">
             Tokoh: {b.actor}
           </span>
         ))}
       </div>
 
-      <ol aria-label="Urutan ceritamu" className="grid gap-1 rounded-xl border border-[#d8d8ed] bg-[#eeedf7] p-1.5">
+      <ol aria-label="Urutan ceritamu" className={STORY_PANELS}>
         {level.steps.map((_, index) => {
           const pickedIndex = chosen[index];
           return (
-            <li key={index} className="flex min-h-7 items-center gap-2 rounded-lg bg-white/80 pr-2 pl-1.5 text-xs leading-tight font-bold">
-              <span aria-hidden="true" className="font-display grid size-5 shrink-0 place-items-center rounded-full bg-[#e0def1] font-semibold text-indigo-950">
+            <li key={index} className={`${STORY_PAGE} ${pickedIndex === undefined ? EMPTY_PAGE : FILLED_PAGE}`}>
+              <span aria-hidden="true" className={PAGE_NUMBER}>
                 {index + 1}
               </span>
               {pickedIndex !== undefined ? level.steps[pickedIndex] : index === chosen.length ? "Pilih kejadian berikutnya" : "Belum diisi"}
@@ -403,7 +401,7 @@ function MergeStoryBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
         })}
       </ol>
 
-      <div role="group" aria-label="Kartu kejadian" className="grid gap-1.5">
+      <div role="group" aria-label="Kartu kejadian" className="grid grid-cols-2 gap-3 pb-1">
         {level.displayOrder.map((stepIndex) => {
           const isPlaced = chosen.includes(stepIndex);
           return (
@@ -412,7 +410,7 @@ function MergeStoryBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               type="button"
               aria-disabled={isPlaced}
               onClick={() => pick(stepIndex)}
-              className="min-h-11 cursor-pointer rounded-xl border border-[#af9dcf] bg-[#faf7ff] px-3 py-1.5 text-left text-sm leading-tight font-extrabold text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:bg-emerald-50 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
+              className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
               {level.steps[stepIndex]}
             </button>
@@ -459,7 +457,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
   return (
     <div className="flex flex-col gap-2.5">
       {level.clue ? (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-950">
+        <div className="rounded-xl border border-[#A2CCBD] bg-[#E0F3EC] px-3 py-1.5 text-xs font-bold text-forest">
           {level.clue}
         </div>
       ) : null}
@@ -470,10 +468,10 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
         </div>
       ) : null}
 
-      <ol aria-label="Urutan ceritamu" className="grid gap-1 rounded-xl border border-[#d8d8ed] bg-[#eeedf7] p-1.5">
+      <ol aria-label="Urutan ceritamu" className={STORY_PANELS}>
         {level.steps.map((step, index) => (
-          <li key={step} className="flex min-h-7 items-center gap-2 rounded-lg bg-white/80 pr-2 pl-1.5 text-xs leading-tight font-bold">
-            <span aria-hidden="true" className="font-display grid size-5 shrink-0 place-items-center rounded-full bg-[#e0def1] font-semibold text-indigo-950">
+          <li key={index} className={`${STORY_PAGE} ${index < placed ? FILLED_PAGE : EMPTY_PAGE}`}>
+            <span aria-hidden="true" className={PAGE_NUMBER}>
               {index + 1}
             </span>
             {index < placed ? step : index === placed ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
@@ -481,7 +479,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
         ))}
       </ol>
 
-      <div role="group" aria-label="Kartu kejadian" className="grid gap-1.5">
+      <div role="group" aria-label="Kartu kejadian" className="grid grid-cols-2 gap-3 pb-1">
         {level.displayOrder.map((stepIndex) => {
           const isPlaced = stepIndex < placed;
           return (
@@ -492,7 +490,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
               data-kiko-target={`story-${stepIndex}`}
               aria-label={isPlaced ? `${level.steps[stepIndex]}, sudah disusun` : undefined}
               onClick={() => pick(stepIndex)}
-              className="min-h-11 cursor-pointer rounded-xl border border-[#af9dcf] bg-[#faf7ff] px-3 py-1.5 text-left text-sm leading-tight font-extrabold text-[#423369] shadow-[0_2px_0_#d5c8ea] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-900 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:bg-emerald-50 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
+              className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
               {level.steps[stepIndex]}
             </button>

@@ -10,7 +10,8 @@ async function openSortingLevel(page: Page, level: number) {
     }));
   }, level);
   await page.goto("/play/sorting");
-  await expect(page.getByRole("button", { name: `Pilih Level ${level}`, exact: true })).toHaveAttribute("aria-current", "step");
+  const pill = page.getByRole("button", { name: "Buka Peta Level" });
+  await expect(pill).toContainText(new RegExp("Lv " + level + "\\b"));
 }
 
 test("jawaban Ya atau Tidak yang keliru mempertahankan kartu sampai pemain menjawab tepat", async ({ page }) => {

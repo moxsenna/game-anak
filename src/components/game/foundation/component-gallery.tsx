@@ -15,13 +15,13 @@ import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "./puzzle-parts";
 import styles from "./foundation.module.css";
 
 const MODES = {
-  balance: { title: "Timbangan Ajaib", tone: "indigo" },
-  target: { title: "Target Angka", tone: "emerald" },
-  pattern: { title: "Jembatan Pola", tone: "amber" },
-  maze: { title: "Jejak Kiko", tone: "emerald" },
-  sorting: { title: "Gudang Bentuk", tone: "amber" },
-  story: { title: "Urutan Cerita", tone: "indigo" },
-} as const satisfies Record<CoreGameModuleId, { title: string; tone: "indigo" | "emerald" | "amber" }>;
+  balance: { title: "Timbangan Ajaib" },
+  target: { title: "Target Angka" },
+  pattern: { title: "Jembatan Pola" },
+  maze: { title: "Jejak Kiko" },
+  sorting: { title: "Gudang Bentuk" },
+  story: { title: "Urutan Cerita" },
+} as const satisfies Record<CoreGameModuleId, { title: string }>;
 
 function PuzzlePreview({ mode, index }: { mode: CoreGameModuleId; index: number }) {
   switch (mode) {
@@ -61,7 +61,7 @@ function ChapterPreview({ mode }: { mode: CoreGameModuleId }) {
         headingAs="h2"
         title={example.title}
         hint={example.prompt}
-        tagTone={MODES[mode].tone}
+        world={mode}
         levelTag={`${MODES[mode].title} · Bab ${chapter + 1}`}
       >
         <PuzzlePreview key={`${mode}-${chapter}-${previewVersion}`} mode={mode} index={chapter} />
@@ -120,7 +120,7 @@ function ChallengePreview({ mode }: { mode: ChallengeWorldId }) {
           <PuzzleChoice key={item.id} state={itemIndex === index ? "selected" : "default"} onPick={() => selectLevel(itemIndex)}>Level {item.id}</PuzzleChoice>
         ))}
       </PuzzleTray>
-      <GameStageCard headingAs="h2" title={level.title} hint={level.hint} tagTone={world.tone} levelTag={`${world.title} · Level ${level.id}`}>
+      <GameStageCard headingAs="h2" title={level.title} hint={level.hint} world={mode} levelTag={`Level ${level.id} • ${world.title}`}>
         <ChallengeBoard key={`${index}-${version}`} level={level} onMove={() => {}} onMistake={() => {}} onSolve={() => setSolved(true)} />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <PuzzleChoice onPick={() => selectLevel(index)}>Ulangi level</PuzzleChoice>

@@ -1,0 +1,69 @@
+/* Keep play within comfortable reach and use the space available on wider phones. */
+body:has(.storybook-screen) {
+  background: radial-gradient(ellipse at 20% 0%, #1B4034, transparent 45%), linear-gradient(#132A24, #0D1E1A);
+}
+
+.storybook-screen {
+  --storybook-width: 420px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: min(100%, var(--storybook-width));
+  min-height: 100dvh;
+  margin-inline: auto;
+}
+
+.storybook-backdrop {
+  position: fixed;
+  z-index: -1;
+  inset-block: 0;
+  left: 50%;
+  width: min(100%, var(--storybook-width));
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #6BD0FF 0%, #B4EAFF 38%, #FFF3C4 76%, #A6F0B4 100%);
+}
+
+.storybook-sun {
+  position: absolute;
+  top: -24px;
+  right: -14px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFF59D 0%, #FFD54F 48%, rgb(255 213 79 / 0%) 72%);
+}
+
+.storybook-cloud { position: absolute; }
+.storybook-cloud-left { top: 44px; left: -12px; width: 112px; opacity: .92; }
+.storybook-cloud-right { top: 108px; right: -16px; width: 88px; opacity: .8; }
+.storybook-hills { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 150px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .storybook-cloud-left { animation: driftCloud 12s ease-in-out infinite; }
+  .storybook-cloud-right { animation: driftCloud 15s ease-in-out infinite reverse; }
+  .storybook-sun { animation: storybook-sun 4s ease-in-out infinite; }
+}
+
+@keyframes storybook-sun {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.06; }
+}
+
+body:has(.storybook-screen) > [data-global-game-backdrop] { display: none; }
+
+@media (max-width: 360px) {
+  .storybook-hud,
+  .storybook-hud > div { gap: 5px; }
+
+  .storybook-hud .storybook-hud-stars {
+    gap: 4px;
+    padding-inline: 3px 6px;
+  }
+
+  .storybook-hud .storybook-level-pill { padding-inline: 7px; }
+  .storybook-hud .storybook-map-icon { display: none; }
+}

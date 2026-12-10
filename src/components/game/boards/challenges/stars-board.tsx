@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { PuzzleTray } from "@/components/game/foundation/puzzle-parts";
 import { GameAssetIcon } from "@/components/game/assets";
 import { KikoMascot } from "@/components/game/kiko-mascot";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -9,11 +9,12 @@ import { winningStarMoves, type StarsLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
 import styles from "./stars-board.module.css";
 
-const KIKO_TURN_MS = 560;
-const REDUCED_TURN_MS = 180;
+const KIKO_TURN_MS = 450;
 
 export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: StarsLevel } & LogicGameActions) {
   const [remaining, setRemaining] = useState(level.total);
+  const [playerCount, setPlayerCount] = useState(0);
+  const kikoCount = level.total - remaining - playerCount;
   const [taking, setTaking] = useState(0);
   const [result, setResult] = useState<"win" | "loss">();
   const [message, setMessage] = useState("Giliranmu! Pilih berapa bintang yang ingin diambil.");
@@ -36,9 +37,10 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
   }
 
   function take(amount: number) {
-    if (replyTimer.current !== null) return;
+    if (replyTimer.current !== null || result || amount > remaining) return;
     onMove();
     const afterPlayer = remaining - amount;
+    setPlayerCount((count) => count + amount);
     if (afterPlayer === 0) {
       endRound(true, `Kamu mengambil ${amount} bintang terakhir.`);
       return;
@@ -47,12 +49,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
     const bestMove = winningStarMoves(level, afterPlayer)[0];
     const reply = bestMove ?? level.moves.find((move) => move <= afterPlayer)!;
     const afterKiko = afterPlayer - reply;
-    setRemaining(afterPlayer);
-    setTaking(reply);
-    setMessage(`Giliran Kiko... Kiko mengambil ${reply} bintang.`);
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    replyTimer.current = window.setTimeout(() => {
+    const finishKikoTurn = () => {
       replyTimer.current = null;
       setTaking(0);
       if (afterKiko === 0) {
@@ -61,12 +58,21 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
         setRemaining(afterKiko);
         setMessage(`Kiko mengambil ${reply}. Tersisa ${afterKiko} bintang. Giliranmu!`);
       }
-    }, reduceMotion ? REDUCED_TURN_MS : KIKO_TURN_MS);
+    };
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishKikoTurn();
+      return;
+    }
+    setRemaining(afterPlayer);
+    setTaking(reply);
+    setMessage(`Giliran Kiko... Kiko mengambil ${reply} bintang.`);
+    replyTimer.current = window.setTimeout(finishKikoTurn, KIKO_TURN_MS);
   }
 
   return (
     <div className="grid gap-3">
-      <PuzzleSurface className="grid min-h-28 place-content-center gap-1.5 p-3.5 text-center">
+      <section className={styles.night}>
         <div className="flex items-center justify-center gap-2">
           <span
             className={[
@@ -77,7 +83,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
                   ? "bg-rose-100 text-rose-900"
                   : taking > 0
                     ? "bg-amber-200 text-amber-950"
-                    : "bg-indigo-100 text-indigo-900",
+                    : "bg-[#CBEFE9] text-forest",
             ].join(" ")}
           >
             {result === "win"
@@ -90,19 +96,25 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
           </span>
         </div>
 
-        <h2 className="font-display text-lg font-bold">{remaining} bintang tersisa</h2>
+        <h2 className="font-display text-lg font-bold text-[var(--gold-top)]">{remaining} bintang tersisa</h2>
 
         <div
           className={styles.playfield}
           style={{ "--kiko-turn": `${KIKO_TURN_MS}ms`, "--star-count": level.total } as CSSProperties}
         >
-          <div className={styles.kiko} data-taking={taking > 0 || undefined}>
+          <div className={styles.skyRow}>
+            <div className={styles.kiko} data-taking={taking > 0 || undefined}>
             <KikoMascot
-              pose={result === "win" ? "kaget" : taking || result === "loss" ? "merayakan" : "berpikir"}
+              pose={result === "win" ? "kaget" : taking || result === "loss" ? "merayakan" : "menyapa"}
               size={64}
               alt="Kiko"
               className="size-full object-contain"
             />
+            </div>
+            <div className={styles.counts}>
+              <span>Kiko: <GameAssetIcon token="⭐" className="inline size-4" /> {kikoCount}</span>
+              <span>Kamu: <GameAssetIcon token="⭐" className="inline size-4" /> {playerCount}</span>
+            </div>
           </div>
           <div aria-hidden="true" className={styles.stars}>
             {Array.from({ length: remaining }, (_, index) => {
@@ -114,23 +126,23 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
                   data-kiko-star={flight >= 0 || undefined}
                   style={{
                     "--star-offset": (remaining - 1) / 2 - index,
-                    "--star-delay": `${Math.min(2, Math.max(0, flight)) * 55}ms`,
+                    "--star-delay": `${Math.min(2, Math.max(0, flight)) * 24}ms`,
                   } as CSSProperties}
                 >
-                  <GameAssetIcon token="⭐" className="aspect-square w-[88%] max-w-7" />
+                  <GameAssetIcon token="⭐" className="aspect-square h-auto w-[88%] max-w-7" />
                 </span>
               );
             })}
           </div>
         </div>
 
-        <p className="text-xs font-bold text-[var(--muted)]">
+        <p className="text-xs font-bold text-[#E2D8FB]">
           Aturan: Yang mengambil bintang terakhir{" "}
-          <strong className={level.lastLoses ? "text-rose-700" : "text-emerald-800"}>
+          <strong className={level.lastLoses ? "text-[#FFAE97]" : "text-[var(--gold-top)]"}>
             {level.lastLoses ? "KALAH" : "MENANG"}
           </strong>.
         </p>
-      </PuzzleSurface>
+      </section>
 
       <PuzzleTray label="Giliranmu">
         {result === "loss" ? (
@@ -138,6 +150,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
             size="sm"
             onClick={() => {
               setRemaining(level.total);
+              setPlayerCount(0);
               setResult(undefined);
               setMessage("Giliranmu! Pilih berapa bintang yang ingin diambil.");
               onMove();
@@ -148,16 +161,17 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
         ) : (
           level.moves
             .filter((move) => move <= remaining)
-            .map((move) => (
-              <PuzzleChoice
+            .map((move, index) => (
+              <TactileButton
                 key={move}
-                tutorialTarget={`take-${move}`}
-                className="px-3.5 text-sm disabled:cursor-wait disabled:opacity-60"
+                data-kiko-target={`take-${move}`}
+                variant="amber"
+                className={`min-h-11 px-3.5 text-sm ${index === 1 ? styles.berryButton : ""}`}
                 disabled={taking > 0 || result === "win"}
-                onPick={() => take(move)}
+                onClick={() => take(move)}
               >
-                Ambil {move} ⭐
-              </PuzzleChoice>
+                Ambil {move} <GameAssetIcon token="⭐" className="inline-block size-4 align-middle" />
+              </TactileButton>
             ))
         )}
       </PuzzleTray>

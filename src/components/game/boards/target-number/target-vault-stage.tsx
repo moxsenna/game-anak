@@ -1,5 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { GameAssetIcon } from "../../assets";
+
 export interface TargetVaultStageProps {
   target: number;
   currentSum: number;
@@ -8,6 +11,7 @@ export interface TargetVaultStageProps {
   isSolved: boolean;
   isOver: boolean;
   isWrong: boolean;
+  children: ReactNode;
 }
 
 export function TargetVaultStage({
@@ -18,6 +22,7 @@ export function TargetVaultStage({
   isSolved,
   isOver,
   isWrong,
+  children,
 }: TargetVaultStageProps) {
   let message = selectedCount ? `Jumlahmu ${currentSum}.` : "";
 
@@ -30,12 +35,15 @@ export function TargetVaultStage({
   }
 
   return (
-    <p
-      role="status"
-      aria-atomic="true"
-      className={`min-h-5 text-center text-sm font-extrabold ${isWrong ? "text-red-800" : "text-emerald-900"}`}
-    >
-      <span className={!isWrong && !isSolved ? "sr-only" : undefined}>{message}</span>
-    </p>
+    <div className="rounded-[20px] border-2 border-[#0B3027] bg-linear-to-b from-[#274C43] to-[#17332C] px-2.5 pt-3.5 pb-2 text-center text-cream">
+      <div className="font-display mb-3 inline-flex items-center gap-2 rounded-full border-[3px] border-[#78350F] bg-linear-to-b from-[var(--gold-top)] to-[#F59E0B] px-4 py-[5px] text-lg font-bold uppercase text-[#451A03] shadow-[0_4px_0_#78350F]">
+        <GameAssetIcon token="🔐" className="size-5" />
+        Target {target}
+      </div>
+      {children}
+      <p role="status" aria-atomic="true" className={`mt-1.5 text-sm font-extrabold ${isWrong || isOver ? "text-[#FFAE97]" : "text-[#A6F0B4]"}`}>
+        <span className={!isWrong && !isSolved && !isOver ? "sr-only" : undefined}>{message}</span>
+      </p>
+    </div>
   );
 }

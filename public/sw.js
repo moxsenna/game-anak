@@ -1,4 +1,5 @@
-const CACHE_NAME = "logika-anak-v8";
+const CACHE_NAME = "logika-anak-v10";
+const STORYBOOK_ICON_DIR = "/icons/game/storybook/";
 const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
 const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
 const PLAY_ROUTES = new Set([
@@ -13,7 +14,7 @@ const GAME_ASSETS = [
   "/icons/icon-512.png",
   "/icons/icon.svg",
   ...ILLUSTRATED_WORLDS.map((world) => "/icons/worlds/" + world + ".webp"),
-  ...["ui", "nature-weather", "animal", "food-fruit", "object-vehicle"].map((category) => "/icons/game/" + category + ".svg"),
+  "/icons/game/ui.svg",
   "/audio/aku-kiko-yuk-kita-main.mp3",
   "/audio/hampir-yuk-coba-lagi.mp3",
   "/audio/win/kamu-hebat.mp3",
@@ -47,18 +48,39 @@ self.addEventListener("install", (event) => {
       return chunks.get(url);
     }
 
-    await Promise.allSettled(PRECACHE_URLS.map(async (url) => {
+    // The optional icon list must not prevent the game pages from being cached.
+    const manifest = await fetch(STORYBOOK_ICON_DIR + "manifest.json", { cache: "reload" })
+      .then((response) => response.ok ? response.json() : [])
+      .catch(() => []);
+    const storybookIcons = Array.isArray(manifest)
+      ? manifest.filter((file) => typeof file === "string")
+      : [];
+    const urls = [...PRECACHE_URLS, ...storybookIcons.map((file) => STORYBOOK_ICON_DIR + file)];
+    const results = await Promise.allSettled(urls.map(async (url) => {
       const response = await fetch(url, { cache: "reload", credentials: "omit" });
-      if (!response.ok || response.redirected) return;
-      if (PLAY_ROUTES.has(url)) {
+      const playRoute = PLAY_ROUTES.has(url);
+      if (playRoute && url.startsWith("/play/") && response.status === 404 && !response.redirected) {
+        // Unpublished worlds do not need an offline page.
+        await cache.delete(url);
+        return;
+      }
+      if (!response.ok || response.redirected) {
+        if (playRoute) throw new Error(`Unavailable offline page: ${url}`);
+        return;
+      }
+      if (playRoute) {
         const html = await response.clone().text();
         // First visits offline still need the JS and CSS referenced by the HTML.
         const assets = [...html.matchAll(/\b(?:src|href)="(\/_next\/static\/[^"]+)"/g)];
         const ready = await Promise.all(assets.map((match) => precacheChunk(match[1])));
-        if (ready.includes(false)) return;
+        if (ready.includes(false)) throw new Error(`Unavailable offline assets for: ${url}`);
       }
       await cache.put(url, response);
     }));
+    if (results.some((result, index) => result.status === "rejected" && PLAY_ROUTES.has(urls[index]))) {
+      // Keep the previous worker and its cache active until the replacement is ready.
+      throw new Error("Offline pages could not be prepared");
+    }
     await self.skipWaiting();
   })());
 });
@@ -79,26 +101,31 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    const cachePromise = caches.open(CACHE_NAME);
+    const cachePromise = caches.open(CACHE_NAME).catch(() => undefined);
     const network = fetch(request);
     event.waitUntil(network.then(async (response) => {
       if (!PLAY_ROUTES.has(url.pathname)) return;
       if (response.status === 404) {
-        await (await cachePromise).delete(url.pathname);
+        await (await cachePromise)?.delete(url.pathname);
       } else if (response.ok && !response.redirected) {
         const copy = response.clone();
-        await (await cachePromise).put(url.pathname, copy);
+        await (await cachePromise)?.put(url.pathname, copy);
       }
     }).catch(() => undefined));
-    event.respondWith(network.catch(async () => {
+    async function findOfflineResponse() {
       const cache = await cachePromise;
-      return await cache.match(url.pathname) || await cache.match("/offline") || Response.error();
-    }));
+      return await cache?.match(url.pathname) || await cache?.match("/offline");
+    }
+    event.respondWith(network.then(async (response) => {
+      if (response.status < 500 || !PLAY_ROUTES.has(url.pathname)) return response;
+      return await findOfflineResponse().catch(() => undefined) || response;
+    }, async () => await findOfflineResponse().catch(() => undefined) || Response.error()));
     return;
   }
 
   // Immutable content-hashed Next.js chunks and versioned game assets use cache-first without redundant refetching.
-  if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname) ||
+      (url.pathname.startsWith(STORYBOOK_ICON_DIR) && url.pathname.endsWith(".webp"))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME).catch(() => undefined);
       const cached = await cache?.match(request).catch(() => undefined);

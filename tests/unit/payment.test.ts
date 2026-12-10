@@ -127,12 +127,13 @@ const confirmedOrder = {
 
 function reconciliationDb(claimed = true, latestStatus = "pending") {
   const returning = vi.fn().mockResolvedValue(claimed ? [{ id: "local-1" }] : []);
-  const update = vi.fn(() => ({ set: () => ({ where: () => ({ returning }) }) }));
+  const set = vi.fn(() => ({ where: () => ({ returning }) }));
+  const update = vi.fn(() => ({ set }));
   const select = vi.fn(() => ({
     from: () => ({ where: () => ({ limit: async () => [{ status: latestStatus }] }) }),
   }));
   const execute = vi.fn().mockResolvedValue({ rows: [{ meta_user_agent: null }] });
-  return { db: { update, select, execute } as unknown as Database, update, execute };
+  return { db: { update, select, execute } as unknown as Database, update, execute, returning, set };
 }
 
 function mockPayCoreStatus(response: Response) {
@@ -208,6 +209,32 @@ describe("PayCore status reconciliation", () => {
     await expect(reconcilePendingPayCoreOrder(db, reconcilableOrder)).resolves.toBe("paid");
     expect(fetchStatus).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("records a matching PayCore expiry without granting access", async () => {
+    mockPayCoreStatus(Response.json({ ...confirmedOrder, payment_status: "expired", paid_at: null }));
+    const { db, set, execute } = reconciliationDb();
+
+    await expect(reconcilePendingPayCoreOrder(db, reconcilableOrder)).resolves.toBe("expired");
+    expect(set).toHaveBeenLastCalledWith({ status: "expired", updatedAt: expect.any(Date) });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("keeps a mismatched expiry from changing the local order", async () => {
+    mockPayCoreStatus(Response.json({ ...confirmedOrder, payment_status: "expired", order_id: "other" }));
+    const { db, update, execute } = reconciliationDb();
+
+    await expect(reconcilePendingPayCoreOrder(db, reconcilableOrder)).resolves.toBe("pending");
+    expect(update).toHaveBeenCalledOnce();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("returns paid when a successful webhook wins against expiry", async () => {
+    mockPayCoreStatus(Response.json({ ...confirmedOrder, payment_status: "expired" }));
+    const { db, returning } = reconciliationDb(true, "paid");
+    returning.mockResolvedValueOnce([{ id: "local-1" }]).mockResolvedValueOnce([]);
+
+    await expect(reconcilePendingPayCoreOrder(db, reconcilableOrder)).resolves.toBe("paid");
   });
 
   it("keeps the order pending without granting access when PayCore is unavailable", async () => {

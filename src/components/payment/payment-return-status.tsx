@@ -1,5 +1,6 @@
 "use client";
 
+import { GameAssetIcon } from "@/components/game/assets";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -113,7 +114,7 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
       </div>
       {orderId ? <p className="text-sm wrap-anywhere">Referensi pesanan <strong>{orderId}</strong></p> : null}
       <div className="flex flex-wrap justify-center gap-2">
-        {paid ? <Link href="/play" className={parentButton}>Mulai Bermain Sekarang ▶</Link> : null}
+        {paid ? <Link href="/play" className={parentButton}>Mulai Bermain Sekarang <GameAssetIcon token="▶" /></Link> : null}
         {check.kind === "sign-in" ? <button className={parentButton} type="button" onClick={() => setShowSignIn(true)}>Masuk ke akun orang tua</button> : null}
         {orderId && (check.kind === "unavailable" || check.kind === "paused" || unsuccessful) ? (
           <button className={parentButton} type="button" onClick={retry}>Periksa lagi</button>

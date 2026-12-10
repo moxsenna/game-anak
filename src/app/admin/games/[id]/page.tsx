@@ -1,3 +1,4 @@
+import { GameAssetIcon } from "@/components/game/assets";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -41,7 +42,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           <div className={styles.sectionHeading}><h2 id="game-details-heading">Detail game</h2></div>
           <Status positive={game.published}>{game.published ? "Tayang" : "Disembunyikan"}</Status>
           <p className={styles.cardCopy}>{game.levelIds.length} level · {game.freeLevelIds.length} level gratis</p>
-          {game.published ? <Link className={styles.textLink} href={game.href}>Buka game <span aria-hidden="true">↗</span></Link> : null}
+          {game.published ? <Link className={styles.textLink} href={game.href}>Buka game <GameAssetIcon token="↗" /></Link> : null}
         </section>
       </div>
     </Panel>

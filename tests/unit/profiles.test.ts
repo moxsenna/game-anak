@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { DELETE, POST } from "@/app/api/profiles/route";
+import { DELETE, GET as listProfiles, POST } from "@/app/api/profiles/route";
 import { GET as getReport } from "@/app/api/profiles/progress/route";
+import { GET as getSyncProgress } from "@/app/api/progress/sync/route";
+import { childProfiles } from "@/db/schema";
 
 const { session, consent, db, orderBy, selectWhere, reportWhere, deleteWhere, returning } = vi.hoisted(() => ({
   session: vi.fn(),
@@ -41,6 +43,40 @@ beforeEach(() => {
 });
 
 describe("profile limits", () => {
+  it("uses one default profile when the profile list and sync both start empty", async () => {
+    selectWhere
+      .mockReturnValueOnce({ orderBy: async () => [] })
+      .mockReturnValueOnce({ orderBy: () => ({ limit: async () => [] }) })
+      .mockResolvedValueOnce([]);
+
+    type ProfileInput = typeof childProfiles.$inferInsert;
+    const rows = new Map<string, ProfileInput>();
+    const upsert = vi.fn((profile: ProfileInput & { id: string }) => ({
+      onConflictDoUpdate: ({ target }: { target: typeof childProfiles.id }) => ({
+        returning: async () => {
+          expect(target).toBe(childProfiles.id);
+          const existing = rows.get(profile.id) ?? profile;
+          rows.set(profile.id, existing);
+          return [existing];
+        },
+      }),
+    }));
+    db.insert.mockReturnValue({ values: upsert });
+
+    const [list, sync] = await Promise.all([
+      listProfiles(new Request(profilesUrl)),
+      getSyncProgress(new Request("https://logiko.example/api/progress/sync")),
+    ]);
+
+    expect(list.status).toBe(200);
+    expect(sync.status).toBe(200);
+    const { profiles } = await list.json();
+    const { profileId } = await sync.json();
+    expect(upsert).toHaveBeenCalledTimes(2);
+    expect(rows.size).toBe(1);
+    expect(profiles).toMatchObject([{ id: profileId, nickname: "Petualang Cilik" }]);
+  });
+
   it("allows adding a third profile", async () => {
     selectWhere.mockResolvedValue([{ id: "one" }, { id: "two" }]);
     returning.mockResolvedValue([{ id: "three", nickname: "Ari" }]);

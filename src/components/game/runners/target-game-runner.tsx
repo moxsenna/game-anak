@@ -189,15 +189,18 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
   };
 
   return (
-    <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
-      <main className="flex w-full max-w-md flex-col gap-2.5">
-        <GameHud
-          stars={totalStars}
-          isMuted={audio.isMuted}
-          onToggleMute={audio.toggleMute}
-        />
-
+    <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
+      <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
         <LevelStepper
+          renderHud={(levelControl) => (
+            <GameHud
+              levelControl={levelControl}
+              stars={totalStars}
+              isMuted={audio.isMuted}
+              onToggleMute={audio.toggleMute}
+            />
+          )}
+          onOpenMap={audio.playTap}
           levels={steps}
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
@@ -219,7 +222,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
           walkthrough={level.id === 1 ? { mode: "target", attempt: attemptNumber } : undefined}
           title={level.title ?? `Capai Angka ${level.target}!`}
           hint={level.hint}
-          tagTone="emerald"
+          world="target"
           mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
         >
           {statusNote && (

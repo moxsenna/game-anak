@@ -17,8 +17,8 @@ interface Gesture {
 interface PuzzleDragAreaProps {
   children: ReactNode;
   className?: string;
-  snapToTarget?: boolean;
   onDragStart?: () => void;
+  onDragPreview?: (item: string | null, target?: string) => void;
   onDrop: (item: string, target: string) => void;
   preview: (item: string) => ReactNode;
 }
@@ -29,7 +29,7 @@ function dropAt(event: PointerEvent<HTMLDivElement>) {
   return hit && event.currentTarget.contains(hit) ? hit : null;
 }
 
-export function PuzzleDragArea({ children, className = "", snapToTarget, onDragStart, onDrop, preview }: PuzzleDragAreaProps) {
+export function PuzzleDragArea({ children, className = "", onDragStart, onDragPreview, onDrop, preview }: PuzzleDragAreaProps) {
   const gesture = useRef<Gesture | null>(null);
   const dragClickTarget = useRef<Element | null>(null);
   const [ghost, setGhost] = useState<{ item: string; x: number; y: number } | null>(null);
@@ -48,24 +48,21 @@ export function PuzzleDragArea({ children, className = "", snapToTarget, onDragS
   function move(event: PointerEvent<HTMLDivElement>) {
     const drag = gesture.current;
     if (!drag || drag.pointer !== event.pointerId) return;
-    if (!drag.started) {
+    const starting = !drag.started;
+    if (starting) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
       drag.started = true;
       onDragStart?.();
     }
 
     const target = dropAt(event);
-    if (drag.over !== target) {
+    if (starting || drag.over !== target) {
       drag.over?.removeAttribute("data-puzzle-over");
       target?.setAttribute("data-puzzle-over", "true");
       drag.over = target;
+      onDragPreview?.(drag.item, target?.dataset.puzzleDrop);
     }
-    const bounds = snapToTarget ? target?.getBoundingClientRect() : undefined;
-    setGhost({
-      item: drag.item,
-      x: bounds ? bounds.x + bounds.width / 2 : event.clientX,
-      y: bounds ? bounds.y + bounds.height / 2 : event.clientY,
-    });
+    setGhost({ item: drag.item, x: event.clientX, y: event.clientY });
   }
 
   function end(event: PointerEvent<HTMLDivElement>, canceled = false) {
@@ -78,6 +75,7 @@ export function PuzzleDragArea({ children, className = "", snapToTarget, onDragS
     dragClickTarget.current = !canceled && event.target instanceof Element ? event.target : null;
     drag.over?.removeAttribute("data-puzzle-over");
     setGhost(null);
+    onDragPreview?.(null);
     const target = canceled ? undefined : dropAt(event)?.dataset.puzzleDrop;
     if (target !== undefined) onDrop(drag.item, target);
   }

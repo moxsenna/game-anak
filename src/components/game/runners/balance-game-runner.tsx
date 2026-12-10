@@ -234,10 +234,13 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
     mode === "either" ? eitherAction : mode;
 
   return (
-    <div className="flex flex-1 flex-col items-center px-3 py-3 sm:px-4 sm:py-8">
-      <main className="flex w-full max-w-md flex-col gap-2.5">
-        <GameHud stars={totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+    <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
+      <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
         <LevelStepper
+          renderHud={(levelControl) => (
+            <GameHud levelControl={levelControl} stars={totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+          )}
+          onOpenMap={audio.playTap}
           levels={BALANCE_LEVELS.map(({ id, free }) => ({
             levelNumber: id,
             isFree: free,
@@ -262,7 +265,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           walkthrough={level.id === 1 ? { mode: "balance", attempt: attemptNumber } : undefined}
           title={level.title ?? "Seimbangkan Timbangan!"}
           hint={level.hint}
-          tagTone="indigo"
+          world="balance"
           mascotPose={isSolved ? "merayakan" : hasWrongAttempt ? "kaget" : "berpikir"}
         >
           {mode === "either" ? (
@@ -279,8 +282,8 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
                 className={[
                   "rounded-full border-2 px-3 py-1 text-xs font-extrabold transition",
                   eitherAction === "move"
-                    ? "border-indigo-700 bg-indigo-600 text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300",
+                    ? "border-forest bg-[#1E6B56] text-white"
+                    : "border-sand bg-white text-ink hover:border-[#7CB9A8]",
                 ].join(" ")}
               >
                 Pindah Balok
@@ -296,8 +299,8 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
                 className={[
                   "rounded-full border-2 px-3 py-1 text-xs font-extrabold transition",
                   eitherAction === "replace"
-                    ? "border-indigo-700 bg-indigo-600 text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300",
+                    ? "border-forest bg-[#1E6B56] text-white"
+                    : "border-sand bg-white text-ink hover:border-[#7CB9A8]",
                 ].join(" ")}
               >
                 Ganti Balok

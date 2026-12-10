@@ -118,7 +118,7 @@ export function PatternBridgeBoard({
       ) : null}
 
       {mode === "dual-trait" ? (
-        <p className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-center text-xs font-extrabold text-indigo-900">
+        <p className="flex items-center justify-center gap-1.5 rounded-xl border border-[#A2CCBD] bg-[#E0F3EC] px-3 py-1.5 text-center text-xs font-extrabold text-forest">
           <GameAssetIcon token="🎨" className="size-4" />
           <span>Dua Ciri: Perhatikan perubahan warna dan bentuk</span>
         </p>
@@ -147,7 +147,7 @@ export function PatternBridgeBoard({
                       ? isBranchWrong
                         ? "border-red-500 bg-red-50 text-red-900"
                         : "border-emerald-600 bg-emerald-100 text-emerald-950"
-                      : "border-amber-300 bg-white text-slate-800 hover:border-amber-500",
+                      : "border-amber-300 bg-white text-ink hover:border-amber-500",
                   ].join(" ")}
                 >
                   {branch.label}

@@ -17,12 +17,12 @@ export function InstallGuideModal({ open, onClose }: InstallGuideModalProps) {
       open={open}
       onClose={onClose}
       bannerText="MODE APLIKASI HP"
-      bannerTone="indigo"
+      bannerTone="sky"
       icon={<GameAssetIcon token="📲" className="mx-auto size-11" />}
       title="Simpan Game ke Layar HP"
       subtitle="Tambahkan game ke layar utama supaya anak mudah membukanya lagi."
     >
-      <div className="space-y-2.5 border-t-2 border-dashed border-[var(--border)] pt-3 text-left text-xs font-semibold leading-relaxed text-slate-700">
+      <div className="space-y-2.5 border-t-2 border-dashed border-[var(--border)] pt-3 text-left text-xs font-semibold leading-relaxed text-ink">
         <div>
           <p className="font-extrabold text-[var(--text)]">
             iPhone / iPad (Safari):

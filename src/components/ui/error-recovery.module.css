@@ -6,7 +6,7 @@
   padding: 1rem;
   box-sizing: border-box;
   background: linear-gradient(#bae6fd, #fef9c3 78%, #dcfce7);
-  color: #1e293b;
+  color: #2B1F16;
   font-family: var(--font-nunito, system-ui, sans-serif);
 }
 
@@ -40,7 +40,7 @@
   padding: .55rem 1.4rem;
   border: 0;
   border-radius: .75rem;
-  background: #4f46e5;
+  background: #1E6B56;
   color: white;
   font: inherit;
   font-weight: 800;
@@ -48,10 +48,10 @@
 }
 
 .card button:hover {
-  background: #3730a3;
+  background: #163E35;
 }
 
 .card button:focus-visible {
-  outline: 3px solid #3730a3;
+  outline: 3px solid #163E35;
   outline-offset: 3px;
 }

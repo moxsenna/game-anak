@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment } from "react";
+import styles from "./balance-scale-board.module.css";
+import { Children, Fragment, type CSSProperties, type ReactNode } from "react";
 import { NumberTile, TactileButton } from "@/components/ui";
 import { GameAssetIcon, getGameAssetLabel } from "../assets";
 import type { BalanceLevelConfig } from "@/lib/game-types";
@@ -29,6 +30,28 @@ export interface BalanceScaleBoardProps {
   clueScale?: { left: (number | string)[]; right: (number | string)[] };
   isSolvedOverride?: boolean;
   trayLabel?: string;
+}
+
+function FruitWeight({ value, fruit }: { value: number; fruit: string }) {
+  return (
+    <span className={`${styles.fruit} font-display`}>
+      <span aria-hidden="true"><GameAssetIcon token={fruit} className="size-5" /></span>
+      <span className="text-base font-bold tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+function PanWeights({ weights }: { weights: ReactNode[] }) {
+  return (
+    <div className={styles.weights} data-balance-weights>
+      {Children.map(weights, (weight, index) => (
+        <div className={styles.term}>
+          {index > 0 ? <span className={styles.operator}>+</span> : null}
+          {weight}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function renderClueToken(token: number | string, idx: number, mysteryLabel?: string) {
@@ -190,7 +213,7 @@ export function BalanceScaleBoard({
     ? "Pas! Timbangan seimbang."
     : mode === "mystery"
       ? placedValue === null
-        ? `Timbangan seimbang! Berapa berat ${mysteryLabel}?`
+        ? `Timbangan seimbang! Berapa berat ${getGameAssetLabel(mysteryLabel)}?`
         : "Belum tepat, coba cek lagi jumlahnya!"
       : mode === "move"
         ? diff < 0
@@ -209,7 +232,7 @@ export function BalanceScaleBoard({
   const resolvedTrayLabel =
     trayLabel ??
     (mode === "mystery"
-      ? `Pilih berat ${mysteryLabel}`
+      ? `Pilih berat ${getGameAssetLabel(mysteryLabel)}`
       : mode === "move"
         ? movedBlock
           ? "Ketuk balok kuning untuk mengembalikan"
@@ -239,6 +262,7 @@ export function BalanceScaleBoard({
     return val !== null ? (
       <NumberTile
         key={`slot-${slotIndex}`}
+        className={styles.weight}
         value={val}
         variant={isBalanced ? "emerald" : "amber"}
         size="sm"
@@ -247,7 +271,7 @@ export function BalanceScaleBoard({
         ariaLabel={`Lepas angka ${val}`}
       />
     ) : (
-      <NumberTile key={`slot-empty-${slotIndex}`} value="?" variant="empty" size="sm" />
+      <NumberTile key={`slot-empty-${slotIndex}`} value="?" variant="empty" size="sm" className={styles.weight} />
     );
   };
 
@@ -304,6 +328,7 @@ export function BalanceScaleBoard({
   const renderReplaceSlot = () =>
     placedValue !== null ? (
       <NumberTile
+        className={styles.weight}
         value={placedValue}
         variant={isBalanced ? "emerald" : "amber"}
         size="sm"
@@ -312,8 +337,45 @@ export function BalanceScaleBoard({
         ariaLabel={`Lepas angka ${placedValue}`}
       />
     ) : (
-      <NumberTile value="?" variant="empty" size="sm" />
+      <NumberTile value="?" variant="empty" size="sm" className={styles.weight} />
     );
+
+  function renderFixedWeights(side: "left" | "right", blocks: typeof leftDisplay) {
+    return blocks.map((item) => (
+      <NumberTile
+        key={`${item.origIndex}-${item.isMoved ? "moved" : "fixed"}`}
+        value={<FruitWeight value={item.value} fruit={side === "left" ? "🍎" : "🍊"} />}
+        variant={isBalanced && item.isMoved ? "emerald" : item.isMoved ? "amber" : side === "left" ? "blue" : "coral"}
+        size="sm"
+        className={`${styles.weight} ${item.isMoved ? "" : "border-[#B5925B] bg-[linear-gradient(180deg,#FFFDF5,#FFF4DB)] text-ink shadow-[0_3px_0_#B5925B]"}`}
+        onClick={
+          item.isMoved || canPickBlock(side)
+            ? () => handleBlockClick(side, item.origIndex, item.isMoved)
+            : undefined
+        }
+        title={item.isMoved ? "Ketuk untuk mengembalikan" : undefined}
+      />
+    ));
+  }
+
+  const leftWeights: ReactNode[] = renderFixedWeights("left", leftDisplay);
+  const rightWeights: ReactNode[] = renderFixedWeights("right", rightDisplay);
+  if (mode === "mystery" || mode === "two-scales") {
+    leftWeights.unshift(renderMysteryTile());
+  }
+  if (mode === "fill") {
+    if (slotSide !== "right") leftWeights.push(renderSlot(0));
+    if (slotSide !== "left") rightWeights.push(renderSlot(slotSide === "both" ? 1 : 0));
+    if (slotCount === 2 && slotSide !== "both") {
+      (slotSide === "left" ? leftWeights : rightWeights).push(renderSlot(1));
+    }
+  }
+  if (mode === "two-scales") {
+    (slotSide === "left" ? leftWeights : rightWeights).push(renderSlot(0));
+  }
+  if ((mode === "replace" || mode === "either") && removedBlock) {
+    (removedBlock.side === "left" ? leftWeights : rightWeights).push(renderReplaceSlot());
+  }
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -326,7 +388,7 @@ export function BalanceScaleBoard({
             <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl border border-purple-200 bg-white px-2.5 py-1.5">
               {clueScale.left.map((t, idx) => (
                 <Fragment key={`cl-${idx}`}>
-                  {idx > 0 ? <span className="text-sm font-black text-slate-600">+</span> : null}
+                  {idx > 0 ? <span className="text-sm font-black text-muted">+</span> : null}
                   {renderClueToken(t, idx, mysteryLabel)}
                 </Fragment>
               ))}
@@ -335,7 +397,7 @@ export function BalanceScaleBoard({
             <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl border border-purple-200 bg-white px-2.5 py-1.5">
               {clueScale.right.map((t, idx) => (
                 <Fragment key={`cr-${idx}`}>
-                  {idx > 0 ? <span className="text-sm font-black text-slate-600">+</span> : null}
+                  {idx > 0 ? <span className="text-sm font-black text-muted">+</span> : null}
                   {renderClueToken(t, idx, mysteryLabel)}
                 </Fragment>
               ))}
@@ -344,24 +406,20 @@ export function BalanceScaleBoard({
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-[#c7ded6] bg-[#e6f1e8]">
-        <p role="status" aria-atomic="true" className="px-3 pt-2.5 text-center text-sm font-extrabold">
-          {statusText}
-        </p>
-
-        <div className="relative flex h-56 flex-col items-center justify-end px-3 pb-2">
+      <div className="overflow-hidden rounded-[20px] border-2 border-[#A4C999] bg-[linear-gradient(180deg,#E8F8FF_0%,#F7FDF0_74%,#D8F0C4_100%)]">
+        <div className={styles.arena} data-balance-arena>
           {/* Subtle ground grass strip */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-7 rounded-b-3xl bg-gradient-to-t from-emerald-300/80 to-emerald-200/40"
+            className="absolute inset-x-0 bottom-0 h-7 rounded-b-3xl bg-gradient-to-t from-[#A4D98A] to-[#D8F0C4]"
           />
 
-          <div className="relative z-10 flex h-[155px] w-full max-w-[330px] items-end justify-center">
+          <div className={styles.scale} style={{ "--beam-angle": `${clampedAngle}deg` } as CSSProperties}>
             {/* Scale Pillar & Pedestal SVG */}
             <svg
               aria-hidden="true"
               viewBox="0 0 120 96"
-              className="absolute bottom-0 h-[86px] w-[110px]"
+              className={styles.pedestal}
             >
               <rect
                 x="16"
@@ -392,12 +450,9 @@ export function BalanceScaleBoard({
 
             {/* Rotating Magic Beam */}
             <div
-              style={{ transform: `rotate(${clampedAngle}deg)` }}
               className={[
-                "relative mb-[62px] h-4 w-full rounded-full border-2 motion-safe:transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                isBalanced
-                  ? "border-emerald-800 bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_4px_0_#065F46]"
-                  : "border-amber-800 bg-gradient-to-b from-amber-300 to-amber-600 shadow-[0_4px_0_#92400E]",
+                `${styles.beam} h-3.5 rounded-full border-[2.5px]`,
+                "border-[#6D3D10] bg-linear-to-b from-[#E5A95D] to-[#B56E27] shadow-[0_4px_0_#6D3D10]",
               ].join(" ")}
             >
               {/* Center Crystal Pivot */}
@@ -412,160 +467,47 @@ export function BalanceScaleBoard({
               >
                 {isBalanced ? <GameAssetIcon token="✨" className="size-4" /> : "◆"}
               </div>
+            </div>
 
-              {/* Left Pan */}
-              <div
-                style={{ transform: `rotate(${-clampedAngle}deg)` }}
-                className="absolute -left-2 bottom-4 flex w-[47%] max-w-[134px] origin-bottom flex-col items-center transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-              >
-                <div className="mb-1 flex min-h-[54px] flex-wrap items-center justify-center gap-1">
-                  {mode === "mystery" || mode === "two-scales" ? (
-                    <>
-                      {renderMysteryTile()}
-                      {leftDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                    </>
-                  ) : null}
-
-                  {leftDisplay.map((item, idx) => (
-                    <Fragment key={`l-${item.origIndex}-${item.value}-${item.isMoved ? "m" : "s"}`}>
-                      {idx > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      <NumberTile
-                        value={item.value}
-                        variant={item.isMoved ? (isBalanced ? "emerald" : "amber") : "blue"}
-                        size="sm"
-                        onClick={
-                          item.isMoved || canPickBlock("left")
-                            ? () => handleBlockClick("left", item.origIndex, item.isMoved)
-                            : undefined
-                        }
-                        title={item.isMoved ? "Ketuk untuk mengembalikan" : undefined}
-                      />
-                    </Fragment>
-                  ))}
-
-                  {mode === "fill" && (slotSide === "left" || slotSide === "both") ? (
-                    <>
-                      {leftDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      {renderSlot(0)}
-                      {slotCount === 2 && slotSide === "left" ? (
-                        <>
-                          <span className="text-base font-black text-slate-700">+</span>
-                          {renderSlot(1)}
-                        </>
-                      ) : null}
-                    </>
-                  ) : null}
-
-                  {mode === "two-scales" && slotSide === "left" ? (
-                    <>
-                      <span className="text-base font-black text-slate-700">+</span>
-                      {renderSlot(0)}
-                    </>
-                  ) : null}
-
-                  {(mode === "replace" || mode === "either") && removedBlock?.side === "left" ? (
-                    <>
-                      {leftDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      {renderReplaceSlot()}
-                    </>
-                  ) : null}
+            {/* Left Pan */}
+            <div className={`${styles.pan} ${styles.leftPan}`}>
+              <PanWeights weights={leftWeights} />
+              <div className="relative h-3.5 w-full rounded-b-[18px] border-[2.5px] border-[#7C4107] bg-linear-to-b from-[var(--gold-top)] to-[#E59819] shadow-[0_3px_0_#7C4107] after:absolute after:top-full after:left-1/2 after:h-[18px] after:w-2 after:-translate-x-1/2 after:rounded-b-sm after:border-x-2 after:border-[#6D3D10] after:bg-[#B56E27]" />
+              {showSums && mode !== "mystery" && mode !== "two-scales" ? (
+                <div className="absolute top-full mt-5 rounded-full border-2 border-[#8A5A2B] bg-cream px-2.5 py-0.5 font-display text-xs font-bold text-[var(--text)] shadow-xs">
+                  Total: {leftTotal}
                 </div>
-                <div className="h-4 w-full rounded-b-2xl border-2 border-amber-900 bg-gradient-to-b from-amber-500 to-amber-700 shadow-[0_3px_0_#78350F]" />
-                {showSums && mode !== "mystery" && mode !== "two-scales" ? (
-                  <div className="mt-1.5 rounded-full border-2 border-slate-300 bg-white/95 px-2.5 py-0.5 text-xs font-extrabold text-[var(--text)] shadow-xs">
-                    Total: {leftTotal}
-                  </div>
-                ) : null}
-              </div>
+              ) : null}
+            </div>
 
-              {/* Right Pan */}
-              <div
-                style={{ transform: `rotate(${-clampedAngle}deg)` }}
-                className="absolute -right-2 bottom-4 flex w-[47%] max-w-[134px] origin-bottom flex-col items-center transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-              >
-                <div className="mb-1 flex min-h-[54px] flex-wrap items-center justify-center gap-1">
-                  {rightDisplay.map((item, idx) => (
-                    <Fragment key={`r-${item.origIndex}-${item.value}-${item.isMoved ? "m" : "s"}`}>
-                      {idx > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      <NumberTile
-                        value={item.value}
-                        variant={item.isMoved ? (isBalanced ? "emerald" : "amber") : "coral"}
-                        size="sm"
-                        onClick={
-                          item.isMoved || canPickBlock("right")
-                            ? () => handleBlockClick("right", item.origIndex, item.isMoved)
-                            : undefined
-                        }
-                        title={item.isMoved ? "Ketuk untuk mengembalikan" : undefined}
-                      />
-                    </Fragment>
-                  ))}
-
-                  {mode === "fill" && (slotSide === "right" || slotSide === "both") ? (
-                    <>
-                      {rightDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      {renderSlot(slotSide === "both" ? 1 : 0)}
-                      {slotCount === 2 && slotSide === "right" ? (
-                        <>
-                          <span className="text-base font-black text-slate-700">+</span>
-                          {renderSlot(1)}
-                        </>
-                      ) : null}
-                    </>
-                  ) : null}
-
-                  {mode === "two-scales" && slotSide !== "left" ? (
-                    <>
-                      {rightDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      {renderSlot(0)}
-                    </>
-                  ) : null}
-
-                  {(mode === "replace" || mode === "either") && removedBlock?.side === "right" ? (
-                    <>
-                      {rightDisplay.length > 0 ? (
-                        <span className="text-base font-black text-slate-700">+</span>
-                      ) : null}
-                      {renderReplaceSlot()}
-                    </>
-                  ) : null}
+            {/* Right Pan */}
+            <div className={`${styles.pan} ${styles.rightPan}`}>
+              <PanWeights weights={rightWeights} />
+              <div className="relative h-3.5 w-full rounded-b-[18px] border-[2.5px] border-[#7C4107] bg-linear-to-b from-[var(--gold-top)] to-[#E59819] shadow-[0_3px_0_#7C4107] after:absolute after:top-full after:left-1/2 after:h-[18px] after:w-2 after:-translate-x-1/2 after:rounded-b-sm after:border-x-2 after:border-[#6D3D10] after:bg-[#B56E27]" />
+              {showSums && mode !== "mystery" && mode !== "two-scales" ? (
+                <div className="absolute top-full mt-5 rounded-full border-2 border-[#8A5A2B] bg-cream px-2.5 py-0.5 font-display text-xs font-bold text-[var(--text)] shadow-xs">
+                  Total: {rightTotal}
                 </div>
-                <div className="h-4 w-full rounded-b-2xl border-2 border-amber-900 bg-gradient-to-b from-amber-500 to-amber-700 shadow-[0_3px_0_#78350F]" />
-                {showSums && mode !== "mystery" && mode !== "two-scales" ? (
-                  <div className="mt-1.5 rounded-full border-2 border-slate-300 bg-white/95 px-2.5 py-0.5 text-xs font-extrabold text-[var(--text)] shadow-xs">
-                    Total: {rightTotal}
-                  </div>
-                ) : null}
-              </div>
+              ) : null}
             </div>
           </div>
         </div>
       </div>
 
       <div className="text-center">
-        <p className="mb-1.5 text-sm font-extrabold">{resolvedTrayLabel}</p>
+        <p role="status" aria-atomic="true" className="mb-2 text-center text-[13px] leading-relaxed font-bold text-muted">
+          {statusText}
+        </p>
+        <p className="mb-3 text-sm font-extrabold">{resolvedTrayLabel}</p>
         {choices.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className={styles.tray}>
             {choices.map((choice) => (
               <TactileButton
                 key={choice}
                 data-kiko-target={`weight-${choice}`}
-                variant="amber"
+                variant="surface"
                 size="tile"
+                className="min-w-14! rounded-xl!"
                 aria-label={`Pilih angka ${choice}`}
                 aria-disabled={
                   isBalanced ||
@@ -577,7 +519,7 @@ export function BalanceScaleBoard({
                   onPlaceChoice(choice);
                 }}
               >
-                {choice}
+                <FruitWeight value={choice} fruit="🍐" />
               </TactileButton>
             ))}
           </div>

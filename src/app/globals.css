@@ -1,23 +1,54 @@
 @import "tailwindcss";
 
 :root {
-  --bg-sky: #BAE6FD;
-  --bg-meadow: #DCFCE7;
-  --bg-card: #FFFFFF;
-  --bg-subtle: #F8FAFC;
-  --primary: #4F46E5;
-  --primary-dark: #3730A3;
-  --accent: #F59E0B;
-  --accent-dark: #D97706;
-  --accent-deep: #B45309;
-  --accent-ink: #451A03;
-  --success: #059669;
-  --success-dark: #065F46;
-  --danger: #EF4444;
-  --danger-dark: #B91C1C;
-  --text: #1E293B;
-  --muted: #475569;
-  --border: #CBD5E1;
+  /* Tinta & Permukaan Hangat */
+  --ink: #2B1F16;
+  --ink-forest: #163E35;
+  --ink-muted: #6A5847;
+  --cream: #FFFDF5;
+  --cream-warm: #FFF6E0;
+  --sand-border: #D9BE91;
+  --sand-shadow: #B7945E;
+
+  /* Tombol & Aksen 2.5D */
+  --gold-top: #FFE266;
+  --gold-mid: #FFB824;
+  --gold-deep: #D97706;
+  --gold-outline: #8A4504;
+
+  --emerald-top: #4AE290;
+  --emerald-mid: #16B869;
+  --emerald-deep: #0E7C47;
+  --emerald-outline: #0A5230;
+
+  --coral-top: #FF8E6E;
+  --coral-mid: #F25C3B;
+  --coral-deep: #8A220C;
+
+  --sky-top: #64C8FF;
+  --sky-mid: #2B9BF0;
+  --sky-deep: #1567B2;
+
+  --berry-top: #B88CFF;
+  --berry-mid: #8A54F5;
+  --berry-deep: #5C2DC2;
+  --bg-sky: #B4EAFF;
+  --bg-meadow: #A6F0B4;
+  --bg-card: var(--cream);
+  --bg-subtle: var(--cream-warm);
+  --primary: var(--sky-mid);
+  --primary-dark: var(--sky-deep);
+  --accent: var(--gold-mid);
+  --accent-dark: var(--gold-deep);
+  --accent-deep: var(--gold-outline);
+  --accent-ink: #4A2200;
+  --success: var(--emerald-deep);
+  --success-dark: var(--emerald-outline);
+  --danger: var(--coral-mid);
+  --danger-dark: var(--coral-deep);
+  --text: var(--ink);
+  --muted: var(--ink-muted);
+  --border: var(--sand-border);
   --radius-card: 1.75rem;
   --radius-tile: 1.125rem;
 }
@@ -38,6 +69,11 @@
   --color-danger-dark: var(--danger-dark);
   --color-ink: var(--text);
   --color-muted: var(--muted);
+  --color-cream: var(--cream);
+  --color-cream-warm: var(--cream-warm);
+  --color-sand: var(--sand-border);
+  --color-sand-shadow: var(--sand-shadow);
+  --color-forest: var(--ink-forest);
   --color-border: var(--border);
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
@@ -53,7 +89,7 @@ body {
 }
 
 body {
-  background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 38%, #FEF9C3 76%, #BBF7D0 100%);
+  background: linear-gradient(180deg, #6BD0FF 0%, #B4EAFF 38%, #FFF3C4 76%, #A6F0B4 100%);
   color: var(--text);
   font-family: var(--font-sans);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -82,7 +118,7 @@ h3,
   border-radius: 9999px;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.52) 0%,
     rgba(255, 255, 255, 0.04) 100%
   );
   pointer-events: none;
@@ -119,40 +155,6 @@ h3,
   }
 }
 
-/* Sleek horizontal scrollbar for the level stepper trail */
-.level-stepper-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(14, 116, 144, 0.35) rgba(255, 255, 255, 0.35);
-}
-
-.level-stepper-scroll::-webkit-scrollbar {
-  height: 7px;
-}
-
-.level-stepper-scroll::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.35);
-  border-radius: 9999px;
-}
-
-.level-stepper-scroll::-webkit-scrollbar-thumb {
-  background: rgba(14, 116, 144, 0.35);
-  border-radius: 9999px;
-  border: 1.5px solid transparent;
-  background-clip: padding-box;
-}
-
-.level-stepper-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(14, 116, 144, 0.55);
-  border: 1.5px solid transparent;
-  background-clip: padding-box;
-}
-
-.level-stepper-scroll::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
 @keyframes sparklePulse {
   0%,
   100% {
@@ -164,3 +166,81 @@ h3,
     opacity: 1;
   }
 }
+
+
+@layer components {
+  .toy-face {
+    background: linear-gradient(180deg, var(--toy-top), var(--toy-mid));
+    border: 2.5px solid var(--toy-border);
+    color: var(--toy-ink, var(--ink-forest));
+    box-shadow: 0 5px 0 var(--toy-edge, var(--toy-border)), 0 8px 16px var(--toy-shadow, rgb(43 31 22 / 16%));
+  }
+
+  .toy-sky {
+    --toy-top: var(--sky-top);
+    --toy-mid: var(--sky-mid);
+    --toy-border: var(--sky-deep);
+    --toy-ink: #102D45;
+  }
+
+  .toy-gold {
+    --toy-top: var(--gold-top);
+    --toy-mid: var(--gold-mid);
+    --toy-border: var(--gold-outline);
+    --toy-ink: var(--accent-ink);
+    --toy-shadow: rgb(138 69 4 / 25%);
+  }
+
+  .toy-green {
+    --toy-top: var(--emerald-top);
+    --toy-mid: var(--emerald-mid);
+    --toy-border: var(--emerald-outline);
+    --toy-ink: #103329;
+    --toy-shadow: rgb(10 82 48 / 28%);
+  }
+
+  .toy-coral {
+    --toy-top: var(--coral-top);
+    --toy-mid: var(--coral-mid);
+    --toy-border: var(--coral-deep);
+    --toy-ink: #381408;
+  }
+
+  .toy-cream {
+    --toy-top: var(--cream);
+    --toy-mid: #FFF4DB;
+    --toy-border: #B5925B;
+    --toy-edge: #9D7943;
+    --toy-ink: var(--ink);
+  }
+
+  .toy-press:active:not(:disabled) {
+    transform: translateY(3.5px) scale(0.98);
+    box-shadow: 0 1px 0 var(--toy-edge, var(--toy-border));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toy-press {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+
+    .toy-press:hover:not(:disabled) {
+      translate: 0 -1.5px;
+    }
+
+    .toy-press:active:not(:disabled) {
+      translate: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toy-press:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes bounceCelebrate { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes starBurst { 0% { opacity: 0; transform: scale(0.25) rotate(-25deg); } 70% { opacity: 1; transform: scale(1.22) rotate(8deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+@keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(340px) rotate(520deg); opacity: 0; } }

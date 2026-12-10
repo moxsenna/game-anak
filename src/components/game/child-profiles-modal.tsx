@@ -143,7 +143,7 @@ export function ChildProfilesModal({
                     "flex items-center gap-3 rounded-2xl border-2 p-2.5 transition",
                     isActive
                       ? "border-emerald-600 bg-emerald-50"
-                      : "border-slate-200 bg-white",
+                      : "border-sand bg-white",
                   ].join(" ")}
                 >
                   <span
@@ -199,7 +199,7 @@ export function ChildProfilesModal({
           {profiles.length < MAX_PROFILES ? (
             <form
               onSubmit={(event) => void handleCreate(event)}
-              className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5"
+              className="space-y-3 rounded-2xl border border-sand bg-white p-3.5"
             >
               <h3 className="font-display text-sm font-bold text-[var(--text)]">
                 Tambah Profil ({profiles.length}/{MAX_PROFILES})
@@ -215,7 +215,7 @@ export function ChildProfilesModal({
                     placeholder="Contoh: Bima"
                     value={nickname}
                     onChange={(event) => setNickname(event.currentTarget.value)}
-                    className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-bold text-[var(--text)]"
+                    className="mt-1 min-h-11 w-full rounded-xl border border-sand px-3 text-sm font-bold text-[var(--text)]"
                   />
                 </label>
                 <label className="block text-xs font-bold text-[var(--muted)]">
@@ -223,7 +223,7 @@ export function ChildProfilesModal({
                   <select
                     value={age}
                     onChange={(event) => setAge(Number(event.currentTarget.value))}
-                    className="mt-1 min-h-11 rounded-xl border border-slate-300 bg-white px-2.5 text-sm font-bold text-[var(--text)]"
+                    className="mt-1 min-h-11 rounded-xl border border-sand bg-white px-2.5 text-sm font-bold text-[var(--text)]"
                   >
                     {Array.from({ length: 9 }, (_, i) => i + 4).map((val) => (
                       <option key={val} value={val}>
@@ -248,7 +248,7 @@ export function ChildProfilesModal({
                         "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 text-xl transition",
                         avatarId === item.id
                           ? "border-emerald-700 bg-emerald-100"
-                          : "border-slate-200 bg-slate-50 hover:border-slate-300",
+                          : "border-sand bg-cream hover:border-sand",
                       ].join(" ")}
                     >
                       <span aria-hidden="true" className="flex items-center justify-center">

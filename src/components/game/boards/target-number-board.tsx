@@ -88,7 +88,7 @@ export function TargetNumberBoard({
 
       {/* Bab 7: Distinct combinations progress */}
       {distinctCombos !== undefined && distinctCombos > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-bold text-indigo-800">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#A2CCBD] bg-[#E0F3EC]/70 px-3 py-1.5 text-xs font-bold text-forest">
           <span>
             Kombinasi: {foundCombos.length} / {distinctCombos}
           </span>
@@ -97,7 +97,7 @@ export function TargetNumberBoard({
               {foundCombos.map((sig, idx) => (
                 <span
                   key={idx}
-                  className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 shadow-xs"
+                  className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-semibold text-forest shadow-xs"
                 >
                   {sig.split(",").join(" + ")}
                 </span>
@@ -117,8 +117,8 @@ export function TargetNumberBoard({
 
       {/* Bab 3: Fixed pre-placed cards */}
       {fixedCards && fixedCards.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-          <span className="text-xs font-bold text-slate-600">Kartu Awal:</span>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-sand bg-cream px-3 py-2">
+          <span className="text-xs font-bold text-muted">Kartu Awal:</span>
           {fixedCards.map((val, idx) => (
             <span
               key={idx}
@@ -131,81 +131,91 @@ export function TargetNumberBoard({
       )}
 
       {/* Standard equation strip when no custom signs/blank/fixed override is needed, or as visual summary */}
-      {!allowSubtract && !blankCard && (!fixedCards || fixedCards.length === 0) ? (
-        <TargetEquationStrip
-          pool={pool}
-          selectedIndices={selectedIndices}
-          currentSum={currentSum}
-          requiredCount={requiredCount}
-          isSolved={isSolved}
-          isOver={isOver}
-          showEquationResult={showEquationResult}
-          onToggleIndex={onToggleIndex}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3 py-2.5 shadow-xs">
-          {fixedCards?.map((val, idx) => (
-            <span
-              key={`fixed-${idx}`}
-              className="inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-emerald-300 bg-emerald-50 px-2.5 text-sm font-black text-emerald-800"
-            >
-              {val}
-            </span>
-          ))}
-          {blankCard && (
-            <button
-              type="button"
-              onClick={() => onSelectBlank?.(null)}
-              className={`inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 px-2.5 text-sm font-black transition ${
-                blankValue != null
-                  ? "border-indigo-400 bg-indigo-50 text-indigo-800"
-                  : "border-dashed border-amber-400 bg-amber-50 text-amber-700"
-              }`}
-              title="Kartu kosong"
-            >
-              {blankValue != null ? blankValue : "?"}
-            </button>
-          )}
-          {selectedIndices.map((idx) => {
-            const sign = signs?.[idx] ?? 1;
-            return (
-              <div key={idx} className="inline-flex items-center gap-0.5">
-                {allowSubtract && (
+      <TargetVaultStage
+        target={activeTarget}
+        currentSum={currentSum}
+        selectedCount={selectedIndices.length}
+        requiredCount={requiredCount}
+        isSolved={isSolved}
+        isOver={isOver}
+        isWrong={isWrong}
+      >
+        {!allowSubtract && !blankCard && (!fixedCards || fixedCards.length === 0) ? (
+          <TargetEquationStrip
+            pool={pool}
+            selectedIndices={selectedIndices}
+            currentSum={currentSum}
+            requiredCount={requiredCount}
+            isSolved={isSolved}
+            isOver={isOver}
+            showEquationResult={showEquationResult}
+            onToggleIndex={onToggleIndex}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5">
+            {fixedCards?.map((val, idx) => (
+              <span
+                key={`fixed-${idx}`}
+                className="inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-emerald-300 bg-emerald-50 px-2.5 text-sm font-black text-emerald-800"
+              >
+                {val}
+              </span>
+            ))}
+            {blankCard && (
+              <button
+                type="button"
+                onClick={() => onSelectBlank?.(null)}
+                className={`inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 px-2.5 text-sm font-black transition ${
+                  blankValue != null
+                    ? "border-[#519586] bg-[#E0F3EC] text-forest"
+                    : "border-dashed border-[var(--gold-top)] bg-cream/15 text-[var(--gold-top)]"
+                }`}
+                title="Kartu kosong"
+              >
+                {blankValue != null ? blankValue : "?"}
+              </button>
+            )}
+            {selectedIndices.map((idx) => {
+              const sign = signs?.[idx] ?? 1;
+              return (
+                <div key={idx} className="inline-flex items-center gap-0.5">
+                  {allowSubtract && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSign?.(idx)}
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border text-sm font-black transition ${
+                        sign === -1
+                          ? "border-rose-300 bg-rose-100 text-rose-700"
+                          : "border-emerald-300 bg-emerald-100 text-emerald-700"
+                      }`}
+                      title="Ketuk untuk ganti + / -"
+                    >
+                      {sign === -1 ? "−" : "+"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => onToggleSign?.(idx)}
-                    className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border text-sm font-black transition ${
-                      sign === -1
-                        ? "border-rose-300 bg-rose-100 text-rose-700"
-                        : "border-emerald-300 bg-emerald-100 text-emerald-700"
-                    }`}
-                    title="Ketuk untuk ganti + / -"
+                    onClick={() => onToggleIndex(idx)}
+                    className="inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-emerald-400 bg-emerald-50 px-2.5 text-sm font-black text-emerald-900"
                   >
-                    {sign === -1 ? "−" : "+"}
+                    {pool[idx]}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onToggleIndex(idx)}
-                  className="inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-emerald-400 bg-emerald-50 px-2.5 text-sm font-black text-emerald-900"
-                >
-                  {pool[idx]}
-                </button>
-              </div>
-            );
-          })}
-          {selectedIndices.length === 0 && !blankCard && (!fixedCards || fixedCards.length === 0) && (
-            <span className="text-xs font-semibold text-slate-400">Pilih kartu di bawah…</span>
-          )}
-          {showEquationResult && (
-            <span className="ml-1 text-sm font-black text-slate-700">= {currentSum}</span>
-          )}
-        </div>
-      )}
+                </div>
+              );
+            })}
+            {selectedIndices.length === 0 && !blankCard && (!fixedCards || fixedCards.length === 0) && (
+              <span className="text-xs font-semibold text-cream">Pilih kartu di bawah…</span>
+            )}
+            {showEquationResult && (
+              <span className="ml-1 text-sm font-black text-[var(--gold-top)]">= {currentSum}</span>
+            )}
+          </div>
+        )}
+      </TargetVaultStage>
 
       {/* Bab 4 hint for +/- toggle */}
       {allowSubtract && selectedIndices.length > 0 && (
-        <p className="text-center text-[11px] font-semibold text-slate-500">
+        <p className="text-center text-[11px] font-semibold text-muted">
           Ketuk tombol <span className="font-black text-emerald-700">+</span> /{" "}
           <span className="font-black text-rose-700">−</span> di atas untuk mengubah tanda kartu.
         </p>
@@ -225,7 +235,7 @@ export function TargetNumberBoard({
                   onClick={() => onSelectBlank?.(active ? null : val)}
                   className={`h-9 min-w-10 rounded-xl border-2 px-3 text-sm font-black transition ${
                     active
-                      ? "border-indigo-500 bg-indigo-600 text-white shadow-xs"
+                      ? "border-[#2F8E82] bg-[#1E6B56] text-white shadow-xs"
                       : "border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
                   }`}
                 >
@@ -248,15 +258,15 @@ export function TargetNumberBoard({
           isSolved={isSolved}
         />
       ) : (
-        <div className="flex flex-col gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-3">
+        <div className="flex flex-col gap-2 rounded-2xl border-2 border-sand bg-cream/70 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-600">
+            <span className="text-xs font-bold text-muted">
               {trayLabel ?? "Persediaan Kartu"}
             </span>
             <button
               type="button"
               onClick={onReset}
-              className="text-xs font-bold text-slate-500 hover:text-slate-800"
+              className="text-xs font-bold text-muted hover:text-ink"
             >
               Reset
             </button>
@@ -273,10 +283,10 @@ export function TargetNumberBoard({
                   onClick={() => onToggleIndex(idx)}
                   className={`h-12 min-w-12 rounded-xl border-2 px-3 text-base font-black transition ${
                     isConsumed
-                      ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-300 line-through"
+                      ? "cursor-not-allowed border-sand bg-cream-warm text-sand-shadow line-through"
                       : isSelected
                         ? "border-emerald-500 bg-emerald-500 text-white shadow-sm"
-                        : "border-slate-300 bg-white text-slate-800 hover:border-emerald-400"
+                        : "border-sand bg-white text-ink hover:border-emerald-400"
                   }`}
                 >
                   {num}
@@ -287,15 +297,6 @@ export function TargetNumberBoard({
         </div>
       )}
 
-      <TargetVaultStage
-        target={activeTarget}
-        currentSum={currentSum}
-        selectedCount={selectedIndices.length}
-        requiredCount={requiredCount}
-        isSolved={isSolved}
-        isOver={isOver}
-        isWrong={isWrong}
-      />
     </div>
   );
 }

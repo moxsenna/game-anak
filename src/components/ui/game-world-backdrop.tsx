@@ -5,6 +5,7 @@
 export function GameWorldBackdrop() {
   return (
     <div
+      data-global-game-backdrop
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
     >

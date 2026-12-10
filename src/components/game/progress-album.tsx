@@ -2,34 +2,35 @@ import { GameAssetIcon } from "@/components/game/assets";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import type { getProgressBadges } from "@/lib/progress-badges";
 
-export function ProgressAlbum({ open, onClose, badges }: {
+export function ProgressAlbum({ open, onClose, badges, playerLabel }: {
   open: boolean;
   onClose: () => void;
+  playerLabel?: string;
   badges: ReturnType<typeof getProgressBadges>;
 }) {
+  const unlockedCount = badges.filter(({ unlocked }) => unlocked).length;
   return (
     <ModalDialog
       open={open}
       onClose={onClose}
       title="Album Stiker Kiko"
-      subtitle="Kumpulkan bintang dan selesaikan satu bab untuk membuka stiker."
+      titleDecoration={<GameAssetIcon token="🏆" />}
+      subtitle={`${unlockedCount} dari ${badges.length} stiker sudah terbuka${playerLabel ? ` untuk ${playerLabel}` : ""}.`}
+      appearance="sheet"
+      maxWidthClass="max-w-[332px]"
       align="left"
     >
-      <ul className="grid grid-cols-2 gap-2.5">
+      <ul className="grid grid-cols-3 gap-2">
         {badges.map(({ id, name, token, requirement, unlocked }) => (
           <li
             key={id}
-            className={`grid min-w-0 content-start justify-items-center gap-1.5 rounded-2xl border p-2.5 text-center ${unlocked
-              ? "border-emerald-300 bg-emerald-50"
-              : "border-dashed border-slate-400 bg-white"}`}
+            className={`grid min-w-0 content-start justify-items-center gap-1 rounded-2xl border-2 px-1.5 py-2.5 text-center ${unlocked
+              ? "border-sand bg-cream-warm"
+              : "border-dashed border-sand-shadow bg-[#F4EFE4]"}`}
           >
-            <div className={`grid size-14 place-items-center rounded-[35%] ${unlocked
-              ? "-rotate-6 border-2 border-amber-400 bg-amber-100 shadow-[0_2px_0_#d1a553]"
-              : "bg-slate-100"}`}>
-              <GameAssetIcon token={unlocked ? token : "🔒"} className={unlocked ? "size-9" : "size-6"} />
-            </div>
-            <h3 className="font-display text-base leading-tight font-semibold">{name}</h3>
-            <p className="text-xs font-bold text-[var(--muted)]">
+            <GameAssetIcon token={unlocked ? token : "🔒"} className="size-7" />
+            <h3 className="font-display text-[11px] leading-tight font-bold">{name}</h3>
+            <p className="text-[10px] leading-[1.05] font-bold text-muted">
               {unlocked ? "Sudah didapat" : requirement}
             </p>
           </li>

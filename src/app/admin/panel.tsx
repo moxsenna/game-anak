@@ -1,3 +1,4 @@
+import { GameAssetIcon } from "@/components/game/assets";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -34,7 +35,7 @@ export function Panel({ active, admin, title, description, back, children }: {
             </Link>
           ))}
         </nav>
-        <Link className={styles.publicLink} href="/play">Buka Logiko <span aria-hidden="true">↗</span></Link>
+        <Link className={styles.publicLink} href="/play">Buka Logiko <GameAssetIcon token="↗" /></Link>
       </aside>
       <div className={styles.workspace}>
         <header className={styles.topbar}>

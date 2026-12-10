@@ -1,5 +1,6 @@
 export {
   GameAssetIcon,
+  GameAssetText,
   getGameAssetLabel,
   type GameAssetIconProps,
 } from "./game-asset-icon";

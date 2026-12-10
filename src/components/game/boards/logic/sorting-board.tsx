@@ -8,12 +8,13 @@ import { LogicFeedback, type LogicGameActions } from "./logic-feedback";
 type SortingBoardProps = LogicGameActions & { level: SortingLevel };
 type Feedback = { message: string; wrong?: boolean };
 
-const COLOR = { merah: "bg-[#b44738]", biru: "bg-[#2e5b9b]", hijau: "bg-[#317450]" };
-const SHAPE = {
-  lingkaran: "rounded-full",
-  segitiga: "[clip-path:polygon(50%_0,100%_100%,0_100%)]",
-  persegi: "rounded-md",
+const COLORS = { merah: "#F25C3B", biru: "#2B9BF0", hijau: "#4ACB70" };
+const SHAPES = {
+  lingkaran: { outline: "M32 5a27 27 0 1 0 0 54 27 27 0 1 0 0-54z", gloss: "M12 29c1-8 7-15 17-17" },
+  segitiga: { outline: "M32 6 59 55H5Z", gloss: "M15 47 28 23" },
+  persegi: { outline: "M14 6h36q8 0 8 8v36q0 8-8 8H14q-8 0-8-8V14q0-8 8-8Z", gloss: "M14 30V18q0-4 5-4h17" },
 };
+const BASKET_COLORS = ["primary", "amber", "success"] as const;
 const SIZE = { kecil: "size-7", sedang: "size-11", besar: "size-16" };
 const MINI_SIZE = { kecil: "size-3.5", sedang: "size-5", besar: "size-6" };
 const AXIS = { shape: "bentuk", color: "warna", size: "ukuran" };
@@ -69,28 +70,22 @@ function binaryPrompt({ mode, rule, excludeRule }: SortingLevel) {
   };
 }
 
-function ShapeGlyph({ card, mini = false }: { card: ShapeCard; mini?: boolean }) {
+function ShapeGlyph({ card, mini = false }: { card: Partial<ShapeCard>; mini?: boolean }) {
   const sizes = mini ? MINI_SIZE : SIZE;
+  const shape = SHAPES[card.shape ?? (card.size ? "persegi" : "lingkaran")];
+
   return (
-    <span
-      aria-hidden="true"
-      className={`block shrink-0 ${sizes[card.size ?? "sedang"]} ${COLOR[card.color]} ${SHAPE[card.shape]}`}
-    />
+    <svg aria-hidden="true" viewBox="0 0 64 64" className={`block shrink-0 drop-shadow-[0_3px_0_rgba(43,31,22,0.2)] ${sizes[card.size ?? "sedang"]}`}>
+      <path d={shape.outline} fill={card.color ? COLORS[card.color] : "#E7C99B"} stroke="#2B1F16" strokeWidth="4.5" strokeLinejoin="round" />
+      <path d={shape.gloss} fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.78" />
+    </svg>
   );
 }
 
 function BasketMark({ rule }: { rule?: Partial<ShapeCard> }) {
-  const color = rule?.color ? COLOR[rule.color] : "bg-[#846244]";
-  if (rule?.shape) {
-    return <span aria-hidden="true" className={`block size-4 shrink-0 ${color} ${SHAPE[rule.shape]}`} />;
-  }
-  if (rule?.size) {
-    return <span aria-hidden="true" className={`block shrink-0 rounded-sm ${color} ${MINI_SIZE[rule.size]}`} />;
-  }
-  if (rule?.color) {
-    return <span aria-hidden="true" className={`block size-4 shrink-0 rounded-full ${color}`} />;
-  }
-  return <span aria-hidden="true" className="block h-3.5 w-5 shrink-0 rounded-b-md border-2 border-current" />;
+  return rule && (rule.shape || rule.size || rule.color)
+    ? <ShapeGlyph card={rule} mini />
+    : <span aria-hidden="true" className="block h-3.5 w-5 shrink-0 rounded-b-md border-2 border-current" />;
 }
 
 function SortingProgress({ done, total, label }: { done: number; total: number; label: string }) {
@@ -225,7 +220,7 @@ function RepairBoard({
                         setSelected(selected === index ? null : index);
                         setFeedback({ message: "" });
                       }}
-                      className="flex min-h-11 items-center gap-1.5 rounded-lg border border-[#d8c29e] bg-[#faf3df] px-2 text-left text-xs font-bold enabled:cursor-pointer enabled:hover:bg-[#f2e2b9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 aria-pressed:border-[#795121] aria-pressed:bg-[#f6d889] aria-pressed:ring-1 aria-pressed:ring-[#795121]"
+                      className="flex min-h-11 items-center gap-1.5 rounded-lg border border-[#d8c29e] bg-[#faf3df] px-2 text-left text-xs font-bold enabled:cursor-pointer enabled:hover:bg-[#f2e2b9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-pressed:border-[#795121] aria-pressed:bg-[#f6d889] aria-pressed:ring-1 aria-pressed:ring-[#795121]"
                     >
                       <ShapeGlyph card={items[index].card} mini />
                       <span>{cardLabel(items[index].card)}</span>
@@ -327,13 +322,13 @@ function CardSortingBoard({ level, onMove, onMistake, onSolve }: SortingBoardPro
             </div>
           ) : null}
 
-          <div role="status" aria-atomic="true" className="flex min-h-24 items-center gap-3 rounded-xl border border-[#dbc493] bg-[#f4e7cb] p-2.5 sm:p-3">
-            <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-[#fffdf5]">
+          <div role="status" aria-atomic="true" className="mx-auto flex w-full max-w-36 flex-col items-center gap-0.5 rounded-[20px] border-[3px] border-[var(--gold-deep)] bg-cream p-2.5 text-center shadow-[0_5px_0_#B45309]">
+            <div className="grid size-[58px] shrink-0 place-items-center">
               <ShapeGlyph card={card} />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold">Kartu {cardIndex + 1}</p>
-              <p className="font-display text-lg leading-tight font-bold sm:text-xl">{cardLabel(card)}</p>
+              <p className="font-display text-sm leading-tight font-bold">{cardLabel(card)}</p>
               {firstBasket !== null ? <p className="mt-1 text-xs font-semibold">Pilihan pertama · {firstBasket}</p> : null}
             </div>
           </div>
@@ -351,12 +346,11 @@ function CardSortingBoard({ level, onMove, onMistake, onSolve }: SortingBoardPro
             </h2>
             {activeBins?.length ? (
               <div className={`grid gap-2 ${activeBins.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-                {activeBins.map((bin) => (
+                {activeBins.map((bin, index) => (
                   <TactileButton
                     key={bin.label}
-                    variant="amber"
-                    glossy={false}
-                    className="min-h-16 min-w-0 px-1.5! py-2! text-sm!"
+                    variant={BASKET_COLORS[index % BASKET_COLORS.length]}
+                    className="min-h-16 min-w-0 rounded-t-[15px]! rounded-b-[18px]! px-1.5! py-2! text-sm!"
                     aria-label={`Kotak ${bin.label}`}
                     onClick={() => chooseBasket(bin.label, matchesRule(card, bin.rule))}
                   >
@@ -371,10 +365,10 @@ function CardSortingBoard({ level, onMove, onMistake, onSolve }: SortingBoardPro
               <>
                 {detail ? <p id="sorting-rule-detail" className="text-sm leading-snug font-semibold">{detail}</p> : null}
                 <div className="grid grid-cols-2 gap-2">
-                  <TactileButton variant="amber" glossy={false} className="min-h-14" data-kiko-target="yes" onClick={() => answer(true)}>
+                  <TactileButton variant="success" className="min-h-14" data-kiko-target="yes" onClick={() => answer(true)}>
                     Ya
                   </TactileButton>
-                  <TactileButton variant="amber" glossy={false} className="min-h-14" data-kiko-target="no" onClick={() => answer(false)}>
+                  <TactileButton variant="danger" className="min-h-14" data-kiko-target="no" onClick={() => answer(false)}>
                     Tidak
                   </TactileButton>
                 </div>

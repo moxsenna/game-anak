@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { useRef, useState, type CSSProperties } from "react";
+import { PuzzleTray } from "@/components/game/foundation/puzzle-parts";
+import { TactileButton } from "@/components/ui/tactile-button";
 import { cellKey, cellsAt, filledCells, rotatedPiece, type Cell, type ShapesLevel } from "@/lib/challenge-rules";
 import { LogicFeedback, type LogicGameActions } from "../logic/logic-feedback";
 import { PuzzleDragArea } from "./puzzle-drag-area";
 import styles from "./challenge-board.module.css";
 
-const PIECE_STYLES = [styles.piece1, styles.piece2, styles.piece3];
+const PIECE_STYLES = [styles.piece1, styles.piece2, styles.piece3, styles.piece4, styles.piece5];
 
 function PiecePreview({ cells, index }: { cells: Cell[]; index: number }) {
   return (
@@ -20,6 +21,9 @@ function PiecePreview({ cells, index }: { cells: Cell[]; index: number }) {
 }
 
 export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: ShapesLevel } & LogicGameActions) {
+  const assembly = useRef<HTMLDivElement>(null);
+  const [dragSize, setDragSize] = useState<{ width: number; height: number }>();
+  const [dragPreview, setDragPreview] = useState<{ piece: number; anchor?: Cell }>();
   const [selected, setSelected] = useState(0);
   const [turns, setTurns] = useState<Record<number, number>>({});
   const [placed, setPlaced] = useState<Array<Cell[] | null>>(() => level.pieces.map(() => null));
@@ -28,6 +32,8 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
   const [wrong, setWrong] = useState(false);
   const target = filledCells(level.target);
   const targetKeys = new Set(target.map(cellKey));
+  const boardCells = level.target.flatMap((row, y) => Array.from(row, (_, x) => ({ x, y })));
+  const columns = Math.max(...level.target.map((row) => row.length));
   const occupied = new Map(placed.flatMap((cells, index) => cells?.map((cell) => [cellKey(cell), index] as const) ?? []));
   const solved = occupied.size === target.length;
 
@@ -36,16 +42,21 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
   }
 
   const activePieceValid = selected >= 0 && selected < level.pieces.length && placed[selected] === null;
-  const previewKeys = (() => {
-    if (!hoveredAnchor || !activePieceValid || solved) return new Set<string>();
-    const cells = cellsAt(pieceCells(selected), hoveredAnchor);
-    const fits = cells.every((cell) => {
+  function canFit(cells: readonly Cell[], piece: number) {
+    return cells.every((cell) => {
       const key = cellKey(cell);
       const owner = occupied.get(key);
-      return targetKeys.has(key) && (owner === undefined || owner === selected);
+      return targetKeys.has(key) && (owner === undefined || owner === piece);
     });
-    return fits ? new Set(cells.map(cellKey)) : new Set<string>();
-  })();
+  }
+
+  const previewPiece = dragPreview?.piece ?? selected;
+  const previewAnchor = dragPreview ? dragPreview.anchor : hoveredAnchor;
+  const projected = previewAnchor && !solved && (dragPreview || activePieceValid)
+    ? cellsAt(pieceCells(previewPiece), previewAnchor)
+    : [];
+  const previewKeys = new Set(projected.map(cellKey));
+  const fits = canFit(projected, previewPiece);
 
   function tapCell(anchor: Cell) {
     const pieceOnCell = occupied.get(cellKey(anchor));
@@ -64,11 +75,7 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
 
   function placePiece(piece: number, anchor: Cell) {
     const cells = cellsAt(pieceCells(piece), anchor);
-    if (cells.some((cell) => {
-      const key = cellKey(cell);
-      const owner = occupied.get(key);
-      return !targetKeys.has(key) || (owner !== undefined && owner !== piece);
-    })) {
+    if (!canFit(cells, piece)) {
       setMessage("Keping belum pas di cetakan. Coba putar keping atau pilih petak lain.");
       setWrong(true);
       onMistake();
@@ -103,56 +110,70 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
   return (
     <PuzzleDragArea
       className={styles.shapeDragArea}
-      snapToTarget
       onDragStart={() => {
+        const size = assembly.current?.querySelector("button")?.getBoundingClientRect();
+        if (size) setDragSize({ width: size.width, height: size.height });
+        setHoveredAnchor(null);
         setMessage("");
         setWrong(false);
       }}
+      onDragPreview={(piece, destination) => {
+        const anchor = boardCells.find((cell) => cellKey(cell) === destination);
+        setDragPreview(piece === null ? undefined : { piece: Number(piece), anchor });
+      }}
       onDrop={(piece, destination) => {
-        const anchor = target.find((cell) => cellKey(cell) === destination);
+        const anchor = boardCells.find((cell) => cellKey(cell) === destination);
         if (anchor) placePiece(Number(piece), anchor);
       }}
-      preview={(piece) => <PiecePreview cells={pieceCells(Number(piece))} index={Number(piece)} />}
+      preview={(piece) => (
+        <span style={dragSize ? { "--drag-cell-width": dragSize.width + "px", "--drag-cell-height": dragSize.height + "px" } as CSSProperties : undefined}>
+          <PiecePreview cells={pieceCells(Number(piece))} index={Number(piece)} />
+        </span>
+      )}
     >
-      <PuzzleSurface className="p-3.5">
+      <div className={styles.shapeStage}>
         <div
+          ref={assembly}
           role="group"
           aria-label="Cetakan"
+          style={{ "--shape-columns": columns } as CSSProperties}
           className={styles.assembly}
           onMouseLeave={() => setHoveredAnchor(null)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setHoveredAnchor(null);
+          }}
         >
-          {target.map((cell) => {
+          {boardCells.map((cell) => {
             const key = cellKey(cell);
             const owner = occupied.get(key);
-            const isPreview = owner === undefined && previewKeys.has(key);
+            const fit = previewKeys.has(key) ? fits ? "fits" : "blocked" : undefined;
+            const position = { gridColumn: cell.x + 1, gridRow: cell.y + 1 };
+            if (!targetKeys.has(key)) {
+              return <span key={key} aria-hidden="true" className={styles.pegHole} data-fit={fit} data-puzzle-drop={solved ? undefined : key} style={position} />;
+            }
             const label = `Baris ${cell.y + 1}, kolom ${cell.x + 1}`;
             return (
               <button
                 key={key}
                 data-kiko-target={`cell-${key}`}
+                data-fit={fit}
                 type="button"
                 disabled={solved}
                 data-puzzle-drop={solved ? undefined : key}
                 data-puzzle-drag={solved || owner === undefined ? undefined : String(owner)}
                 aria-label={owner === undefined ? label : `${label}, lepas ${level.pieces[owner].label}`}
-                className={`${styles.control} ${
-                  owner !== undefined
-                    ? `${styles.filled} ${PIECE_STYLES[owner % PIECE_STYLES.length]}`
-                    : isPreview
-                      ? styles.previewCell
-                      : ""
-                }`}
-                style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }}
+                className={`${styles.control} ${owner !== undefined ? `${styles.filled} ${PIECE_STYLES[owner % PIECE_STYLES.length]}` : ""}`}
+                style={position}
                 onMouseEnter={() => setHoveredAnchor(cell)}
                 onFocus={() => setHoveredAnchor(cell)}
                 onClick={() => tapCell(cell)}
               >
-                {owner === undefined ? "" : owner + 1}
+                <span aria-hidden="true">{owner === undefined ? "+" : owner + 1}</span>
               </button>
             );
           })}
         </div>
-      </PuzzleSurface>
+      </div>
 
       <p className="text-center text-xs font-bold text-[var(--muted)]">
         {activePieceValid
@@ -162,25 +183,28 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
 
       <PuzzleTray label="Keping bentuk">
         {level.pieces.map((piece, index) => (
-          <PuzzleChoice
+          <TactileButton
             key={piece.label}
-            label={piece.label + ". " + describePiece(pieceCells(index))}
-            state={placed[index] ? "correct" : selected === index ? "selected" : "default"}
-            dragId={placed[index] || solved ? undefined : String(index)}
+            variant={selected === index && !placed[index] ? "amber" : "surface"}
+            aria-label={piece.label + ". " + (placed[index] ? "Sudah terpasang." : describePiece(pieceCells(index)))}
+            aria-pressed={selected === index && !placed[index]}
+            disabled={Boolean(placed[index]) || solved}
+            data-puzzle-drag={placed[index] || solved ? undefined : String(index)}
             className="min-h-13 px-3 py-2"
-            onPick={placed[index] || solved ? undefined : () => { setSelected(index); setWrong(false); setMessage(""); onMove(); }}
+            onClick={() => { setSelected(index); setWrong(false); setMessage(""); onMove(); }}
           >
             {placed[index] ? `${index + 1} ✓` : <PiecePreview cells={pieceCells(index)} index={index} />}
-          </PuzzleChoice>
+          </TactileButton>
         ))}
-        <PuzzleChoice
+        <TactileButton
+          variant="surface"
           disabled={solved || !activePieceValid}
-          tutorialTarget="rotate"
+          data-kiko-target="rotate"
           className="min-h-13 px-3.5 text-sm"
-          onPick={solved || !activePieceValid ? undefined : rotate}
+          onClick={rotate}
         >
           ↻ Putar
-        </PuzzleChoice>
+        </TactileButton>
       </PuzzleTray>
       <LogicFeedback message={message} wrong={wrong} />
     </PuzzleDragArea>

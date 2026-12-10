@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { childProfiles } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { hasChildDataConsent } from "@/lib/child-data-consent";
+import { ensureDefaultChildProfile } from "@/lib/default-child-profile";
 
 const MAX_PROFILES_PER_PARENT = 3;
 
@@ -21,26 +22,15 @@ export async function GET(request: Request) {
   }
 
   const db = getDb();
-  let profiles = await db
+  const profiles = await db
     .select()
     .from(childProfiles)
     .where(eq(childProfiles.parentUserId, session.user.id))
     .orderBy(asc(childProfiles.createdAt));
 
-  if (profiles.length === 0) {
-    const [created] = await db
-      .insert(childProfiles)
-      .values({
-        parentUserId: session.user.id,
-        nickname: "Petualang Cilik",
-        avatarId: "kiko",
-        age: 7,
-      })
-      .returning();
-    if (created) profiles = [created];
-  }
-
-  return NextResponse.json({ profiles });
+  return NextResponse.json({
+    profiles: profiles.length > 0 ? profiles : [await ensureDefaultChildProfile(db, session.user.id)],
+  });
 }
 
 interface CreateProfileBody {

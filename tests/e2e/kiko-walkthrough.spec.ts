@@ -22,7 +22,7 @@ for (const [mode, steps] of Object.entries(KIKO_WALKTHROUGHS)) {
     await expect(guide).toHaveCount(0);
     await expect(spotlight).toHaveCount(0);
     await result.getByRole("button", { name: /Lanjut/ }).click();
-    await expect(page.getByRole("button", { name: "Pilih Level 2", exact: true })).toHaveAttribute("aria-current", "step");
+    await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 2");
     await expect(guide).toHaveCount(0);
   });
 }

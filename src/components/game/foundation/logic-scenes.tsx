@@ -19,9 +19,9 @@ const TERRAIN: Record<string, { label: string; mark: string; color: string }> = 
   "<": { label: "Jalur ke kiri", mark: "←", color: "bg-green-100 text-green-950" },
   "^": { label: "Jalur ke atas", mark: "↑", color: "bg-green-100 text-green-950" },
   v: { label: "Jalur ke bawah", mark: "↓", color: "bg-green-100 text-green-950" },
-  "1": { label: "Pos pertama", mark: "1", color: "bg-indigo-100 text-indigo-950" },
-  "2": { label: "Pos kedua", mark: "2", color: "bg-indigo-100 text-indigo-950" },
-  "3": { label: "Pos ketiga", mark: "3", color: "bg-indigo-100 text-indigo-950" },
+  "1": { label: "Pos pertama", mark: "1", color: "bg-[#CBEFE9] text-forest" },
+  "2": { label: "Pos kedua", mark: "2", color: "bg-[#CBEFE9] text-forest" },
+  "3": { label: "Pos ketiga", mark: "3", color: "bg-[#CBEFE9] text-forest" },
 };
 
 type Point = { x: number; y: number };

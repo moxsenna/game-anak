@@ -32,4 +32,14 @@ describe("level catalog", () => {
     expect(evaluateTargetSelection(target, [0, 1], { signs: { 1: -1 }, blankValue: 3 }).isSolved).toBe(true);
     expect(comboSignature(target.pool, [1, 0], { 1: -1 })).toBe("-5,10");
   });
+
+  it("waits for the blank card before judging the sum at the required card count", () => {
+    const target = TARGET_LEVELS[110];
+    const cards = [target.pool.indexOf(8), target.pool.indexOf(14)];
+
+    expect(evaluateTargetSelection(target, cards)).toMatchObject({ isSolved: false, isWrong: false });
+    expect(evaluateTargetSelection(target, cards, { blankValue: 5 })).toMatchObject({ isSolved: false, isWrong: true });
+    expect(evaluateTargetSelection(target, cards, { blankValue: 4 }).isSolved).toBe(true);
+    expect(evaluateTargetSelection(target, [...cards, target.pool.indexOf(6)]).isWrong).toBe(true);
+  });
 });

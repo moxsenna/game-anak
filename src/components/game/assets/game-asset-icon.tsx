@@ -11,9 +11,6 @@ export interface GameAssetIconProps {
   title?: string;
 }
 
-/**
- * Renders any game emoji/pictograph token as a custom-coded SVG illustration.
- */
 export function GameAssetIcon({
   token,
   className = "inline-block size-[1.15em] shrink-0 align-middle",
@@ -21,8 +18,22 @@ export function GameAssetIcon({
   title,
 }: GameAssetIconProps) {
   const entry = lookupGameAsset(token);
-  if (!entry) {
-    return <span>{token}</span>;
+  if (!entry) return <span>{token}</span>;
+
+  if (entry.href.endsWith(".webp")) {
+    return (
+      // Offline-friendly, pre-sized artwork served directly by the game cache.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={entry.href}
+        width={size ?? 128}
+        height={size ?? 128}
+        alt={title ?? ""}
+        className={`object-contain ${className}`}
+        decoding="async"
+        draggable={false}
+      />
+    );
   }
 
   return (
@@ -37,5 +48,16 @@ export function GameAssetIcon({
     >
       <use href={entry.href} width="64" height="64" />
     </svg>
+  );
+}
+
+const PICTOGRAPH = /(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)/u;
+
+/** Illustrates pictographs embedded in level hints while preserving the surrounding text. */
+export function GameAssetText({ text }: { text: string }) {
+  return text.split(PICTOGRAPH).map((part, index) =>
+    index % 2 === 1 && lookupGameAsset(part) ? (
+      <GameAssetIcon key={index} token={part} title={getGameAssetLabel(part)} />
+    ) : part,
   );
 }

@@ -51,7 +51,7 @@ interface TargetExample {
 const TARGET_EXAMPLES: Record<TargetVariantId, TargetExample> = {
   free: {
     id: "free",
-    label: "🎯 Bebas Kartu (12)",
+    label: "Bebas Kartu (12)",
     title: "Capai Angka 12!",
     hint: "Gabungkan kartu angka hingga jumlahnya tepat 12.",
     target: 12,
@@ -86,7 +86,7 @@ interface PatternExample {
 const PATTERN_EXAMPLES: Record<PatternVariantId, PatternExample> = {
   number: {
     id: "number",
-    label: "🔢 Pola Angka",
+    label: "Pola Angka",
     title: "Sambung Jembatan!",
     hint: "Amati selisih tiap batu: 2, 4, 6, ?, 10",
     sequence: [2, 4, 6, null, 10],
@@ -97,7 +97,7 @@ const PATTERN_EXAMPLES: Record<PatternVariantId, PatternExample> = {
   },
   shape: {
     id: "shape",
-    label: "🔺 Pola Bentuk",
+    label: "Pola Bentuk",
     title: "Lengkapi Pola Bentuk!",
     hint: "Perhatikan urutannya: 🔺, 🔵, 🔺, ?, 🔺",
     sequence: ["🔺", "🔵", "🔺", null, "🔺"],
@@ -248,7 +248,6 @@ export default function ComponentsPreviewPage() {
             levelTag={`LEVEL ${currentStep} • TIMBANGAN AJAIB`}
             title="Seimbangkan Timbangan!"
             hint={BALANCE_LEVEL.hint}
-            tagTone="indigo"
             mascotPose={
               balanceChoice === null
                 ? "berpikir"
@@ -283,7 +282,6 @@ export default function ComponentsPreviewPage() {
             levelTag={`LEVEL ${currentStep} • JEMBATAN POLA`}
             title={activePattern.title}
             hint={activePattern.hint}
-            tagTone="amber"
           >
             <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-amber-200 bg-amber-50 p-1">
               {(["number", "shape"] as const).map((variantId) => {
@@ -344,7 +342,6 @@ export default function ComponentsPreviewPage() {
             levelTag={`LEVEL ${currentStep} • TARGET ANGKA`}
             title={activeTarget.title}
             hint={activeTarget.hint}
-            tagTone="emerald"
             mascotPose={
               isTargetSolved
                 ? "merayakan"
@@ -401,7 +398,6 @@ export default function ComponentsPreviewPage() {
             levelTag="DESIGN SYSTEM • PRIMITIF"
             title="Komponen UI & Modal"
             hint="Ketuk tombol di bawah untuk menguji animasi dan suara modal."
-            tagTone="indigo"
           >
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap justify-center gap-2">

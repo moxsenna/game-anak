@@ -16,7 +16,7 @@ export function DirectionPad({ onMove, disabled = false }: { onMove: (direction:
     <div
       role="group"
       aria-label="Arah gerak Kiko"
-      className="mx-auto grid w-full max-w-48 grid-cols-3 gap-2 pb-1"
+      className="mx-auto grid w-full max-w-[156px] grid-cols-3 gap-1.5 pb-1"
       onKeyDown={(event) => {
         const direction = DIRECTIONS.find(({ key }) => event.key === key);
         if (direction) {
@@ -31,9 +31,9 @@ export function DirectionPad({ onMove, disabled = false }: { onMove: (direction:
         <TactileButton
           key={direction.key}
           data-kiko-target={direction.key}
-          variant="amber"
+          variant="primary"
           size="md"
-          className={`min-h-12 px-1! py-1! text-2xl! ${direction.key === "ArrowUp" ? "col-start-2 row-start-1" : "row-start-2"}`}
+          className={`min-h-12 rounded-[15px]! px-1! py-1! text-2xl! aria-disabled:opacity-60 ${direction.key === "ArrowUp" ? "col-start-2 row-start-1" : "row-start-2"}`}
           aria-label={direction.label}
           aria-disabled={disabled}
           onClick={() => {

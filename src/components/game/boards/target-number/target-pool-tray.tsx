@@ -25,16 +25,16 @@ export function TargetPoolTray({
   return (
     <div className="text-center">
       {trayLabel ? <p className="mb-2 text-sm font-bold">{trayLabel}</p> : null}
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2.5">
         {pool.map((num, idx) => {
           const isSelected = selectedIndices.includes(idx);
           return (
             <TactileButton
               key={`pool-${idx}-${num}`}
               data-kiko-target={`card-${idx}`}
-              variant={isSelected ? "primary" : "amber"}
+              variant="amber"
               size="tile"
-              className="h-13! min-w-11! flex-[1_1_44px] px-2!"
+              className="h-13! min-w-11! flex-[1_1_44px] px-2! aria-pressed:ring-2 aria-pressed:ring-forest aria-pressed:ring-offset-2"
               aria-disabled={isSolved}
               onClick={() => {
                 if (!isSolved) onToggleIndex(idx);

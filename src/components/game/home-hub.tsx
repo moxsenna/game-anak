@@ -3,24 +3,33 @@
 import Link from "next/link";
 import { GameLink } from "./game-link";
 import { useState } from "react";
-import {
-  ChildProfilesModal,
-  GameHud,
-  InstallGuideModal,
-  ModuleCard,
-  PaidUnlockFlow,
-  ParentAuthModal,
-} from "@/components/game";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { TactileButton } from "@/components/ui/tactile-button";
+import { ChildProfilesModal } from "./child-profiles-modal";
+import { GameHud } from "./game-hud";
+import { InstallGuideModal } from "./install-guide-modal";
+import { ModuleCard } from "./module-card";
+import { PaidUnlockFlow } from "./paid-unlock-flow";
+import { ParentAuthModal } from "./parent-auth-modal";
 import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
-import { CHALLENGE_WORLD_IDS } from "@/lib/game-types";
+import { CHALLENGE_WORLD_IDS, type GameModuleId } from "@/lib/game-types";
+import { WORLD_ORDER } from "@/lib/world-presentation";
 import { getProgressBadges } from "@/lib/progress-badges";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
 import { GameAssetIcon } from "./assets";
 import { KikoMascot } from "./kiko-mascot";
 import { ProgressAlbum } from "./progress-album";
+
+const CTA_WORLD_NAMES: Record<GameModuleId, string> = {
+  balance: "Timbangan", pattern: "Jembatan", target: "Target", maze: "Jejak Kiko",
+  sorting: "Bentuk", story: "Cerita", detective: "Detektif", shapes: "Bengkel",
+  machine: "Mesin", trains: "Gerbong", rainbow: "Pelangi", stars: "Bintang",
+};
+
+const challengeIds = new Set<string>(CHALLENGE_WORLD_IDS);
 
 export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const audio = useGameAudio();
@@ -32,6 +41,8 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showProfilesModal, setShowProfilesModal] = useState(false);
   const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
+  const [showParent, setShowParent] = useState(false);
+  const [selectedTab, setSelectedTab] = useState(0);
   const badges = getProgressBadges(totalStars, progress.completed);
   const unlockedStickers = badges.filter(({ unlocked }) => unlocked).length;
 
@@ -39,13 +50,19 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
     const completedIds = new Set(progress.completed[world.id]);
     return {
       ...world,
+      stars: world.levelIds.reduce((sum, id) => sum + (progress.starsByModule[world.id][id] ?? 0), 0),
       completed: world.levelIds.filter((id) => completedIds.has(id)).length,
+      nextLevel: (isPaidUnlocked ? world.levelIds : world.freeLevelIds).find((id) => !completedIds.has(id)),
       remainingFreeLevels: world.freeLevelIds.filter((id) => !completedIds.has(id)).length,
     };
   });
-  const challengeIds = new Set<string>(CHALLENGE_WORLD_IDS);
-  const mainWorlds = worlds.filter((world) => !challengeIds.has(world.id));
-  const challenges = worlds.filter((world) => challengeIds.has(world.id));
+  const displayWorlds = worlds.toSorted((a, b) => WORLD_ORDER.indexOf(a.id) - WORLD_ORDER.indexOf(b.id));
+  const mainWorlds = displayWorlds.filter((world) => !challengeIds.has(world.id));
+  const challenges = displayWorlds.filter((world) => challengeIds.has(world.id));
+  const tabs = [
+    { label: "Dunia Utama", icon: "🌟", items: mainWorlds },
+    { label: "Tantangan", icon: "⚡", items: challenges },
+  ];
   const unfinished = worlds.filter((world) => isPaidUnlocked
     ? world.completed < world.levelIds.length
     : world.remainingFreeLevels > 0);
@@ -53,171 +70,195 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
     unfinished.find((world) => world.id === progress.lastCompletedWorld && world.completed > 0) ??
     unfinished.find((world) => world.completed > 0) ??
     unfinished[0];
+  const openProfiles = () => {
+    audio.playTap();
+    void childProfiles.refresh();
+    setShowProfilesModal(true);
+  };
   const hasProgress = worlds.some((world) => world.completed > 0);
   const action = !nextWorld ? "Pilih Dunia"
     : !hasProgress ? "Mulai Main"
       : nextWorld.completed > 0 ? "Lanjut Main" : "Coba Dunia Lain";
 
   return (
-    <div className="flex flex-1 flex-col items-center px-4 py-4 sm:py-8">
-      <main className="flex w-full max-w-md flex-col gap-5">
+    <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
+      <main id="game-content" tabIndex={-1} className="flex w-full flex-col">
         <GameHud
           stars={totalStars}
           showBackButton={false}
-          playerLabel={childProfiles.activeProfile?.nickname}
+          playerLabel={childProfiles.activeProfile?.nickname ?? "Pemain"}
           playerAvatar={
             childProfiles.activeProfile
               ? getChildAvatarIcon(childProfiles.activeProfile.avatarId)
               : undefined
           }
-          onPlayerClick={
-            childProfiles.activeProfile
-              ? () => {
-                  audio.playTap();
-                  void childProfiles.refresh();
-                  setShowProfilesModal(true);
-                }
-              : undefined
-          }
+          onPlayerClick={openProfiles}
           isMuted={audio.isMuted}
           onToggleMute={audio.toggleMute}
+          stickerCount={unlockedStickers}
+          stickerTotal={badges.length}
+          onOpenAlbum={() => {
+            audio.playTap();
+            setShowAlbum(true);
+          }}
+          onOpenParent={() => {
+            audio.playTap();
+            setShowParent(true);
+          }}
         />
 
-        <section className="relative isolate overflow-hidden rounded-[26px] bg-[#164e43] px-4 pt-5 pb-4 text-amber-50 shadow-[0_8px_24px_rgba(20,77,64,0.22)]">
-          <div aria-hidden="true" className="absolute -top-12 -right-12 -z-10 size-64 rounded-full bg-[#26705b]" />
-          <div aria-hidden="true" className="absolute -bottom-20 -left-14 -z-10 h-44 w-72 rotate-12 rounded-[50%] bg-[#1e6551]" />
-          <div className="flex min-h-36 items-center">
-            <div className="relative z-10 min-w-0 flex-1 pb-2">
-              <h1 className="sr-only">Logiko</h1>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/logiko-logo.svg"
-                alt="Logiko"
-                className="h-14 w-auto max-w-full sm:h-16"
-              />
-              <p className="mt-2.5 text-sm font-bold text-[#d4edcb]">
-                Ayo pecahkan teka-teki bersama Kiko!
+        <section className="relative isolate mt-4 mb-5 overflow-hidden rounded-[26px] border-[3px] border-[#0B3027] bg-[linear-gradient(155deg,#1E6B56_0%,#134A3D_100%)] px-3.5 pt-3.5 pb-[13px] shadow-[0_6px_0_#0B3027,0_12px_24px_rgba(11,48,39,0.28)]">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-[55px] -right-10 -z-10 size-[170px] rounded-full bg-[#6EE7B7]/12" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-[35px] -left-[30px] -z-10 h-[90px] w-[140px] rounded-[50%] bg-[#6EE7B7]/12" />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h1>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/logiko-logo.svg" alt="Logiko" className="h-[42px] w-auto max-w-full object-contain object-left drop-shadow-[0_3px_0_rgba(11,48,39,0.45)]" />
+              </h1>
+              <p className="mt-1.5 text-[12.5px] leading-[1.3] font-extrabold text-[#D7F7DC]">
+                {childProfiles.activeProfile ? `Halo ${childProfiles.activeProfile.nickname}! ` : ""}
+                {worlds.length > 0 ? `Pilih salah satu dari ${worlds.length} dunia Logiko!` : "Ayo pecahkan teka-teki bersama Kiko!"}
               </p>
             </div>
             <KikoMascot
               pose="menyapa"
-              animated
               alt="Kiko si Kancil"
-              size={172}
-              className="aspect-square h-auto w-[39%] shrink-0 object-contain drop-shadow-[0_8px_8px_rgba(11,44,35,0.28)]"
+              size={106}
+              className="-mt-1.5 -mr-1 -mb-2 size-[106px] shrink-0 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.3)] motion-safe:animate-float-slow"
             />
           </div>
           <GameLink
             href={nextWorld?.href ?? "/play#worlds-heading"}
+            aria-label={action}
             onNavigate={nextWorld ? audio.playWelcome : undefined}
-            className="game-gloss font-display mt-2 flex min-h-13 items-center justify-center gap-2 rounded-2xl border-2 border-amber-700 bg-amber-300 px-4 text-xl font-semibold text-amber-950 shadow-[0_4px_0_#a96217] transition-transform hover:-translate-y-0.5 active:translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-100"
+            className="toy-face toy-gold toy-press game-gloss font-display mt-2.5 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[18px] px-2.5 py-[11px] text-[clamp(14px,4.55vw,17px)] leading-none font-bold focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-amber-100"
           >
-            <span className="relative z-10">{action}</span>
-            <span aria-hidden="true" className="relative z-10">→</span>
+            <GameAssetIcon token="▶" className="relative z-10 size-4" />
+            <span className="relative z-10 shrink-0 uppercase">{action}</span>
+            {nextWorld?.nextLevel !== undefined ? (
+              <span aria-hidden="true" title={nextWorld.title} className="relative z-10 min-w-0 truncate rounded-full bg-[#8A4504]/18 px-2 py-0.5 font-sans text-[11px] leading-tight font-black">
+                {CTA_WORLD_NAMES[nextWorld.id]} · Lv {nextWorld.nextLevel}
+              </span>
+            ) : null}
           </GameLink>
         </section>
 
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border border-emerald-800/25 bg-[#fffaf0] px-3.5 py-2.5 text-left text-emerald-950 shadow-[0_2px_0_#ccd8bc] hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900"
-          onClick={() => {
-            audio.playTap();
-            setShowAlbum(true);
-          }}
-        >
-          <GameAssetIcon token="🏆" className="size-8" />
-          <span className="min-w-0 flex-1">
-            <span className="font-display block text-lg leading-tight font-semibold">Album Stiker Kiko</span>
-            <span className="block text-xs font-bold text-emerald-800">{unlockedStickers} dari {badges.length} stiker</span>
-          </span>
-          <span aria-hidden="true" className="text-lg font-bold">→</span>
-        </button>
-
         <section aria-labelledby="worlds-heading">
-          <h2 id="worlds-heading" tabIndex={-1} className="mb-2 scroll-mt-4 px-1 text-xl font-semibold">Pilih Dunia</h2>
-          {worlds.length === 0 ? <p className="rounded-2xl bg-white/75 p-4 text-sm">Belum ada dunia yang tersedia. Coba lagi nanti, ya.</p> : null}
-          {mainWorlds.length > 0 && challenges.length > 0 ? (
-            <a href="#tantangan" className="mb-2 inline-flex min-h-11 items-center px-1 text-sm font-bold text-emerald-950 underline">Lihat tantangan tambahan ↓</a>
-          ) : null}
-          {[{ label: "Dunia utama", id: "dunia-utama", items: mainWorlds }, { label: "Tantangan tambahan", id: "tantangan", items: challenges }].map(({ label, id, items }) => items.length ? (
-            <div key={id} className="mb-4 grid gap-2.5">
-              <h3 id={id} tabIndex={-1} className="scroll-mt-4 px-1 text-sm font-bold">{label}</h3>
-              {items.map((world) => (
-                <ModuleCard
-                  key={world.id}
-                  module={world}
-                  totalLevels={world.levelIds.length}
-                  completedLevels={world.completed}
-                  remainingFreeLevels={isPaidUnlocked ? undefined : world.remainingFreeLevels}
-                  onPlay={audio.playWelcome}
-                />
+          <h2 id="worlds-heading" tabIndex={-1} className="mb-2.5 scroll-mt-4 px-0.5 text-lg leading-tight font-bold text-forest">Pilih Dunia</h2>
+          {worlds.length === 0 ? (
+            <p className="rounded-2xl bg-cream/75 p-4 text-sm">Belum ada dunia yang tersedia. Coba lagi nanti, ya.</p>
+          ) : (
+            <>
+              <div role="tablist" aria-label="Jenis dunia" className="mb-4 grid grid-cols-2 gap-2 rounded-[18px] border-[2.5px] border-[#C8B084] bg-cream/75 p-1">
+                {tabs.map(({ label, icon, items }, index) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="tab"
+                    id={`world-tab-${index}`}
+                    aria-controls={`world-panel-${index}`}
+                    aria-selected={selectedTab === index}
+                    tabIndex={selectedTab === index ? 0 : -1}
+                    onClick={() => {
+                      audio.playTap();
+                      setSelectedTab(index);
+                    }}
+                    onKeyDown={(event) => {
+                      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                      event.preventDefault();
+                      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : 1 - index;
+                      setSelectedTab(next);
+                      document.getElementById(`world-tab-${next}`)?.focus();
+                    }}
+                    className="font-display min-h-11 cursor-pointer rounded-[13px] border-2 border-transparent px-1.5 py-2 text-[13.5px] leading-[1.1] font-bold text-[#5C4936] aria-selected:border-[#B5925B] aria-selected:bg-linear-to-b aria-selected:from-white aria-selected:to-[#FFF4DB] aria-selected:text-forest aria-selected:shadow-[0_3px_0_#B5925B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+                  >
+                    <GameAssetIcon token={icon} className="size-4" />{" "}{label} ({items.length})
+                  </button>
+                ))}
+              </div>
+              {tabs.map(({ label, items }, index) => (
+                <div key={label} role="tabpanel" id={`world-panel-${index}`} aria-labelledby={`world-tab-${index}`} hidden={selectedTab !== index}>
+                  <div className="grid grid-cols-2 gap-3.5">
+                    {items.map((world) => (
+                      <ModuleCard
+                        key={world.id}
+                        module={world}
+                        totalLevels={world.levelIds.length}
+                        completedLevels={world.completed}
+                        stars={world.stars}
+                        featured={nextWorld?.id === world.id}
+                        remainingFreeLevels={isPaidUnlocked ? undefined : world.remainingFreeLevels}
+                        onPlay={audio.playWelcome}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
-            </div>
-          ) : null)}
+            </>
+          )}
         </section>
-
-        <details className="group rounded-2xl bg-white/75 px-4 text-sm text-[var(--text)]">
-          <summary className="flex min-h-11 cursor-pointer items-center font-bold [&::-webkit-details-marker]:hidden">
-            Untuk Orang Tua
-            <span aria-hidden="true" className="ml-auto group-open:hidden">+</span>
-            <span aria-hidden="true" className="ml-auto hidden group-open:inline">−</span>
-          </summary>
-          <p className="pb-1">Untuk usia 6–9 tahun. Bebas iklan.</p>
-          <div className="flex flex-wrap gap-x-4 pb-2">
-            {!isPaidUnlocked ? (
-              <button
-                type="button"
-                className="min-h-11 cursor-pointer font-bold text-indigo-900 underline underline-offset-4"
-                onClick={() => {
-                  audio.playTap();
-                  setShowUnlockFlow(true);
-                }}
-              >
-                Lihat pilihan akses
-              </button>
-            ) : (
-              <span className="flex min-h-11 items-center gap-1.5 font-bold text-emerald-800">
-                <GameAssetIcon token="✓" className="size-4 text-emerald-700" />
-                <span>Akses Penuh Aktif</span>
-              </span>
-            )}
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer font-bold text-emerald-900 underline underline-offset-4"
-              onClick={() => {
-                audio.playTap();
-                void childProfiles.refresh();
-                setShowProfilesModal(true);
-              }}
-            >
-              Kelola profil anak
-            </button>
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer font-bold text-emerald-900 underline underline-offset-4"
-              onClick={() => {
-                audio.playTap();
-                setShowInstallModal(true);
-              }}
-            >
-              Panduan Simpan ke HP
-            </button>
-            <a href="/checkout" className="flex min-h-11 items-center font-bold text-emerald-900 underline underline-offset-4">Pengaturan orang tua</a>
-            {process.env.NODE_ENV === "development" && (<>
-            <Link href="/preview" className="flex min-h-11 items-center font-bold text-emerald-900 underline underline-offset-4">
-              Pratinjau Komponen
-            </Link>
-            <Link href="/preview/komponen" className="flex min-h-11 items-center font-bold text-emerald-900 underline underline-offset-4">
-              Galeri Komponen
-            </Link>
-            </>)}
-          </div>
-        </details>
       </main>
 
+      <ModalDialog
+        open={showParent}
+        onClose={() => setShowParent(false)}
+        title="Pojok Orang Tua"
+        titleDecoration={<GameAssetIcon token="⚙️" />}
+        subtitle="Area khusus orang tua — bebas iklan, aman untuk usia 6–9 tahun."
+        align="left"
+        appearance="sheet"
+        maxWidthClass="max-w-[332px]"
+      >
+        <div className="flex flex-col gap-3.5 pb-1">
+          {!isPaidUnlocked ? (
+            <TactileButton variant="amber" size="sm" className="min-h-11 text-sm" onClick={() => {
+              audio.playTap();
+              setShowParent(false);
+              setShowUnlockFlow(true);
+            }}>
+              <GameAssetIcon token="🔓" className="size-5" /> Buka Akses Penuh ({worlds.reduce((count, world) => count + world.levelIds.length, 0).toLocaleString("id-ID")} Level)
+            </TactileButton>
+          ) : (
+            <p className="flex items-center gap-2 rounded-xl border border-sand bg-cream-warm p-3 font-bold text-forest">
+              <GameAssetIcon token="✓" className="size-4" />
+              Akses Penuh Aktif
+            </p>
+          )}
+          <TactileButton variant="surface" size="sm" className="min-h-11 text-sm" onClick={() => {
+            audio.playTap();
+            void childProfiles.refresh();
+            setShowParent(false);
+            setShowProfilesModal(true);
+          }}>
+            <GameAssetIcon token="👨‍👧‍👦" className="size-5" /> Kelola Profil Anak
+          </TactileButton>
+          <TactileButton variant="surface" size="sm" className="min-h-11 text-sm" onClick={() => {
+            audio.playTap();
+            setShowParent(false);
+            setShowAlbum(true);
+          }}>
+            <GameAssetIcon token="📊" className="size-5" /> Lihat Perkembangan Belajar
+          </TactileButton>
+          <div className="flex flex-wrap gap-x-3 text-xs font-bold text-forest underline underline-offset-4">
+            <button type="button" className="min-h-11 cursor-pointer underline" onClick={() => {
+              audio.playTap();
+              setShowParent(false);
+              setShowInstallModal(true);
+            }}>Panduan Simpan ke HP</button>
+            <a href="/checkout" className="inline-flex min-h-11 items-center">Pengaturan orang tua</a>
+          </div>
+          {process.env.NODE_ENV === "development" ? (
+            <div className="flex flex-wrap gap-x-4 text-sm font-bold text-forest underline underline-offset-4">
+              <Link href="/preview" className="inline-flex min-h-11 items-center">Pratinjau Komponen</Link>
+              <Link href="/preview/komponen" className="inline-flex min-h-11 items-center">Galeri Komponen</Link>
+            </div>
+          ) : null}
+        </div>
+      </ModalDialog>
+
       <InstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
-      {showAlbum ? <ProgressAlbum open onClose={() => setShowAlbum(false)} badges={badges} /> : null}
+      {showAlbum ? <ProgressAlbum open onClose={() => setShowAlbum(false)} badges={badges} playerLabel={childProfiles.activeProfile?.nickname} /> : null}
       <PaidUnlockFlow
         open={showUnlockFlow}
         authenticated={authenticated}
