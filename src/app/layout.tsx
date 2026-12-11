@@ -21,7 +21,7 @@ const nunito = Nunito({
 });
 
 const title = "Logiko — Game Logika & Matematika Anak";
-const description = "Logiko adalah game petualangan logika dan matematika seru untuk anak usia 6–9 tahun. 100% bebas iklan, aman, dan bisa dimainkan offline.";
+const description = "Logiko adalah game petualangan logika dan matematika untuk anak usia 5–10 tahun, dengan tantangan hingga usia 12 tahun. 100% bebas iklan dan bisa dimainkan offline.";
 const socialImage = {
   url: "/images/logiko-social.jpg",
   width: 1200,
