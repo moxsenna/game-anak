@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { DELETE, GET as listProfiles, POST } from "@/app/api/profiles/route";
 import { GET as getReport } from "@/app/api/profiles/progress/route";
-import { GET as getSyncProgress } from "@/app/api/progress/sync/route";
+import { GET as getSyncProgress, POST as syncProgress } from "@/app/api/progress/sync/route";
 import { childProfiles } from "@/db/schema";
 
 const { session, consent, db, orderBy, selectWhere, reportWhere, deleteWhere, returning } = vi.hoisted(() => ({
@@ -19,7 +19,8 @@ const { session, consent, db, orderBy, selectWhere, reportWhere, deleteWhere, re
 vi.mock("@/db", () => ({ getDb: () => db }));
 vi.mock("@/lib/auth", () => ({ getAuth: () => ({ api: { getSession: session } }) }));
 vi.mock("@/lib/child-data-consent", () => ({ hasChildDataConsent: consent }));
-vi.mock("@/lib/game-catalog", () => ({
+vi.mock("@/lib/game-catalog", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/game-catalog")>(),
   getGameCatalog: async () => [{ id: "target", title: "Target Angka", levelIds: [1, 2, 3] }],
 }));
 
@@ -114,6 +115,47 @@ describe("profile limits", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(deleteWhere).toHaveBeenCalledOnce();
+  });
+});
+
+describe("level progress validation", () => {
+  const syncUrl = "https://logiko.example/api/progress/sync";
+
+  it.each([["trains", 26], ["target", 201], ["target", 1.5]])("rejects nonexistent %s level %s", async (module, levelNumber) => {
+    const response = await syncProgress(new Request(syncUrl, {
+      method: "POST",
+      body: JSON.stringify({ profileId: "one", entries: [{ module, levelNumber, stars: 3 }] }),
+    }));
+    expect(response.status).toBe(400);
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it("accepts the last level in worlds of different lengths", async () => {
+    selectWhere.mockReturnValue({ limit: async () => [{ id: "one" }] });
+    const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
+    db.insert.mockReturnValue({ values: () => ({ onConflictDoUpdate }) });
+    const response = await syncProgress(new Request(syncUrl, {
+      method: "POST",
+      body: JSON.stringify({ profileId: "one", entries: [
+        { module: "trains", levelNumber: 25, stars: 3 },
+        { module: "target", levelNumber: 200, stars: 2 },
+      ] }),
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ synced: 2 });
+  });
+
+  it("omits nonexistent levels previously written to the database", async () => {
+    selectWhere
+      .mockReturnValueOnce({ limit: async () => [{ id: "one" }] })
+      .mockResolvedValueOnce([
+        { module: "trains", levelNumber: 25, stars: 3 },
+        { module: "trains", levelNumber: 26, stars: 2 },
+      ]);
+    const response = await getSyncProgress(new Request(syncUrl + "?profileId=one"));
+    const { completed, starsByModule } = await response.json();
+    expect(completed.trains).toEqual([25]);
+    expect(starsByModule.trains).toEqual({ 25: 3 });
   });
 });
 

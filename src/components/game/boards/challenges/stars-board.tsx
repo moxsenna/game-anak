@@ -136,7 +136,7 @@ export function StarsBoard({ level, onMove, onMistake, onSolve }: { level: Stars
           </div>
         </div>
 
-        <p className="text-xs font-bold text-[#E2D8FB]">
+        <p data-kiko-clue="stars-rule" className="text-xs font-bold text-[#E2D8FB]">
           Aturan: Yang mengambil bintang terakhir{" "}
           <strong className={level.lastLoses ? "text-[#FFAE97]" : "text-[var(--gold-top)]"}>
             {level.lastLoses ? "KALAH" : "MENANG"}

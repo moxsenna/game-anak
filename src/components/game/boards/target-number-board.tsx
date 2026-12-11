@@ -11,6 +11,7 @@ export interface TargetNumberBoardProps {
   target: number;
   pool: number[];
   selectedIndices: number[];
+  levelComplete?: boolean;
   requiredCount?: number;
   onToggleIndex: (index: number) => void;
   onReset: () => void;
@@ -42,6 +43,7 @@ export function TargetNumberBoard({
   target,
   pool,
   selectedIndices,
+  levelComplete,
   requiredCount,
   onToggleIndex,
   onReset,
@@ -63,11 +65,12 @@ export function TargetNumberBoard({
   bonusMinCards,
 }: TargetNumberBoardProps) {
   const activeTarget = secondTarget !== undefined && targetPhase === 2 ? secondTarget : target;
-  const { sum: currentSum, isSolved, isOver, isWrong } = evaluateTargetSelection(
+  const { sum: currentSum, isSolved: matchesTarget, isOver, isWrong } = evaluateTargetSelection(
     { target, pool, requiredCount, fixedCards, allowSubtract, blankCard },
     selectedIndices,
     { signs, blankValue, activeTarget },
   );
+  const isSolved = levelComplete ?? matchesTarget;
 
   const hasCustomPoolState = consumedIndices.length > 0;
 

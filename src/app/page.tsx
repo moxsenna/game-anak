@@ -7,7 +7,7 @@ import { HomeWorlds } from "@/components/marketing/home-worlds";
 import { MetaConsent } from "@/components/marketing/meta-consent";
 import { ParentFooter } from "@/components/marketing/parent-page";
 import { getGameCatalog } from "@/lib/game-catalog";
-import { formatRupiah, PRICING_PLANS } from "@/lib/pricing-plans";
+import { formatRupiah, NEW_GAME_CONTENT_BENEFIT, PRICING_PLANS } from "@/lib/pricing-plans";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
@@ -190,7 +190,7 @@ export default async function HomePage() {
             <div className={styles.sectionHead}>
               <p className={styles.sectionKicker}>Harga Jujur &amp; Transparan</p>
               <h2 className={styles.sectionTitle} id="judul-harga">Coba {freeLevelTotal} Level Gratis Dulu. Bayar Sekali Hanya Jika Anak Suka.</h2>
-              <p className={styles.sectionDesc}>Kedua paket dibayar satu kali, tanpa perpanjangan otomatis.</p>
+              <p className={styles.sectionDesc}>Kedua paket dibayar satu kali, tanpa perpanjangan otomatis. {NEW_GAME_CONTENT_BENEFIT}</p>
             </div>
             <HomeLifetimeOffer
               lifetimeCard={
@@ -205,7 +205,6 @@ export default async function HomePage() {
                     <span>Hingga <strong>3 profil anak (kakak &amp; adik)</strong> dalam 1 akun orang tua</span>
                     <span>Dasbor perkembangan belajar &amp; saran latihan tiap profil</span>
                     <span>100% bebas iklan + bisa dimainkan offline di HP</span>
-                    <span>Termasuk pembaruan level dan dunia Logiko</span>
                   </PriceFeatures>
                   <a className={`${styles.toyBtn} ${styles.toyGold} ${styles.priceCta}`} href="/checkout?paket=selamanya">
                     <span aria-hidden="true">🔓</span> Pilih Akses Selamanya — {lifetimePrice}

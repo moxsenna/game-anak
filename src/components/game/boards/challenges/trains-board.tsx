@@ -72,7 +72,7 @@ export function TrainsBoard({ level, onMove, onMistake, onSolve }: { level: Trai
         return icon ? <GameAssetIcon token={icon} className="size-7" /> : undefined;
       }}
     >
-      <section aria-labelledby="train-target" className={styles.trainTarget}>
+      <section data-kiko-clue="train-order" aria-labelledby="train-target" className={styles.trainTarget}>
         <h2 id="train-target" className="font-display text-base font-bold text-forest">Urutan Tujuan</h2>
         <div className={styles.trainScroll} tabIndex={0} role="region" aria-label="Rel urutan tujuan">
         <ol className={styles.trainTrack}>

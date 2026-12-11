@@ -123,6 +123,8 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
       if (level.distinctCombos !== undefined && level.distinctCombos > 1) {
         const sig = comboSignature(level.pool, nextIndices, nextSigns);
         if (foundCombos.includes(sig)) {
+          setSelectedIndices([]);
+          setSigns({});
           setStatusNote("Kombinasi angka ini sudah ditemukan. Coba kombinasi lain!");
           audio.playTap();
           return;
@@ -226,7 +228,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
           mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
         >
           {statusNote && (
-            <div className="mb-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-center text-xs font-bold text-sky-800">
+            <div role="status" className="mb-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-center text-xs font-bold text-sky-800">
               {statusNote}
             </div>
           )}
@@ -234,6 +236,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
             target={level.target}
             pool={level.pool}
             selectedIndices={selectedIndices}
+            levelComplete={isFullySolved}
             requiredCount={level.requiredCount}
             fixedCards={level.fixedCards}
             allowSubtract={level.allowSubtract}

@@ -14,13 +14,15 @@ export const PAID_PLAN_BENEFITS = [
   "Sinkronisasi progres opsional",
 ] as const;
 
+export const NEW_GAME_CONTENT_BENEFIT = "Level dan jenis permainan baru akan terus ditambahkan dan bisa dimainkan tanpa biaya tambahan selama akses paket masih aktif.";
+
 export const PRICING_PLANS: Record<PricingPlanId, PricingPlan> = {
   lifetime_49k: {
     title: "Akses selamanya",
     amount: 49_000,
     referenceAmount: 200_000,
     terms: "Bayar sekali untuk akses semua level tanpa batas waktu",
-    benefits: ["Gratis update level dan dunia baru di Logiko", "Bebas biaya perpanjangan"],
+    benefits: [NEW_GAME_CONTENT_BENEFIT, "Bebas biaya perpanjangan"],
   },
   monthly_40k: {
     title: "Akses 30 hari",

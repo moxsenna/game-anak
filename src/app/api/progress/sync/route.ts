@@ -5,6 +5,7 @@ import { childProfiles, levelProgress } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { hasChildDataConsent } from "@/lib/child-data-consent";
 import { ensureDefaultChildProfile } from "@/lib/default-child-profile";
+import { GAME_LEVEL_IDS, isGameLevel } from "@/lib/game-catalog";
 import {
   GAME_MODULE_IDS,
   MAX_PROGRESS_SYNC_ENTRIES,
@@ -36,7 +37,7 @@ async function resolveChildProfileId(
     .select({ id: childProfiles.id })
     .from(childProfiles)
     .where(eq(childProfiles.parentUserId, userId))
-    .orderBy(asc(childProfiles.createdAt))
+    .orderBy(asc(childProfiles.createdAt), asc(childProfiles.id))
     .limit(1);
 
   if (first) return first.id;
@@ -88,6 +89,7 @@ export async function GET(request: Request) {
 
   const { completed, starsByModule } = emptyProgressMaps();
   for (const row of rows) {
+    if (!isGameLevel(row.module, row.levelNumber)) continue;
     if (!completed[row.module].includes(row.levelNumber)) {
       completed[row.module].push(row.levelNumber);
     }
@@ -102,7 +104,7 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    { profileId, completed, starsByModule },
+    { profileId, completed, starsByModule, validLevels: GAME_LEVEL_IDS },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -155,10 +157,7 @@ export async function POST(request: Request) {
     (entry) =>
       entry != null &&
       isValidModule(entry.module) &&
-      typeof entry.levelNumber === "number" &&
-      Number.isInteger(entry.levelNumber) &&
-      entry.levelNumber >= 1 &&
-      entry.levelNumber <= 200 &&
+      isGameLevel(entry.module, entry.levelNumber) &&
       (entry.stars === 1 || entry.stars === 2 || entry.stars === 3)
   );
 

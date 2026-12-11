@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { GameLink } from "./game-link";
 import { useState } from "react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ChildProfilesModal } from "./child-profiles-modal";
 import { GameHud } from "./game-hud";
+import { useGameInputReady } from "./game-input-boundary";
 import { InstallGuideModal } from "./install-guide-modal";
 import { ModuleCard } from "./module-card";
 import { PaidUnlockFlow } from "./paid-unlock-flow";
@@ -42,7 +44,10 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
   const [showParent, setShowParent] = useState(false);
-  const [selectedTab, setSelectedTab] = useState(0);
+  const searchParams = useSearchParams();
+  // The service worker serves the same cached hub HTML for every query string.
+  const ready = useGameInputReady();
+  const selectedTab = ready && searchParams.get("dunia") === "tantangan" ? 1 : 0;
   const badges = getProgressBadges(totalStars, progress.completed);
   const unlockedStickers = badges.filter(({ unlocked }) => unlocked).length;
 
@@ -74,6 +79,13 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
     audio.playTap();
     void childProfiles.refresh();
     setShowProfilesModal(true);
+  };
+  const selectTab = (index: number) => {
+    if (index === selectedTab) return;
+    const url = new URL(window.location.href);
+    if (index === 1) url.searchParams.set("dunia", "tantangan");
+    else url.searchParams.delete("dunia");
+    window.history.pushState(null, "", url);
   };
   const hasProgress = worlds.some((world) => world.completed > 0);
   const action = !nextWorld ? "Pilih Dunia"
@@ -162,13 +174,13 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
                     tabIndex={selectedTab === index ? 0 : -1}
                     onClick={() => {
                       audio.playTap();
-                      setSelectedTab(index);
+                      selectTab(index);
                     }}
                     onKeyDown={(event) => {
                       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                       event.preventDefault();
                       const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : 1 - index;
-                      setSelectedTab(next);
+                      selectTab(next);
                       document.getElementById(`world-tab-${next}`)?.focus();
                     }}
                     className="font-display min-h-11 cursor-pointer rounded-[13px] border-2 border-transparent px-1.5 py-2 text-[13.5px] leading-[1.1] font-bold text-[#5C4936] aria-selected:border-[#B5925B] aria-selected:bg-linear-to-b aria-selected:from-white aria-selected:to-[#FFF4DB] aria-selected:text-forest aria-selected:shadow-[0_3px_0_#B5925B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"

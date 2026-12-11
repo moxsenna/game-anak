@@ -14,7 +14,7 @@ import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { WinModal, WinResultButton } from "@/components/game/win-modal";
 import { LOGIC_WORLDS, type LogicWorldId } from "@/data/logic-levels";
-import { CHALLENGE_WORLDS } from "@/data/challenge-worlds";
+import { CHALLENGE_WORLDS, isChallengeWorld } from "@/data/challenge-worlds";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
@@ -41,6 +41,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
   const [reaction, setReaction] = useState<"idle" | "wrong" | "solved">("idle");
 
   const world = WORLDS[mode];
+  const hubHref = isChallengeWorld(mode) ? "/play?dunia=tantangan" : "/play";
   const completed = progress.progress.completed[mode];
   const firstUnfinished = world.levels.findIndex((level) => !completed.includes(level.id));
   const currentIndex = getPlayableLevelIndex(world.levels, firstUnfinished, chosenLevel, isPaidUnlocked);
@@ -91,7 +92,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
       <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
         <LevelStepper
           renderHud={(levelControl) => (
-            <GameHud levelControl={levelControl} stars={progress.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+            <GameHud backHref={hubHref} levelControl={levelControl} stars={progress.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
           )}
           onOpenMap={audio.playTap}
           levels={world.levels.map((item) => ({
@@ -143,7 +144,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
             changeLevel(nextIndex);
           } else {
             audio.playTap();
-            router.push("/play#worlds-heading");
+            router.push(`${hubHref}#worlds-heading`);
           }
         }}
         onReplay={() => changeLevel(currentIndex)}

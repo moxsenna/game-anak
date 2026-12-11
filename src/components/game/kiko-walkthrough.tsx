@@ -12,6 +12,8 @@ export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; childr
   const step = steps[index];
   const board = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
+  const coach = useRef<HTMLElement>(null);
+  const continueButton = useRef<HTMLButtonElement>(null);
   const focusNext = useRef(false);
   const instruction = useId();
 
@@ -19,31 +21,45 @@ export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; childr
     const area = board.current;
     const opening = spotlight.current;
     if (!step || !area || !opening) return;
-    const button = area.querySelector<HTMLButtonElement>(`button[data-kiko-target="${step.target}"]`);
-    if (!button) return;
+    const button = step.kind === "action"
+      ? area.querySelector<HTMLButtonElement>(`button[data-kiko-target="${step.target}"]`)
+      : null;
+    const anchors = step.kind === "clue"
+      ? Array.from(area.querySelectorAll(`[data-kiko-clue="${step.target}"]`))
+      : button ? [button] : [];
 
-    button.setAttribute("data-kiko-highlight", "");
-    const describedBy = button.getAttribute("aria-describedby");
-    button.setAttribute("aria-describedby", describedBy ? `${describedBy} ${instruction}` : instruction);
+    const blocked = Array.from(area.querySelectorAll<HTMLButtonElement>("button:not([inert])"))
+      .filter((control) => control !== button);
+    for (const control of blocked) control.inert = true;
+    for (const anchor of anchors) anchor.setAttribute("data-kiko-highlight", "");
+    const describedBy = button?.getAttribute("aria-describedby");
+    button?.setAttribute("aria-describedby", describedBy ? `${describedBy} ${instruction}` : instruction);
     const alignSpotlight = () => {
-      const { left, top, width, height } = button.getBoundingClientRect();
+      if (!anchors.length) return;
+      const bounds = anchors.map((anchor) => anchor.getBoundingClientRect());
+      const left = Math.min(...bounds.map((box) => box.left));
+      const top = Math.min(...bounds.map((box) => box.top));
+      const right = Math.max(...bounds.map((box) => box.right));
+      const bottom = Math.max(...bounds.map((box) => box.bottom));
       const padding = 5;
       opening.style.left = `${left - padding}px`;
       opening.style.top = `${top - padding}px`;
-      opening.style.width = `${width + 2 * padding}px`;
-      opening.style.height = `${height + 2 * padding}px`;
+      opening.style.width = `${right - left + 2 * padding}px`;
+      opening.style.height = `${bottom - top + 2 * padding}px`;
       opening.style.visibility = "visible";
     };
 
-    if (focusNext.current) button.focus({ preventScroll: true });
+    if (focusNext.current) (button ?? continueButton.current)?.focus({ preventScroll: true });
     focusNext.current = false;
     const frame = requestAnimationFrame(() => {
-      button.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const coachHeight = coach.current?.getBoundingClientRect().height ?? 0;
+      area.style.setProperty("--kiko-scroll-top", `${coachHeight + 16}px`);
+      anchors[0]?.scrollIntoView({ block: "nearest", inline: "nearest" });
       alignSpotlight();
     });
     const observer = new ResizeObserver(alignSpotlight);
     observer.observe(area);
-    observer.observe(button);
+    for (const anchor of anchors) observer.observe(anchor);
     window.addEventListener("scroll", alignSpotlight, true);
     window.addEventListener("resize", alignSpotlight);
     return () => {
@@ -51,15 +67,17 @@ export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; childr
       observer.disconnect();
       window.removeEventListener("scroll", alignSpotlight, true);
       window.removeEventListener("resize", alignSpotlight);
+      for (const control of blocked) control.inert = false;
       opening.style.visibility = "hidden";
-      button.removeAttribute("data-kiko-highlight");
-      if (describedBy) button.setAttribute("aria-describedby", describedBy);
-      else button.removeAttribute("aria-describedby");
+      area.style.removeProperty("--kiko-scroll-top");
+      for (const anchor of anchors) anchor.removeAttribute("data-kiko-highlight");
+      if (describedBy) button?.setAttribute("aria-describedby", describedBy);
+      else button?.removeAttribute("aria-describedby");
     };
   }, [instruction, step]);
 
   function accepts(button: HTMLButtonElement) {
-    return !step || button.dataset.kikoTarget === step.target;
+    return !step || (step.kind === "action" && button.dataset.kikoTarget === step.target);
   }
 
   function advance(event: MouseEvent<HTMLDivElement>) {
@@ -74,20 +92,31 @@ export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; childr
     <div className={step ? styles.tour : undefined}>
       {step ? <div className={styles.spotlight} ref={spotlight} data-kiko-spotlight aria-hidden="true" /> : null}
       {step ? (
-        <aside className={styles.coach} aria-label="Panduan Kiko">
+        <aside ref={coach} className={styles.coach} aria-label="Panduan Kiko">
           <KikoMascot pose="menyapa" size={52} className={styles.mascot} />
           <div className={styles.bubble}>
             <div className={styles.header}>
               <span className={styles.speaker}>Kiko</span>
               {steps.length > 1 ? <span className={styles.count}>Langkah {index + 1}/{steps.length}</span> : null}
               <button type="button" className={styles.skip} onClick={() => {
-                board.current?.querySelector<HTMLButtonElement>("[data-kiko-highlight]")?.focus({ preventScroll: true });
                 setIndex(steps.length);
+                const nextAction = steps.slice(index).find(({ kind }) => kind === "action");
+                requestAnimationFrame(() => {
+                  board.current?.querySelector<HTMLButtonElement>(`button[data-kiko-target="${nextAction?.target}"]`)?.focus({ preventScroll: true });
+                });
               }}>
                 Lewati<span className="sr-only"> panduan</span>
               </button>
             </div>
             <p id={instruction} role="status" aria-atomic="true" className={styles.message}>{step.message}</p>
+            {step.kind === "clue" ? (
+              <button ref={continueButton} type="button" className={styles.continue} aria-describedby={instruction} onClick={() => {
+                focusNext.current = true;
+                setIndex(index + 1);
+              }}>
+                Lanjut
+              </button>
+            ) : null}
           </div>
         </aside>
       ) : null}

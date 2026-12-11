@@ -8,7 +8,9 @@ import { ParentAuthModal } from "@/components/game/parent-auth-modal";
 import { parentButton } from "@/components/marketing/parent-page";
 
 type Order = { status: "pending" | "paid" | "failed" | "expired"; checkoutUrl: string | null };
-type Check = { kind: "checking" | "sign-in" | "missing" | "unavailable" | "paused" } | { kind: "order"; order: Order };
+type Check = { kind: "checking" | "sign-in" | "missing" }
+  | { kind: "unavailable" | "paused"; checkoutUrl: string | null }
+  | { kind: "order"; order: Order };
 
 const CHECK_LIMIT = 21;
 const CHECK_INTERVAL = 3000;
@@ -58,14 +60,14 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
         transientFailures = 0;
         if (order.status !== "pending") return setCheck({ kind: "order", order });
         pendingCheckoutUrl = order.checkoutUrl;
-        if (count >= CHECK_LIMIT) return setCheck({ kind: "paused" });
+        if (count >= CHECK_LIMIT) return setCheck({ kind: "paused", checkoutUrl: pendingCheckoutUrl });
         setCheck({ kind: "order", order });
         schedule();
       } catch {
         if (controller.signal.aborted) return;
         transientFailures += 1;
         if (transientFailures >= 3 || count >= CHECK_LIMIT) {
-          setCheck({ kind: "unavailable" });
+          setCheck({ kind: "unavailable", checkoutUrl: pendingCheckoutUrl });
         } else {
           setCheck(pendingCheckoutUrl ? { kind: "order", order: { status: "pending", checkoutUrl: pendingCheckoutUrl } } : { kind: "checking" });
           schedule();
@@ -83,6 +85,9 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
   const order = check.kind === "order" ? check.order : null;
   const paid = order?.status === "paid";
   const unsuccessful = order?.status === "failed" || order?.status === "expired";
+  const paused = check.kind === "paused" || check.kind === "unavailable";
+  const checkoutUrl = paused ? check.checkoutUrl
+    : order?.status === "pending" ? order.checkoutUrl : null;
   let title = "Menunggu Konfirmasi QRIS";
   let message = order?.checkoutUrl
     ? "Status diperiksa otomatis. Jika belum membayar, buka kembali halaman QRIS."
@@ -101,7 +106,7 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
   } else if (check.kind === "sign-in") {
     title = "Masuk untuk memeriksa pesanan";
     message = "Gunakan akun orang tua yang membuat pesanan ini.";
-  } else if (check.kind === "paused" || check.kind === "unavailable") {
+  } else if (paused) {
     title = check.kind === "paused" ? "Pemeriksaan otomatis dijeda" : "Status pembayaran belum bisa diperiksa";
     message = "Periksa kembali status pesanan. Jika sudah membayar, gunakan referensi ini untuk menghubungi bantuan.";
   }
@@ -116,11 +121,11 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
       <div className="flex flex-wrap justify-center gap-2">
         {paid ? <Link href="/play" className={parentButton}>Mulai Bermain Sekarang <GameAssetIcon token="▶" /></Link> : null}
         {check.kind === "sign-in" ? <button className={parentButton} type="button" onClick={() => setShowSignIn(true)}>Masuk ke akun orang tua</button> : null}
-        {orderId && (check.kind === "unavailable" || check.kind === "paused" || unsuccessful) ? (
+        {orderId && (paused || unsuccessful) ? (
           <button className={parentButton} type="button" onClick={retry}>Periksa lagi</button>
         ) : null}
         {unsuccessful ? <Link href="/checkout" className={parentButton}>Lihat pilihan paket</Link> : null}
-        {order?.status === "pending" && order.checkoutUrl ? <a className={parentButton} href={order.checkoutUrl}>Buka Halaman Pembayaran QRIS</a> : null}
+        {checkoutUrl ? <a className={parentButton} href={checkoutUrl}>Buka Halaman Pembayaran QRIS</a> : null}
         {!paid ? <Link className="inline-flex min-h-11 items-center px-2 font-bold underline" href="/support">Bantuan pembayaran</Link> : null}
       </div>
       {showSignIn ? (

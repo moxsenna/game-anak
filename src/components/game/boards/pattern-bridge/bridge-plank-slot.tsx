@@ -11,6 +11,7 @@ export interface BridgePlankSlotProps {
   isWrong?: boolean;
   clueLabel?: string;
   showConnector?: boolean;
+  tutorialClue?: string;
   onRemovePlaced?: () => void;
 }
 
@@ -21,6 +22,7 @@ export function BridgePlankSlot({
   isWrong = false,
   clueLabel,
   showConnector = false,
+  tutorialClue,
   onRemovePlaced,
 }: BridgePlankSlotProps) {
   const piece = value ?? placedValue;
@@ -28,7 +30,7 @@ export function BridgePlankSlot({
   const variant = piece === null ? "empty" : isSolved && value === null ? "emerald" : "amber";
 
   return (
-    <div className="relative z-10 flex min-w-0 justify-center">
+    <div data-kiko-clue={tutorialClue} className="relative z-10 flex min-w-0 justify-center">
       {showConnector && clueLabel ? (
         <span
           aria-hidden="true"

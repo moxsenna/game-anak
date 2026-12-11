@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { ChildProfilesModal } from "@/components/game/child-profiles-modal";
 import { ParentalGateModal } from "@/components/game/parental-gate-modal";
 import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
+import { requestProgressSync } from "@/hooks/use-local-progress";
 import { ParentProgress } from "./parent-progress";
 
 export function ChildDataConsent() {
@@ -31,6 +32,10 @@ export function ChildDataConsent() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (enabled) requestProgressSync();
+  }, [enabled]);
+
   async function save(next: boolean) {
     setBusy(true);
     setError("");
@@ -43,9 +48,6 @@ export function ChildDataConsent() {
       if (!response.ok) throw new Error("Consent update failed");
       setEnabled(next);
       if (!next) setShowProgress(false);
-      if (next) {
-        window.dispatchEvent(new Event("logiko:progress-sync"));
-      }
     } catch {
       setError("Pengaturan belum tersimpan. Coba lagi.");
     } finally {

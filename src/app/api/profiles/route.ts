@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     .select()
     .from(childProfiles)
     .where(eq(childProfiles.parentUserId, session.user.id))
-    .orderBy(asc(childProfiles.createdAt));
+    .orderBy(asc(childProfiles.createdAt), asc(childProfiles.id));
 
   return NextResponse.json({
     profiles: profiles.length > 0 ? profiles : [await ensureDefaultChildProfile(db, session.user.id)],

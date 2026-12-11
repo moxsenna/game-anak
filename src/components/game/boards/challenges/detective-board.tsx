@@ -65,7 +65,7 @@ export function DetectiveBoard({ level, onMove, onMistake, onSolve }: { level: D
         return icon ? <GameAssetIcon token={icon} className="size-7" /> : undefined;
       }}
     >
-      <section aria-labelledby="detective-clues">
+      <section aria-labelledby="detective-clues" data-kiko-clue="detective-clues">
         <h2 id="detective-clues" className="font-display mb-1.5 flex items-center gap-1.5 text-base font-bold">
           <GameAssetIcon token="🔎" className="size-5" /> Petunjuk Detektif
         </h2>

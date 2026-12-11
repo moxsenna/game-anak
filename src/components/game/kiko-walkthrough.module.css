@@ -84,8 +84,30 @@
   font-weight: 750;
 }
 
+.continue {
+  margin-block-start: .4rem;
+  min-block-size: 2.75rem;
+  padding-inline: .95rem;
+  border: 1px solid #a46420;
+  border-radius: .7rem;
+  background: #ffda7c;
+  color: #472d14;
+  font-size: .9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.continue:hover {
+  background: #ffd168;
+}
+
+.continue:focus-visible {
+  outline: 2px solid #603b1c;
+  outline-offset: 2px;
+}
+
 .tour :global([data-kiko-highlight]) {
-  scroll-margin-block-start: 8rem;
+  scroll-margin-block-start: var(--kiko-scroll-top, 8rem);
   scroll-margin-block-end: .85rem;
 }
 

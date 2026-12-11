@@ -6,6 +6,7 @@ import { GAME_MODULE_IDS, MAX_PROGRESS_SYNC_ENTRIES, type GameModuleId, type Lev
 
 const BASE_STORAGE_KEY = "logika_anak_progress_v1";
 const LEGACY_PROFILE_KEY = "logika_legacy_progress_profile_v1";
+const MIGRATED_PROFILE_KEY = "logika_migrated_progress_profile_v1";
 
 function getStorageKey(profileId?: string | null): string {
   return profileId ? `${BASE_STORAGE_KEY}:${profileId}` : BASE_STORAGE_KEY;
@@ -30,6 +31,9 @@ let cachedKey: string | null = null;
 let cachedRaw: string | null = null;
 let cachedSnapshot: LocalProgressSnapshot = EMPTY_SNAPSHOT;
 const listeners = new Set<() => void>();
+const unsavedProgress = new Map<string, LocalProgressSnapshot>();
+let validLevels: Partial<Record<GameModuleId, ReadonlySet<number>>> = {};
+let legacyOwnerInMemory: string | null = null;
 
 function parseProgress(raw: string | null): LocalProgressSnapshot {
   if (!raw) return EMPTY_SNAPSHOT;
@@ -50,6 +54,8 @@ function parseProgress(raw: string | null): LocalProgressSnapshot {
 
 function getSnapshotForKey(storageKey: string): LocalProgressSnapshot {
   if (typeof window === "undefined") return EMPTY_SNAPSHOT;
+  const pending = unsavedProgress.get(storageKey);
+  if (pending) return pending;
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (storageKey !== cachedKey || raw !== cachedRaw) {
@@ -70,11 +76,8 @@ function getSnapshot(): LocalProgressSnapshot {
 
 export function getLocalProgressForProfile(profileId: string): LocalProgressSnapshot {
   if (typeof window === "undefined") return EMPTY_SNAPSHOT;
-  try {
-    return parseProgress(window.localStorage.getItem(getStorageKey(profileId)));
-  } catch {
-    return EMPTY_SNAPSHOT;
-  }
+  const key = getStorageKey(profileId);
+  return unsavedProgress.get(key) ?? getStoredProgress(key);
 }
 
 function getServerSnapshot(): LocalProgressSnapshot {
@@ -107,19 +110,71 @@ function subscribe(callback: () => void): () => void {
 }
 
 function writeSnapshot(next: LocalProgressSnapshot, storageKey = getStorageKey(getActiveChildProfile()?.id)) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
+  const snapshot = unsavedProgress.has(storageKey)
+    ? keepValidLevels(mergeSnapshots(next, getStoredProgress(storageKey)))
+    : next;
+  let saved = false;
   try {
-    const raw = JSON.stringify(next);
+    const raw = JSON.stringify(snapshot);
     window.localStorage.setItem(storageKey, raw);
+    unsavedProgress.delete(storageKey);
     if (storageKey === getStorageKey(getActiveChildProfile()?.id)) {
       cachedKey = storageKey;
       cachedRaw = raw;
-      cachedSnapshot = next;
+      cachedSnapshot = snapshot;
     }
-    listeners.forEach((listener) => listener());
+    saved = true;
   } catch {
-    // Ignore storage quota errors in private mode.
+    unsavedProgress.set(storageKey, snapshot);
   }
+  listeners.forEach((listener) => listener());
+  return saved;
+}
+
+function getSaveFailure(): boolean {
+  return unsavedProgress.has(getStorageKey(getActiveChildProfile()?.id));
+}
+
+function retryProgressSave() {
+  const key = getStorageKey(getActiveChildProfile()?.id);
+  const pending = unsavedProgress.get(key);
+  if (pending) writeSnapshot(pending, key);
+  requestProgressSync();
+}
+
+export function useProgressSaveStatus() {
+  const hasUnsavedProgress = useSyncExternalStore(subscribe, getSaveFailure, () => false);
+  return { hasUnsavedProgress, retryProgressSave };
+}
+
+function getStoredProgress(storageKey: string): LocalProgressSnapshot {
+  try {
+    return parseProgress(window.localStorage.getItem(storageKey));
+  } catch {
+    return EMPTY_SNAPSHOT;
+  }
+}
+
+function legacyMigration() {
+  try {
+    const owner = window.localStorage.getItem(LEGACY_PROFILE_KEY) ?? legacyOwnerInMemory;
+    return { owner, complete: owner !== null && window.localStorage.getItem(MIGRATED_PROFILE_KEY) === owner };
+  } catch {
+    return { owner: legacyOwnerInMemory, complete: false };
+  }
+}
+
+function claimLegacyProgress(profileId: string): boolean {
+  const { owner, complete } = legacyMigration();
+  if (complete || (owner && owner !== profileId)) return false;
+  try {
+    window.localStorage.setItem(LEGACY_PROFILE_KEY, profileId);
+    legacyOwnerInMemory = null;
+  } catch {
+    legacyOwnerInMemory = profileId;
+  }
+  return true;
 }
 
 export function sumTotalStars(snapshot: LocalProgressSnapshot): number {
@@ -159,12 +214,22 @@ function mergeSnapshots(
   };
 }
 
+function keepValidLevels(snapshot: LocalProgressSnapshot): LocalProgressSnapshot {
+  return {
+    ...snapshot,
+    completed: byWorld((id) => snapshot.completed[id].filter((level) => validLevels[id]?.has(level) ?? true)),
+    starsByModule: byWorld((id) => Object.fromEntries(
+      Object.entries(snapshot.starsByModule[id]).filter(([level]) => validLevels[id]?.has(Number(level)) ?? true),
+    )),
+  };
+}
+
 let syncInFlight = false;
 let syncRequested = false;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let retryDelay = 2_000;
 
-function requestProgressSync() {
+export function requestProgressSync() {
   if (!navigator.onLine) return;
   syncRequested = true;
   if (syncInFlight) return;
@@ -177,8 +242,13 @@ async function syncLocalProgress() {
   syncRequested = false;
   let retry = false;
   try {
-    const activeProfile = getActiveChildProfile();
-    const profileId = activeProfile?.id;
+    const activeProfileId = getActiveChildProfile()?.id;
+    const migration = legacyMigration();
+    const legacy = migration.complete ? EMPTY_SNAPSHOT : getSnapshotForKey(BASE_STORAGE_KEY);
+    const hasLegacy = GAME_MODULE_IDS.some((id) => legacy.completed[id].length > 0);
+    // An unclaimed guest history belongs to the server's first profile, even
+    // if checkout has already selected a profile before this sync runs.
+    const profileId = hasLegacy && !migration.owner ? undefined : activeProfileId;
     const syncUrl = profileId
       ? `/api/progress/sync?profileId=${encodeURIComponent(profileId)}`
       : "/api/progress/sync";
@@ -190,26 +260,32 @@ async function syncLocalProgress() {
       profileId?: string;
       completed: Record<GameModuleId, number[]>;
       starsByModule: Record<GameModuleId, Record<number, number>>;
+      validLevels?: Partial<Record<GameModuleId, number[]>>;
     } = await response.json();
     const targetProfileId = profileId ?? remote.profileId;
     if (profileId && remote.profileId && profileId !== remote.profileId) return;
     const storageKey = getStorageKey(targetProfileId);
-    let local = getSnapshotForKey(storageKey);
-    if (targetProfileId && !profileId) {
-      // Bind pre-profile progress to the first default profile that syncs on this device.
+    const previous = getSnapshotForKey(storageKey);
+    let local = previous;
+    const migrating = Boolean(targetProfileId && hasLegacy && claimLegacyProgress(targetProfileId));
+    if (migrating) {
+      local = { ...mergeSnapshots(local, legacy), lastCompletedWorld: local.lastCompletedWorld ?? legacy.lastCompletedWorld };
+    }
+    if (remote.validLevels) {
+      validLevels = Object.fromEntries(Object.entries(remote.validLevels).map(([id, levels]) => [id, new Set(levels)]));
+      local = keepValidLevels(local);
+    }
+    const merged = mergeSnapshots(local, remote);
+    const hasProgress = previous !== EMPTY_SNAPSHOT || GAME_MODULE_IDS.some((id) => merged.completed[id].length > 0);
+    const saved = hasProgress && writeSnapshot(merged, storageKey);
+    if (targetProfileId && migrating && saved) {
       try {
-        const owner = window.localStorage.getItem(LEGACY_PROFILE_KEY);
-        if (!owner) window.localStorage.setItem(LEGACY_PROFILE_KEY, targetProfileId);
-        if (!owner || owner === targetProfileId) {
-          const legacy = getSnapshotForKey(BASE_STORAGE_KEY);
-          local = mergeSnapshots(local, legacy);
-          local.lastCompletedWorld ??= legacy.lastCompletedWorld;
-        }
+        window.localStorage.setItem(MIGRATED_PROFILE_KEY, targetProfileId);
       } catch {
-        // Scoped progress can still sync when legacy storage is unavailable.
+        // Reapplying the same results on a later sync is safe.
       }
     }
-    writeSnapshot(mergeSnapshots(local, remote), storageKey);
+    if (!profileId && targetProfileId && activeProfileId && activeProfileId !== targetProfileId) syncRequested = true;
 
     // Local progress is the durable record of entries that the server has yet to confirm.
     const entries: Array<{ module: GameModuleId; levelNumber: number; stars: LevelStars }> = [];

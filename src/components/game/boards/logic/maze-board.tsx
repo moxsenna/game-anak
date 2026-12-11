@@ -255,6 +255,7 @@ export function MazeBoard({ level, onMove, onMistake, onSolve }: LogicGameAction
 
       <div
         role="img"
+        data-kiko-clue="maze-map"
         aria-label={`Peta ${level.rows.length} baris dan ${columns} kolom. Bendera di ${coordinates(goal)}.${needsKey ? ` Kunci di ${coordinates(key)}.` : ""}`}
         className="mx-auto grid w-full justify-center gap-x-1.5 gap-y-2 rounded-[20px] border-2 border-[#A6C98C] bg-linear-to-b from-[#F4FADB] to-[#D8EFBA] p-2.5 pb-3"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 64px))` }}

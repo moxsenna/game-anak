@@ -44,16 +44,16 @@ export function GameHud({
   playerAvatar,
   onPlayerClick,
 }: GameHudProps) {
-  const playerClass = "inline-flex min-h-11 min-w-0 items-center gap-[7px] rounded-full border-[2.5px] border-[#9D7943] bg-cream py-[3px] pr-[11px] pl-1 shadow-[0_3.5px_0_#9D7943]";
+  const playerClass = "inline-flex min-h-11 min-w-0 items-center gap-[7px] rounded-full border-[2.5px] border-[#9D7943] bg-cream py-[3px] pr-[11px] pl-1 shadow-[0_3.5px_0_#9D7943] max-[360px]:gap-1 max-[360px]:pr-1.5";
   const playerContent = (
     <>
       <span
         aria-hidden="true"
-        className="grid size-[30px] shrink-0 place-items-center rounded-full border-2 border-[var(--gold-outline)] bg-linear-to-b from-[var(--gold-top)] to-[var(--gold-mid)]"
+        className="grid size-[30px] shrink-0 place-items-center rounded-full border-2 border-[var(--gold-outline)] bg-linear-to-b from-[var(--gold-top)] to-[var(--gold-mid)] max-[360px]:size-6"
       >
-        {playerAvatar ? <GameAssetIcon token={playerAvatar} className="size-6" /> : <KikoMascot pose="menyapa" size={26} />}
+        {playerAvatar ? <GameAssetIcon token={playerAvatar} className="size-6 max-[360px]:size-5" /> : <KikoMascot pose="menyapa" size={26} className="max-[360px]:size-5" />}
       </span>
-      <span className="font-display min-w-0 max-w-24 truncate text-sm font-bold text-[var(--text)]">
+      <span className="font-display min-w-0 max-w-24 truncate text-sm font-bold text-[var(--text)] max-[360px]:text-xs">
         {playerLabel}
       </span>
     </>

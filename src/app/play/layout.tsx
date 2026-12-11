@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import "./storybook.css";
 import { GameInputBoundary } from "@/components/game/game-input-boundary";
+import { ProgressSaveNotice } from "@/components/game/progress-save-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default function PlayLayout({ children }: { children: ReactNode }) {
       </div>
       <GameInputBoundary>
         <a href="#game-content" className="sr-only focus:not-sr-only focus:relative focus:z-10 focus:mx-3.5 focus:mt-3 focus:rounded-xl focus:bg-cream focus:px-4 focus:py-3 focus:font-bold focus:text-forest">Langsung ke permainan</a>
+        <ProgressSaveNotice className="mx-3.5 mt-3.5" />
         {children}
       </GameInputBoundary>
     </div>

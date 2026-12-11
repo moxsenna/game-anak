@@ -40,34 +40,41 @@ export type CatalogGame = {
   freeLevelIds: readonly number[];
 };
 
-const SETTINGS_TTL_MS = 30_000;
-const SETTINGS_RETRY_MS = 15_000;
+const defaultGames = worlds.map(({ id, title, levels }) => ({
+  id,
+  href: `/play/${id}`,
+  title,
+  subtitle: WORLD_PRESENTATION[id].subtitle,
+  levelIds: levels.map((level) => level.id),
+  freeLevelIds: levels.filter(isFreeLevel).map((level) => level.id),
+}));
+export const GAME_LEVEL_IDS: Partial<Record<GameModuleId, readonly number[]>> = Object.fromEntries(
+  defaultGames.map(({ id, levelIds }) => [id, levelIds]),
+);
 
-let lastKnownSettings: (typeof gameSettings.$inferSelect)[] = [];
-let nextRefreshAfter = 0;
+export function isGameLevel(module: GameModuleId, levelNumber: number): boolean {
+  return GAME_LEVEL_IDS[module]?.includes(levelNumber) ?? false;
+}
 
 export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
-  if (process.env.DATABASE_URL && Date.now() >= nextRefreshAfter) {
+  let rows: (typeof gameSettings.$inferSelect)[] = [];
+  if (process.env.DATABASE_URL) {
     try {
-      lastKnownSettings = await getDb().select().from(gameSettings);
-      nextRefreshAfter = Date.now() + SETTINGS_TTL_MS;
+      rows = await getDb().select().from(gameSettings);
     } catch {
-      nextRefreshAfter = Date.now() + SETTINGS_RETRY_MS;
       logServerFailure("game_catalog_unavailable", { route: "/play" });
+      throw new Error("Katalog permainan belum bisa dimuat.");
     }
   }
-  const settingsByModule = new Map(lastKnownSettings.map((setting) => [setting.module, setting]));
+  const settingsByModule = new Map(rows.map((setting) => [setting.module, setting]));
 
-  return worlds.map((world) => {
+  return defaultGames.map((world) => {
     const settings = settingsByModule.get(world.id);
     return {
-      id: world.id,
-      href: `/play/${world.id}`,
+      ...world,
       title: settings?.title ?? world.title,
-      subtitle: settings?.description ?? WORLD_PRESENTATION[world.id].subtitle,
+      subtitle: settings?.description ?? world.subtitle,
       published: settings?.published ?? true,
-      levelIds: world.levels.map((level) => level.id),
-      freeLevelIds: world.levels.filter(isFreeLevel).map((level) => level.id),
     };
   });
 });

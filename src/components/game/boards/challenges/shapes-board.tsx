@@ -136,6 +136,7 @@ export function ShapesBoard({ level, onMove, onMistake, onSolve }: { level: Shap
           ref={assembly}
           role="group"
           aria-label="Cetakan"
+          data-kiko-clue="shape-mold"
           style={{ "--shape-columns": columns } as CSSProperties}
           className={styles.assembly}
           onMouseLeave={() => setHoveredAnchor(null)}

@@ -218,6 +218,7 @@ export function PatternBridgeBoard({
             <BridgePlankSlot
               key={`bridge-slot-${idx}`}
               value={token}
+              tutorialClue={isMissingSlot ? "pattern-gap" : idx < 3 ? "pattern-repeat" : undefined}
               placedValue={slotPlacedValue}
               isSolved={isSolved}
               isWrong={isMissingSlot ? showWrongFeedback : false}

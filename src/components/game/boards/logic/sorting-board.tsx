@@ -322,7 +322,7 @@ function CardSortingBoard({ level, onMove, onMistake, onSolve }: SortingBoardPro
             </div>
           ) : null}
 
-          <div role="status" aria-atomic="true" className="mx-auto flex w-full max-w-36 flex-col items-center gap-0.5 rounded-[20px] border-[3px] border-[var(--gold-deep)] bg-cream p-2.5 text-center shadow-[0_5px_0_#B45309]">
+          <div role="status" aria-atomic="true" data-kiko-clue="sorting-card" className="mx-auto flex w-full max-w-36 flex-col items-center gap-0.5 rounded-[20px] border-[3px] border-[var(--gold-deep)] bg-cream p-2.5 text-center shadow-[0_5px_0_#B45309]">
             <div className="grid size-[58px] shrink-0 place-items-center">
               <ShapeGlyph card={card} />
             </div>

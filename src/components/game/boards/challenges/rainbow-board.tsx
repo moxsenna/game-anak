@@ -84,6 +84,7 @@ export function RainbowBoard({ level, onMove, onMistake, onSolve }: { level: Rai
           </span>
         </div>
         <svg
+          data-kiko-clue="rainbow-map"
           role="img"
           aria-label={`Peta. ${mapLabel}.`}
           className={styles.map}

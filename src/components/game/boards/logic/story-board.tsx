@@ -468,7 +468,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
         </div>
       ) : null}
 
-      <ol aria-label="Urutan ceritamu" className={STORY_PANELS}>
+      <ol aria-label="Urutan ceritamu" data-kiko-clue="story-slots" className={STORY_PANELS}>
         {level.steps.map((step, index) => (
           <li key={index} className={`${STORY_PAGE} ${index < placed ? FILLED_PAGE : EMPTY_PAGE}`}>
             <span aria-hidden="true" className={PAGE_NUMBER}>

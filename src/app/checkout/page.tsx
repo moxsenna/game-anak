@@ -1,7 +1,7 @@
 import { ParentCheckout } from "@/components/marketing/parent-checkout";
 import { LifetimeOfferContent } from "@/components/marketing/lifetime-offer";
 import { ParentPage } from "@/components/marketing/parent-page";
-import { formatRupiah, PAID_PLAN_BENEFITS, PRICING_PLANS } from "@/lib/pricing-plans";
+import { formatRupiah, NEW_GAME_CONTENT_BENEFIT, PAID_PLAN_BENEFITS, PRICING_PLANS } from "@/lib/pricing-plans";
 
 export const metadata = { title: "Paket untuk orang tua" };
 
@@ -15,8 +15,11 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
       <section className="max-w-3xl rounded-3xl border border-emerald-900/15 bg-white p-6 text-emerald-950 sm:p-10">
         <h1 className="font-display text-4xl font-semibold">Buka semua level Logiko</h1>
         <p className="mt-3">Pilih akses 30 hari atau bayar sekali untuk membuka semua dunia selamanya.</p>
+        <p className="mt-2 text-sm font-bold">{NEW_GAME_CONTENT_BENEFIT}</p>
         <div className="my-6 grid gap-3 sm:grid-cols-2">
           {Object.entries(PRICING_PLANS).map(([id, plan]) => {
+            const benefits = [...plan.benefits, ...PAID_PLAN_BENEFITS]
+              .filter((benefit) => benefit !== NEW_GAME_CONTENT_BENEFIT);
             const details = (
               <>
                 <p className="flex flex-wrap items-baseline gap-x-2 font-display text-3xl font-semibold">
@@ -25,7 +28,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
                 </p>
                 <p className="mt-1 text-sm">{plan.terms}</p>
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
-                  {[...plan.benefits, ...PAID_PLAN_BENEFITS].map((benefit) => <li key={benefit}>{benefit}</li>)}
+                  {benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}
                 </ul>
                 {id === initialPlan && <p className="mt-2 text-xs font-extrabold text-emerald-900">Paket pilihan Anda</p>}
               </>

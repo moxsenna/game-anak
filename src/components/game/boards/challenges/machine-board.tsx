@@ -73,7 +73,7 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
 
   return (
     <div className="grid gap-3">
-      <section aria-labelledby="machine-rules" className={styles.machine}>
+      <section data-kiko-clue="machine-rule" aria-labelledby="machine-rules" className={styles.machine}>
         <h2 id="machine-rules" className="font-display mb-2 flex items-center justify-center gap-1.5 text-base font-bold text-[var(--gold-top)]">
           <GameAssetIcon token="⚙️" className="size-5" /> Panel Aturan Mesin
         </h2>
@@ -109,7 +109,7 @@ export function MachineBoard({ level, onMove, onMistake, onSolve }: { level: Mac
         <p className="mt-3 mb-1.5 text-center text-xs font-extrabold tracking-wide text-[var(--gold-top)] uppercase">
           {task.direction === "predict" ? "Kartu Masuk ke Mesin" : "Hasil Mesin yang Diminta"}
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div data-kiko-clue="machine-input" className="flex flex-wrap items-center justify-center gap-2">
           {task.direction === "predict" ? <TraitBadges traits={task.card.traits} /> : attempt?.correct ? (
             <TraitBadges traits={task.options[attempt.index].traits} />
           ) : (

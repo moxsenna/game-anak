@@ -407,7 +407,7 @@ export function BalanceScaleBoard({
       ) : null}
 
       <div className="overflow-hidden rounded-[20px] border-2 border-[#A4C999] bg-[linear-gradient(180deg,#E8F8FF_0%,#F7FDF0_74%,#D8F0C4_100%)]">
-        <div className={styles.arena} data-balance-arena>
+        <div className={styles.arena} data-balance-arena data-kiko-clue="scale">
           {/* Subtle ground grass strip */}
           <div
             aria-hidden="true"

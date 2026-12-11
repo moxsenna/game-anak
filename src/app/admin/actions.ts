@@ -116,6 +116,7 @@ export async function saveGame(module: GameModuleId, _previous: FormResult, form
   revalidatePath("/admin");
   revalidatePath("/admin/games");
   revalidatePath(`/admin/games/${module}`);
+  revalidatePath("/");
   revalidatePath("/play");
   revalidatePath(`/play/${module}`);
   return { message: "Pengaturan game tersimpan." };

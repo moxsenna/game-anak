@@ -5,6 +5,7 @@ import { ModalDialog, TactileButton } from "@/components/ui";
 import { GameAssetIcon } from "./assets";
 import styles from "./win-modal.module.css";
 import { KikoMascot } from "./kiko-mascot";
+import { ProgressSaveNotice } from "./progress-save-notice";
 
 const CONFETTI_COLORS = ["var(--gold-mid)", "var(--emerald-mid)", "var(--coral-mid)", "var(--sky-mid)", "var(--berry-mid)"];
 const CONFETTI_PIECES = Array.from({ length: 16 }, (_, index) => ({
@@ -102,6 +103,7 @@ export function WinModal({
         })}
       </div>
 
+      {open ? <ProgressSaveNotice /> : null}
       <div className={styles.actions}>
         <TactileButton variant="success" size="md" className="rounded-[18px] py-3" fullWidth onClick={onNextLevel}>
           {nextLevelLabel ??
