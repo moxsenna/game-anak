@@ -30,6 +30,18 @@ it("keeps the worlds playable with the last known settings while the database is
   expect(games.find(({ id }) => id === "pattern")?.published).toBe(true);
 });
 
+it("stops waiting for a database that does not answer", async () => {
+  vi.useFakeTimers();
+  try {
+    from.mockReturnValueOnce(new Promise(() => {}));
+    const games = getGameCatalog();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(games).resolves.toHaveLength(12);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("never fills admin forms with fallback settings", async () => {
   from.mockRejectedValueOnce(new Error("Database unavailable"));
   await expect(getAdminGameCatalog()).rejects.toThrow("Katalog permainan belum bisa dimuat.");

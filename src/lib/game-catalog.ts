@@ -79,10 +79,25 @@ function buildCatalog(rows: GameSettings[]): CatalogGame[] {
   });
 }
 
+/** A slow database must not keep a child staring at a blank page. */
+const CATALOG_WAIT_MS = 2_000;
+
+async function withinTimeLimit<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Catalog lookup timed out")), CATALOG_WAIT_MS);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Children can keep playing during a database outage: fall back to the last known settings, then the built-in worlds. */
 export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
   try {
-    return buildCatalog(await readGameSettings());
+    return buildCatalog(await withinTimeLimit(readGameSettings()));
   } catch {
     logServerFailure("game_catalog_unavailable", { route: "/play" });
     return buildCatalog(lastKnownSettings);
