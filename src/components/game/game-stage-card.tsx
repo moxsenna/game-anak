@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import { WORLD_PRESENTATION } from "@/lib/world-presentation";
 import type { GameModuleId } from "@/lib/game-types";
-import { KikoMascot, type KikoPose } from "./kiko-mascot";
-import { GameAssetIcon, GameAssetText } from "./assets";
+import { CoachHeader, type CoachHelp } from "./coach-header";
+import type { KikoPose } from "./kiko-mascot";
+import { GameAssetIcon } from "./assets";
 import styles from "./game-stage-card.module.css";
 import { getLevelNarration } from "@/lib/narration";
 import { KikoWalkthrough } from "./kiko-walkthrough";
-import { LevelNarration } from "./narration";
 
 export interface GameStageCardProps {
   levelTag: string;
@@ -22,6 +22,8 @@ export interface GameStageCardProps {
   children: ReactNode;
   tray?: ReactNode;
   walkthrough?: { mode: GameModuleId; attempt: number };
+  /** Extra hints after repeated mistakes. `attempt` starts them over for a new try. */
+  help?: CoachHelp & { attempt: number };
 }
 
 export function GameStageCard({
@@ -36,6 +38,7 @@ export function GameStageCard({
   children,
   tray,
   walkthrough,
+  help,
 }: GameStageCardProps) {
   const presentation = world ? WORLD_PRESENTATION[world] : undefined;
   const level = levelTag.split(" • ")[0];
@@ -43,15 +46,16 @@ export function GameStageCard({
 
   return (
     <section className={styles.stage}>
-      <header className={styles.coach}>
-        <KikoMascot pose={mascotPose} size={58} className="size-[58px] shrink-0 object-contain drop-shadow-[0_4px_4px_rgba(43,31,22,0.22)]" />
-        <div className={styles.bubble}>
-          <p className={styles.tag}>Kiko · {levelTag}</p>
-          {hint ? <p className={styles.hint}><GameAssetText text={hint} /></p> : null}
-        </div>
-        {/* The Level 1 guide speaks for itself, so the hint only plays on request there. */}
-        {narration ? <LevelNarration clip={narration} autoPlay={!walkthrough} /> : null}
-      </header>
+      <CoachHeader
+        key={`${levelId}-${help?.attempt}`}
+        levelTag={levelTag}
+        hint={hint}
+        mascotPose={mascotPose}
+        narration={narration}
+        // The Level 1 guide speaks for itself, so the hint only plays on request there.
+        autoPlay={!walkthrough}
+        help={help}
+      />
 
       <div
         style={presentation ? { "--board-edge": presentation.border } as CSSProperties : undefined}

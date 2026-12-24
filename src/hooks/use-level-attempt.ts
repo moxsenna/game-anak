@@ -15,6 +15,7 @@ export function useLevelAttempt(tracking?: {
   const audio = useGameAudio();
   const mistakes = useRef(0);
   const winTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [mistakeCount, setMistakeCount] = useState(0);
   const [starsEarned, setStarsEarned] = useState<LevelStars | null>(null);
   const [showWin, setShowWin] = useState(false);
   const [winDismissed, setWinDismissed] = useState(false);
@@ -25,6 +26,7 @@ export function useLevelAttempt(tracking?: {
 
   const recordMistake = () => {
     mistakes.current += 1;
+    setMistakeCount(mistakes.current);
     audio.playWrongAnswer(mistakes.current);
   };
 
@@ -54,12 +56,15 @@ export function useLevelAttempt(tracking?: {
     if (winTimer.current !== null) clearTimeout(winTimer.current);
     winTimer.current = null;
     mistakes.current = 0;
+    setMistakeCount(0);
     setWinDismissed(false);
     setStarsEarned(null);
     setShowWin(false);
   };
 
   return {
+    /** Mistakes so far, or 0 once the level is solved. */
+    mistakes: starsEarned === null ? mistakeCount : 0,
     starsEarned,
     showWin,
     canReopenWin: winDismissed && !showWin,

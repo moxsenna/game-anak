@@ -11,6 +11,7 @@ import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { balanceHints } from "@/lib/coach-hints";
 import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 
@@ -271,6 +272,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           hint={level.hint}
           world="balance"
           levelId={level.id}
+          help={{ hints: () => balanceHints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
           beginner={level.beginner}
           mascotPose={isSolved ? "merayakan" : hasWrongAttempt ? "kaget" : "berpikir"}
         >

@@ -15,6 +15,7 @@ import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { patternHints } from "@/lib/coach-hints";
 import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type {
@@ -214,6 +215,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
           hint={level.hint}
           world="pattern"
           levelId={level.id}
+          help={{ hints: () => patternHints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
         >
           <PatternBridgeBoard
             mode={mode}

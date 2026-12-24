@@ -16,6 +16,7 @@ import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { targetHints } from "@/lib/coach-hints";
 import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type { LevelStepItem, TargetLevelConfig } from "@/lib/game-types";
@@ -232,6 +233,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
           hint={level.hint}
           world="target"
           levelId={level.id}
+          help={{ hints: () => targetHints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
           beginner={level.beginner}
           mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
         >

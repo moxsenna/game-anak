@@ -19,6 +19,7 @@ import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { challengeHints, mazeHints, sortingHints, storyHints } from "@/lib/coach-hints";
 import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type { ChallengeWorldId } from "@/lib/game-types";
@@ -90,6 +91,10 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
     : "cards" in level ? <SortingBoard key={boardKey} level={level} {...actions} />
     : <StoryBoard key={boardKey} level={level} {...actions} />;
 
+  const hints = () => "kind" in level ? challengeHints(level)
+    : "rows" in level ? mazeHints(level)
+      : "cards" in level ? sortingHints(level) : storyHints(level);
+
   return (
     <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
       <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
@@ -124,6 +129,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
           hint={level.hint}
           world={mode}
           levelId={level.id}
+          help={{ hints, mistakes: attempt.mistakes, attempt: attemptNumber }}
           mascotPose={mascotPose}
         >
           {board}
