@@ -266,6 +266,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           title={level.title ?? "Seimbangkan Timbangan!"}
           hint={level.hint}
           world="balance"
+          levelId={level.id}
           mascotPose={isSolved ? "merayakan" : hasWrongAttempt ? "kaget" : "berpikir"}
         >
           {mode === "either" ? (

@@ -29,8 +29,15 @@ const ACHIEVEMENT_VOICE_CLIPS: Record<ProgressAchievement, string> = {
 };
 
 interface VoicePlayback {
+  narration: boolean;
   controller: AbortController;
   source: AudioBufferSourceNode | null;
+}
+
+interface VoiceOptions {
+  narration?: boolean;
+  onStart?: () => void;
+  onError?: () => void;
 }
 
 interface BgmPlayback {
@@ -56,6 +63,9 @@ export interface GameAudioControls {
   playWelcome: () => void;
   playCorrectAnswer: (achievement?: ProgressAchievement) => void;
   playWrongAnswer: (attempt: number) => void;
+  /** Reads an instruction. It waits for Kiko's current reaction unless `interrupt` is set. */
+  playNarration: (clip: string, interrupt?: boolean) => void;
+  stopNarration: () => void;
   playError: () => void;
 }
 
@@ -86,6 +96,7 @@ export function useGameAudioEngine(
   const welcomedRef = useRef(false);
   const nextWinVoiceRef = useRef(0);
   const voiceRef = useRef<VoicePlayback | null>(null);
+  const pendingNarrationRef = useRef<string | null>(null);
 
   const [isMuted, setIsMuted] = useState(false);
   const isMutedRef = useRef(false);
@@ -342,98 +353,132 @@ export function useGameAudioEngine(
   }, [stopBgm, stopVoice]);
 
   const playVoice = useCallback(
-    (clip: string, onStart?: () => void, onError?: () => void) => {
-      if (isMutedRef.current) return;
-      unlockAudio();
-      const ctx = audioCtxRef.current;
-      if (!ctx) return;
-
-      stopVoice();
-      const voice: VoicePlayback = {
-        controller: new AbortController(),
-        source: null,
-      };
-      voiceRef.current = voice;
-
-      const startDecodedVoice = (buffer: AudioBuffer) => {
-        if (voiceRef.current !== voice || isMutedRef.current) return;
-        setBgmDucking(true);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(ctx.destination);
-        source.onended = () => {
-          source.disconnect();
-          if (voiceRef.current === voice) {
-            voiceRef.current = null;
-            setBgmDucking(false);
-          }
-        };
-        source.start();
-        voice.source = source;
-        onStart?.();
-      };
-
-      const cached = voiceBufferCacheRef.current.get(clip);
-      if (cached) {
-        startDecodedVoice(cached);
-        return;
+    (firstClip: string, firstOptions?: VoiceOptions) => {
+      function playPendingNarration() {
+        const next = pendingNarrationRef.current;
+        if (next) play(next, { narration: true });
       }
 
-      void (async () => {
-        try {
-          const response = await fetch(clip, {
-            signal: voice.controller.signal,
-          });
-          if (!response.ok) {
-            throw new Error(`Could not load voice (${response.status})`);
-          }
+      function play(clip: string, { narration = false, onStart, onError }: VoiceOptions = {}) {
+        pendingNarrationRef.current = null;
+        if (isMutedRef.current) return;
+        unlockAudio();
+        const ctx = audioCtxRef.current;
+        if (!ctx) return;
 
-          const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-          voiceBufferCacheRef.current.set(clip, buffer);
-          startDecodedVoice(buffer);
-        } catch {
-          if (voiceRef.current !== voice) return;
-          voiceRef.current = null;
-          setBgmDucking(false);
-          onError?.();
+        stopVoice();
+        const voice: VoicePlayback = {
+          narration,
+          controller: new AbortController(),
+          source: null,
+        };
+        voiceRef.current = voice;
+
+        const startDecodedVoice = (buffer: AudioBuffer) => {
+          if (voiceRef.current !== voice || isMutedRef.current) return;
+          setBgmDucking(true);
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.onended = () => {
+            source.disconnect();
+            if (voiceRef.current === voice) {
+              voiceRef.current = null;
+              setBgmDucking(false);
+              playPendingNarration();
+            }
+          };
+          source.start();
+          voice.source = source;
+          onStart?.();
+        };
+
+        const cached = voiceBufferCacheRef.current.get(clip);
+        if (cached) {
+          startDecodedVoice(cached);
+          return;
         }
-      })();
+
+        void (async () => {
+          try {
+            const response = await fetch(clip, {
+              signal: voice.controller.signal,
+            });
+            if (!response.ok) {
+              throw new Error(`Could not load voice (${response.status})`);
+            }
+
+            const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+            voiceBufferCacheRef.current.set(clip, buffer);
+            startDecodedVoice(buffer);
+          } catch {
+            if (voiceRef.current !== voice) return;
+            voiceRef.current = null;
+            setBgmDucking(false);
+            onError?.();
+            playPendingNarration();
+          }
+        })();
+      }
+
+      play(firstClip, firstOptions);
     },
     [setBgmDucking, stopVoice, unlockAudio]
   );
 
   const playWelcome = useCallback(() => {
     if (isMutedRef.current || welcomedRef.current) return;
-    playVoice("/audio/aku-kiko-yuk-kita-main.mp3", () => {
-      welcomedRef.current = true;
+    playVoice("/audio/aku-kiko-yuk-kita-main.mp3", {
+      onStart: () => {
+        welcomedRef.current = true;
+      },
     });
   }, [playVoice]);
 
   const playCorrectAnswer = useCallback((achievement?: ProgressAchievement) => {
     if (achievement) {
-      playVoice(ACHIEVEMENT_VOICE_CLIPS[achievement], undefined, playWin);
+      playVoice(ACHIEVEMENT_VOICE_CLIPS[achievement], { onError: playWin });
       return;
     }
     playVoice(
       WIN_VOICE_CLIPS[nextWinVoiceRef.current],
-      () => {
-        nextWinVoiceRef.current =
-          (nextWinVoiceRef.current + 1) % WIN_VOICE_CLIPS.length;
-      },
-      playWin
+      {
+        onStart: () => {
+          nextWinVoiceRef.current =
+            (nextWinVoiceRef.current + 1) % WIN_VOICE_CLIPS.length;
+        },
+        onError: playWin,
+      }
     );
   }, [playVoice, playWin]);
 
   const playWrongAnswer = useCallback(
     (attempt: number) => {
       if (attempt === 2) {
-        playVoice("/audio/hampir-yuk-coba-lagi.mp3", undefined, playError);
+        playVoice("/audio/hampir-yuk-coba-lagi.mp3", { onError: playError });
       } else {
         playError();
       }
     },
     [playVoice, playError]
   );
+
+  const playNarration = useCallback(
+    (clip: string, interrupt = false) => {
+      if (isMutedRef.current) return;
+      if (!interrupt && voiceRef.current && !voiceRef.current.narration) {
+        pendingNarrationRef.current = clip;
+      } else {
+        playVoice(clip, { narration: true });
+      }
+    },
+    [playVoice]
+  );
+
+  const stopNarration = useCallback(() => {
+    pendingNarrationRef.current = null;
+    if (voiceRef.current?.narration) stopVoice();
+  }, [stopVoice]);
 
   const toggleMute = useCallback(() => {
     const nextMuted = !isMutedRef.current;
@@ -451,6 +496,7 @@ export function useGameAudioEngine(
     }
 
     if (nextMuted) {
+      pendingNarrationRef.current = null;
       stopVoice();
       stopBgm();
       if (audioCtxRef.current?.state === "running") {
@@ -474,6 +520,8 @@ export function useGameAudioEngine(
     playWelcome,
     playCorrectAnswer,
     playWrongAnswer,
+    playNarration,
+    stopNarration,
     playError,
   };
 }

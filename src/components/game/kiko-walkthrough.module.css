@@ -55,12 +55,16 @@
 .count {
   font-size: .78rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   font-weight: 700;
   color: #744b24;
 }
 
-.skip {
+.listen {
   margin-inline-start: auto;
+}
+
+.skip {
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   padding-inline: .25rem;
@@ -78,7 +82,7 @@
 }
 
 .message {
-  margin-block-start: -.25rem;
+  margin-block-start: .3rem;
   font-size: .95rem;
   line-height: 1.35;
   font-weight: 750;
@@ -113,4 +117,10 @@
 
 .tour :global([data-kiko-highlight]):focus-visible {
   outline-color: #3f225b;
+}
+
+@media (max-width: 349px) {
+  .speaker {
+    display: none;
+  }
 }

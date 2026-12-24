@@ -4,12 +4,16 @@ import type { GameModuleId } from "@/lib/game-types";
 import { KikoMascot, type KikoPose } from "./kiko-mascot";
 import { GameAssetIcon, GameAssetText } from "./assets";
 import styles from "./game-stage-card.module.css";
+import { getLevelNarration } from "@/lib/narration";
 import { KikoWalkthrough } from "./kiko-walkthrough";
+import { LevelNarration } from "./narration";
 
 export interface GameStageCardProps {
   levelTag: string;
   title: string;
   world?: GameModuleId;
+  /** Enables spoken instructions on levels that have a recording. */
+  levelId?: number;
   headingAs?: "h1" | "h2";
   hint?: string;
   mascotPose?: KikoPose;
@@ -24,6 +28,7 @@ export function GameStageCard({
   headingAs: Heading = "h1",
   hint,
   world,
+  levelId,
   mascotPose = "berpikir",
   children,
   tray,
@@ -31,6 +36,7 @@ export function GameStageCard({
 }: GameStageCardProps) {
   const presentation = world ? WORLD_PRESENTATION[world] : undefined;
   const level = levelTag.split(" • ")[0];
+  const narration = world && levelId !== undefined ? getLevelNarration(world, levelId) : undefined;
 
   return (
     <section className={styles.stage}>
@@ -40,6 +46,8 @@ export function GameStageCard({
           <p className={styles.tag}>Kiko · {levelTag}</p>
           {hint ? <p className={styles.hint}><GameAssetText text={hint} /></p> : null}
         </div>
+        {/* The Level 1 guide speaks for itself, so the hint only plays on request there. */}
+        {narration ? <LevelNarration clip={narration} autoPlay={!walkthrough} /> : null}
       </header>
 
       <div

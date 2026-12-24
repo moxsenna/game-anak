@@ -1,5 +1,6 @@
-const CACHE_NAME = "logika-anak-v10";
+const CACHE_NAME = "logika-anak-v11";
 const STORYBOOK_ICON_DIR = "/icons/game/storybook/";
+const NARRATION_DIR = "/audio/narration/";
 const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
 const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
 const PLAY_ROUTES = new Set([
@@ -31,6 +32,36 @@ const GAME_ASSETS = [
 const GAME_ASSET_SET = new Set(GAME_ASSETS);
 const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
+// Paid clips are stored later, so free players do not download them.
+const FREE_NARRATION = /-(?:[1-5]|panduan-\d+)\.mp3$/;
+
+async function listNarration() {
+  const manifest = await fetch(NARRATION_DIR + "manifest.json", { cache: "reload" })
+    .then((response) => response.ok ? response.json() : {})
+    .catch(() => ({}));
+  return Object.keys(manifest ?? {}).filter((url) => url.startsWith(NARRATION_DIR));
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "save-narration") return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const queue = await listNarration();
+    async function saveNext() {
+      for (let url = queue.shift(); url; url = queue.shift()) {
+        try {
+          if (await cache.match(url)) continue;
+          const response = await fetch(url, { credentials: "omit" });
+          if (response.ok) await cache.put(url, response);
+        } catch {
+          // A missing clip is stored the next time the hub opens or the level is played.
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, saveNext));
+  })());
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -55,7 +86,8 @@ self.addEventListener("install", (event) => {
     const storybookIcons = Array.isArray(manifest)
       ? manifest.filter((file) => typeof file === "string")
       : [];
-    const urls = [...PRECACHE_URLS, ...storybookIcons.map((file) => STORYBOOK_ICON_DIR + file)];
+    const narrationClips = (await listNarration()).filter((url) => FREE_NARRATION.test(url));
+    const urls = [...PRECACHE_URLS, ...narrationClips, ...storybookIcons.map((file) => STORYBOOK_ICON_DIR + file)];
     const results = await Promise.allSettled(urls.map(async (url) => {
       const response = await fetch(url, { cache: "reload", credentials: "omit" });
       const playRoute = PLAY_ROUTES.has(url);
@@ -125,6 +157,7 @@ self.addEventListener("fetch", (event) => {
 
   // Immutable content-hashed Next.js chunks and versioned game assets use cache-first without redundant refetching.
   if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname) ||
+      (url.pathname.startsWith(NARRATION_DIR) && url.pathname.endsWith(".mp3")) ||
       (url.pathname.startsWith(STORYBOOK_ICON_DIR) && url.pathname.endsWith(".webp"))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME).catch(() => undefined);

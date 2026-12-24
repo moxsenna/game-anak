@@ -120,6 +120,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
           title={level.title}
           hint={level.hint}
           world={mode}
+          levelId={level.id}
           mascotPose={mascotPose}
         >
           {board}

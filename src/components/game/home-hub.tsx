@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { GameLink } from "./game-link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ChildProfilesModal } from "./child-profiles-modal";
@@ -18,6 +18,7 @@ import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
 import { CHALLENGE_WORLD_IDS, type GameModuleId } from "@/lib/game-types";
 import { WORLD_ORDER } from "@/lib/world-presentation";
+import { saveNarrationOffline } from "@/lib/narration";
 import { getProgressBadges } from "@/lib/progress-badges";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
@@ -44,6 +45,9 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
   const [showParent, setShowParent] = useState(false);
+  useEffect(() => {
+    if (isPaidUnlocked) saveNarrationOffline();
+  }, [isPaidUnlocked]);
   const searchParams = useSearchParams();
   // The service worker serves the same cached hub HTML for every query string.
   const ready = useGameInputReady();

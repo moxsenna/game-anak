@@ -210,6 +210,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
           title={level.title ?? "Sambung Jembatan!"}
           hint={level.hint}
           world="pattern"
+          levelId={level.id}
         >
           <PatternBridgeBoard
             mode={mode}

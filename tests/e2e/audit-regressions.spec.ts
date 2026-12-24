@@ -62,6 +62,7 @@ test("izin di checkout memindahkan progres tamu ke profil pertama dan mengunggah
   });
 
   await page.goto("/play/target");
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
   await chooseCards(page, [4, 6]);
   await expect(page.getByRole("dialog")).toContainText(/3 bintang/i);
   authenticated = true;
@@ -115,6 +116,7 @@ test("pemain dapat menyimpan ulang progres yang tertahan sebelum memuat ulang", 
   });
   await page.route("**/api/progress/sync", (route) => route.fulfill({ status: 401, json: {} }));
   await page.goto("/play/target");
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
   await chooseCards(page, [4, 6]);
   const result = page.getByRole("dialog");
   await expect(result.getByRole("alert")).toContainText("Progres belum tersimpan");

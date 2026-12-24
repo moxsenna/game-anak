@@ -46,6 +46,7 @@ test("main level gratis, verifikasi orang tua, masuk, bayar, dan buka level 6", 
   await page.getByRole("link", { name: "Coba 60 level gratis" }).click();
   await page.getByRole("link", { name: /Target Angka/ }).click();
 
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
   for (const cards of [[4, 6], [4, 8], [4, 5, 6], [5, 9], [7, 9]]) {
     for (const value of cards) await page.getByRole("button", { name: "Pilih kartu angka " + value, exact: true }).click();
     await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
@@ -329,12 +330,14 @@ test("keenam dunia yang belum pernah dibuka tersedia offline", async ({ page, co
     const homeIcon = page.getByRole("link", { name: "Kembali ke Menu" }).locator('img[src$=".webp"]');
     await expect(homeIcon).toHaveJSProperty("naturalWidth", 128);
     if (slug === "target") {
+      await page.getByRole("button", { name: "Lewati panduan" }).click();
       await page.getByRole("button", { name: "Pilih kartu angka 4", exact: true }).click();
       await page.getByRole("button", { name: "Pilih kartu angka 6", exact: true }).click();
       await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
       await page.getByRole("button", { name: /Lanjut Level Berikutnya/ }).click();
       await expect(page.getByRole("heading", { name: "Rahasia Angka 12" })).toBeVisible();
     }
+    expect(await page.evaluate((clip) => fetch(clip).then((response) => response.ok, () => false), `/audio/narration/${slug}-1.mp3`)).toBe(true);
     await page.getByRole("link", { name: "Kembali ke Menu" }).click();
     await expect(page).toHaveURL("/play");
     await expect(page.getByRole("heading", { name: "Pilih Dunia" })).toBeVisible();
@@ -448,6 +451,7 @@ test("progres offline tersinkron setelah koneksi pulih tanpa muat ulang", async 
   await page.goto("/play/target");
   await initialized;
   await context.setOffline(true);
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
   await page.getByRole("button", { name: "Pilih kartu angka 4" }).click();
   await page.getByRole("button", { name: "Pilih kartu angka 6" }).click();
   await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();

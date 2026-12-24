@@ -3,13 +3,18 @@
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { KIKO_WALKTHROUGHS } from "@/data/kiko-walkthroughs";
 import type { GameModuleId } from "@/lib/game-types";
+import { getLevelNarration, getWalkthroughNarration } from "@/lib/narration";
 import { KikoMascot } from "./kiko-mascot";
+import { NarrationButton, useAutoNarration } from "./narration";
 import styles from "./kiko-walkthrough.module.css";
 
 export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; children: ReactNode }) {
   const steps = KIKO_WALKTHROUGHS[mode];
   const [index, setIndex] = useState(0);
+  const [skipped, setSkipped] = useState(false);
   const step = steps[index];
+  const stepClip = step ? getWalkthroughNarration(mode, index) : undefined;
+  useAutoNarration(stepClip ?? (skipped ? getLevelNarration(mode, 1) : undefined));
   const board = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
   const coach = useRef<HTMLElement>(null);
@@ -98,8 +103,10 @@ export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; childr
             <div className={styles.header}>
               <span className={styles.speaker}>Kiko</span>
               {steps.length > 1 ? <span className={styles.count}>Langkah {index + 1}/{steps.length}</span> : null}
+              {stepClip ? <NarrationButton clip={stepClip} label="Dengar lagi kata Kiko" className={styles.listen} /> : null}
               <button type="button" className={styles.skip} onClick={() => {
                 setIndex(steps.length);
+                setSkipped(true);
                 const nextAction = steps.slice(index).find(({ kind }) => kind === "action");
                 requestAnimationFrame(() => {
                   board.current?.querySelector<HTMLButtonElement>(`button[data-kiko-target="${nextAction?.target}"]`)?.focus({ preventScroll: true });

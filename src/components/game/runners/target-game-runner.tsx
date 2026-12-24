@@ -225,6 +225,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
           title={level.title ?? `Capai Angka ${level.target}!`}
           hint={level.hint}
           world="target"
+          levelId={level.id}
           mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
         >
           {statusNote && (
