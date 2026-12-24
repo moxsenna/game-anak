@@ -40,9 +40,7 @@ export function CoachHeader({ levelTag, hint, mascotPose, narration, autoPlay, h
       <DressedKiko pose={mascotPose} size={58} className="drop-shadow-[0_4px_4px_rgba(43,31,22,0.22)]" />
       <div className={styles.bubble}>
         <p className={styles.tag}>{step ? `Bantuan Kiko ${step}/${hints.length}` : `Kiko · ${levelTag}`}</p>
-        <div role="status" aria-atomic="true">
-          {text ? <p className={styles.hint}><GameAssetText text={text} /></p> : null}
-        </div>
+        {text ? <p aria-live="polite" className={styles.hint}><GameAssetText text={text} /></p> : null}
         {step > 0 && step < hints.length ? (
           <button type="button" className={styles.more} onClick={() => {
             playTap();
