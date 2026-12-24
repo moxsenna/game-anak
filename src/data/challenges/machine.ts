@@ -20,10 +20,9 @@ const starStripeBell = { traits: ["bintang", "garis"], signal: "bel" } as const 
 const starDotBell = { traits: ["bintang", "titik"], signal: "bel" } as const satisfies MachineRule;
 const stripeOrDotBell = { traits: ["garis", "titik"], signal: "bel", match: "any" } as const satisfies MachineRule;
 
-function predict(id: number, title: string, card: MachineCard, rules: readonly MachineRule[]): MachineLevel {
+function predict(id: number, title: string, hint: string, card: MachineCard, rules: readonly MachineRule[]): MachineLevel {
   return {
-    kind: "machine", id, title, rules,
-    hint: "Uji setiap aturan satu per satu. Jika aturan cocok, catat reaksi yang disebutkan.",
+    kind: "machine", id, title, hint, rules,
     task: { direction: "predict", card, options: outputs },
   };
 }
@@ -31,13 +30,13 @@ function predict(id: number, title: string, card: MachineCard, rules: readonly M
 function reverse(
   id: number,
   title: string,
+  hint: string,
   result: typeof outputs[number],
   options: readonly MachineCard[],
   rules: readonly MachineRule[],
 ): MachineLevel {
   return {
-    kind: "machine", id, title, rules,
-    hint: "Periksa juga reaksi yang tidak boleh muncul. Hasilnya harus sama persis.",
+    kind: "machine", id, title, hint, rules,
     task: { direction: "reverse", result, options },
   };
 }
@@ -50,24 +49,24 @@ export const MACHINE_LEVELS: readonly MachineLevel[] = [
     { traits: ["daun", "titik"], signal: "lampu", match: "any" }, { traits: ["bintang", "garis"], signal: "bel" },
   ], task: { direction: "predict", card: dottedStar, options: outputs } },
   { kind: "machine", id: 5, title: "Temukan Kartu Masuk", hint: "Pilih kartu yang bisa membuat mesin bereaksi tepat seperti hasil contoh.", rules: [leafLight, stripesBell], task: { direction: "reverse", result: ["lampu", "bel"], options: [dottedStar, leaf, stripedLeaf, star] } },
-  predict(6, "Titik Memanggil Bel", dottedLeaf, [starLight, dotBell]),
-  predict(7, "Daun Tanpa Bel", dottedLeaf, [leafLight, stripesBell]),
-  reverse(8, "Cari Bunyinya Saja", ["bel"], [leaf, dottedStar, stripedLeaf, star], [leafLight, dotBell]),
-  predict(9, "Dua Syarat untuk Bel", stripedStar, [starLight, starStripeBell]),
-  reverse(10, "Kartu Paling Sunyi", [], [stripedLeaf, plainDot, star, dottedStar], [eitherLight, stripesBell]),
-  predict(11, "Salah Satu Tanda", plainStripe, [eitherLight, stripeOrDotBell]),
-  predict(12, "Dua Tanda Wajib", leaf, [leafDotLight, stripesBell]),
-  reverse(13, "Bel Tanpa Cahaya", ["bel"], [leaf, plainStripe, stripedStar, dottedLeaf], [eitherLight, stripeOrDotBell]),
-  predict(14, "Titik Bukan Garis", dottedStar, [eitherLight, starStripeBell]),
-  reverse(15, "Nyalakan Keduanya", ["lampu", "bel"], [dottedStar, leaf, plainStripe, dottedLeaf], [leafDotLight, stripeOrDotBell]),
-  predict(16, "Lampu Cadangan", stripedStar, [leafDotLight, starLight, stripesBell]),
-  predict(17, "Bel Cadangan", dottedStar, [leafLight, starDotBell, starStripeBell]),
-  reverse(18, "Hanya Lampu Boleh Menyala", ["lampu"], [dottedLeaf, plainDot, stripedStar, star], [leafDotLight, starLight, stripeOrDotBell]),
-  predict(19, "Dua Aturan Bel", stripedLeaf, [leafDotLight, stripeOrDotBell, stripesBell]),
-  reverse(20, "Kode Mesin Sunyi", [], [leaf, stripedLeaf, dottedLeaf, dottedStar], [leafDotLight, stripesBell, starDotBell]),
-  predict(21, "Empat Aturan Sekaligus", dottedStar, [eitherLight, leafDotLight, starDotBell, starStripeBell]),
-  reverse(22, "Petunjuk Lampu Saja", ["lampu"], [plainDot, stripedLeaf, dottedStar, dottedLeaf], [leafDotLight, stripesBell, starLight, starDotBell]),
-  predict(23, "Dua Jalan ke Lampu", leaf, [leafLight, eitherLight, starDotBell, starStripeBell]),
-  reverse(24, "Uji Semua Kartu", ["bel"], [plainStripe, stripedStar, leaf, dottedLeaf], [eitherLight, leafDotLight, starStripeBell, stripeOrDotBell]),
-  reverse(25, "Mesin Pesta Kiko", ["lampu", "bel"], [star, plainDot, dottedStar, stripedLeaf], [leafDotLight, starLight, starDotBell, starStripeBell]),
+  predict(6, "Titik Memanggil Bel", "Kartunya daun bertitik. Aturan mana yang meminta titik?", dottedLeaf, [starLight, dotBell]),
+  predict(7, "Daun Tanpa Bel", "Cek aturan belnya. Apakah kartu ini punya garis?", dottedLeaf, [leafLight, stripesBell]),
+  reverse(8, "Cari Bunyinya Saja", "Titik membunyikan bel. Pastikan kartunya tidak ikut menyalakan lampu.", ["bel"], [leaf, dottedStar, stripedLeaf, star], [leafLight, dotBell]),
+  predict(9, "Dua Syarat untuk Bel", "Bel butuh dua tanda sekaligus. Apakah kartu ini punya keduanya?", stripedStar, [starLight, starStripeBell]),
+  reverse(10, "Kartu Paling Sunyi", "Cari kartu yang tidak cocok dengan aturan mana pun.", [], [stripedLeaf, plainDot, star, dottedStar], [eitherLight, stripesBell]),
+  predict(11, "Salah Satu Tanda", "Kata atau berarti satu tanda saja sudah cukup.", plainStripe, [eitherLight, stripeOrDotBell]),
+  predict(12, "Dua Tanda Wajib", "Kata dan berarti semua tandanya harus ada. Lihat kartunya baik-baik.", leaf, [leafDotLight, stripesBell]),
+  reverse(13, "Bel Tanpa Cahaya", "Daun atau bintang pasti menyalakan lampu. Kartu mana yang tidak punya keduanya?", ["bel"], [leaf, plainStripe, stripedStar, dottedLeaf], [eitherLight, stripeOrDotBell]),
+  predict(14, "Titik Bukan Garis", "Titik dan garis itu berbeda. Aturan bel meminta yang mana?", dottedStar, [eitherLight, starStripeBell]),
+  reverse(15, "Nyalakan Keduanya", "Mulai dari aturan lampu, karena syaratnya paling sulit dipenuhi.", ["lampu", "bel"], [dottedStar, leaf, plainStripe, dottedLeaf], [leafDotLight, stripeOrDotBell]),
+  predict(16, "Lampu Cadangan", "Ada dua aturan untuk lampu. Satu yang cocok saja sudah cukup.", stripedStar, [leafDotLight, starLight, stripesBell]),
+  predict(17, "Bel Cadangan", "Ada dua aturan untuk bel. Cocokkan tanda di kartu dengan keduanya.", dottedStar, [leafLight, starDotBell, starStripeBell]),
+  reverse(18, "Hanya Lampu Boleh Menyala", "Garis atau titik membunyikan bel. Cari kartu yang tidak punya keduanya.", ["lampu"], [dottedLeaf, plainDot, stripedStar, star], [leafDotLight, starLight, stripeOrDotBell]),
+  predict(19, "Dua Aturan Bel", "Dua aturan bel boleh cocok bersamaan. Lalu, bagaimana dengan lampunya?", stripedLeaf, [leafDotLight, stripeOrDotBell, stripesBell]),
+  reverse(20, "Kode Mesin Sunyi", "Coret kartu yang menyalakan lampu. Lalu coret kartu yang membunyikan bel.", [], [leaf, stripedLeaf, dottedLeaf, dottedStar], [leafDotLight, stripesBell, starDotBell]),
+  predict(21, "Empat Aturan Sekaligus", "Ada empat aturan. Baca dari atas dan ingat setiap reaksi yang muncul.", dottedStar, [eitherLight, leafDotLight, starDotBell, starStripeBell]),
+  reverse(22, "Petunjuk Lampu Saja", "Lampu boleh menyala, tetapi bel tidak. Cek dua aturan bel dulu.", ["lampu"], [plainDot, stripedLeaf, dottedStar, dottedLeaf], [leafDotLight, stripesBell, starLight, starDotBell]),
+  predict(23, "Dua Jalan ke Lampu", "Kartunya hanya daun polos. Aturan mana yang sudah cukup dengan daun saja?", leaf, [leafLight, eitherLight, starDotBell, starStripeBell]),
+  reverse(24, "Uji Semua Kartu", "Lampu tidak boleh menyala. Kartu mana yang bukan daun dan bukan bintang?", ["bel"], [plainStripe, stripedStar, leaf, dottedLeaf], [eitherLight, leafDotLight, starStripeBell, stripeOrDotBell]),
+  reverse(25, "Mesin Pesta Kiko", "Cari kartu yang menyalakan lampu. Lalu pastikan kartu yang sama membunyikan bel.", ["lampu", "bel"], [star, plainDot, dottedStar, stripedLeaf], [leafDotLight, starLight, starDotBell, starStripeBell]),
 ];

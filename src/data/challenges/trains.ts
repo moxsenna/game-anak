@@ -40,11 +40,17 @@ const paidRoutes: TrainsLevel[] = ROUTES.map(([title, start, finish], index) => 
   const moveLimit = ranks.reduce((sum, rank, position) =>
     sum + ranks.slice(position + 1).filter((next) => next < rank).length, 0);
 
+  // Alternates between the ends, so neighbouring levels need a fresh look.
+  const fromLeft = index % 3 !== 0;
+  const isMisplaced = (id: string, position: number) => cars[position].id !== id;
+  const misplaced = fromLeft ? target.findIndex(isMisplaced) : target.findLastIndex(isMisplaced);
+  const next = passengers.find(({ id }) => id === target[misplaced])!.label;
+
   return {
     kind: "trains",
     id: index + 6,
     title,
-    hint: `Susun gerbong dari kiri ke kanan sesuai contoh. Kamu punya ${moveLimit} kali tukar.`,
+    hint: `Mulai dari ${fromLeft ? "kiri" : "kanan"}. Geser ${next} ke tempat nomor ${misplaced + 1}. Kamu punya ${moveLimit} kali tukar.`,
     cars,
     target,
     moveLimit,

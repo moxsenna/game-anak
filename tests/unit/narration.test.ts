@@ -2,9 +2,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { getNarrationLines } from "../../scripts/narration-lines";
-import { RAINBOW_LEVELS } from "../../src/data/challenges/rainbow";
-import { SHAPES_LEVELS } from "../../src/data/challenges/shapes";
-import { GAME_MODULE_IDS } from "../../src/lib/game-types";
+import { CHALLENGE_WORLDS } from "../../src/data/challenge-worlds";
+import { CHALLENGE_WORLD_IDS, GAME_MODULE_IDS } from "../../src/lib/game-types";
 import { getLevelNarration } from "../../src/lib/narration";
 
 const publicDir = join(__dirname, "../../public");
@@ -29,6 +28,7 @@ it("speaks complete sentences without symbols a voice cannot read", () => {
   for (const [clip, text] of Object.entries(lines)) expect(text, clip).toMatch(/^[\p{L}\d .,:!?-]+$/u);
 });
 
-it.each([["shapes", SHAPES_LEVELS], ["rainbow", RAINBOW_LEVELS]])("gives every %s level its own hint", (_, levels) => {
-  expect(new Set(levels.map(({ hint }) => hint)).size).toBe(levels.length);
+it.each(CHALLENGE_WORLD_IDS)("gives every %s level its own hint", (world) => {
+  const hints = CHALLENGE_WORLDS[world].levels.map(({ hint }) => hint);
+  expect(hints.filter((hint, index) => hints.indexOf(hint) !== index)).toEqual([]);
 });

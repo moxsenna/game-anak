@@ -36,6 +36,22 @@ const CASES = [
   ["Kasus Besar Detektif Kiko", "03241"],
 ] as const;
 
+// In both kinds of case, the first animal is the one that can be settled first.
+const DIRECT_HINTS = [
+  "{h} sudah pasti mendapat {g}. Siapa yang sekarang tinggal punya satu pilihan?",
+  "Mulai dari {h}, karena hadiahnya sudah disebut. Lanjutkan ke hewan dengan larangan paling banyak.",
+  "Berikan {g} kepada {h} dulu. Hadiah itu tidak bisa dipakai lagi oleh yang lain.",
+  "Petunjuk {h} tidak memakai larangan. Pasang itu dulu, lalu periksa larangannya satu per satu.",
+  "{h} paling mudah ditebak. Setelah itu, cari hewan yang pilihannya tinggal satu.",
+];
+const EXCLUDE_HINTS = [
+  "Hitung larangan untuk {h}. Hadiah apa yang tidak pernah dilarang untuknya?",
+  "Mulai dari {h}, hewan dengan larangan paling banyak. Setelah itu, lihat siapa berikutnya.",
+  "Tidak ada hadiah yang langsung disebut. Coret semua larangan {h} dulu.",
+  "Semua larangan {h} menyisakan satu hadiah saja. Hadiah yang mana?",
+  "Cari hadiah untuk {h} dulu. Hadiah yang sudah dipakai boleh kamu coret untuk yang lain.",
+];
+
 const paidCases: DetectiveLevel[] = CASES.map(([title, solution], index) => {
   const count = solution.length;
   const animals = index % 2 ? partyAnimals.slice(0, count).reverse() : partyAnimals.slice(-count);
@@ -51,9 +67,9 @@ const paidCases: DetectiveLevel[] = CASES.map(([title, solution], index) => {
     kind: "detective",
     id: index + 6,
     title,
-    hint: hasDirectClue
-      ? "Pasang hadiah yang sudah pasti. Setelah itu, cari hewan yang hanya punya satu pilihan tersisa."
-      : "Temukan hewan yang disebut paling sering. Coret pilihan yang dilarang atau sudah dipakai.",
+    hint: (hasDirectClue ? DIRECT_HINTS : EXCLUDE_HINTS)[index % 5]
+      .replace("{h}", animals[0].label)
+      .replace("{g}", assigned[0].label.toLowerCase()),
     animals,
     gifts,
     clues: index % 2 ? clues.reverse() : clues,
