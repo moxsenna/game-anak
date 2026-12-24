@@ -5,7 +5,6 @@ interface PricingPlan {
   amount: number;
   terms: string;
   benefits: readonly string[];
-  referenceAmount?: number;
 }
 
 export const PAID_PLAN_BENEFITS = [
@@ -16,11 +15,13 @@ export const PAID_PLAN_BENEFITS = [
 
 export const NEW_GAME_CONTENT_BENEFIT = "Level dan jenis permainan baru akan terus ditambahkan dan bisa dimainkan tanpa biaya tambahan selama akses paket masih aktif.";
 
+/** Shown wherever a plan is sold; /refund and /terms describe how to claim it. */
+export const SATISFACTION_GUARANTEE = "Garansi 7 hari: kalau anak tidak suka, uang kembali.";
+
 export const PRICING_PLANS: Record<PricingPlanId, PricingPlan> = {
   lifetime_49k: {
     title: "Akses selamanya",
     amount: 49_000,
-    referenceAmount: 200_000,
     terms: "Bayar sekali untuk akses semua level tanpa batas waktu",
     benefits: [NEW_GAME_CONTENT_BENEFIT, "Bebas biaya perpanjangan"],
   },

@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { LifetimeCountdown } from "@/components/marketing/lifetime-offer";
 import { ModalDialog } from "@/components/ui/modal-dialog";
-import { useLifetimeOffer } from "@/hooks/use-lifetime-offer";
 import type { PricingPlanId } from "@/lib/game-types";
-import { LIFETIME_OFFER_EXPIRED } from "@/lib/lifetime-offer";
-import { formatRupiah, PRICING_PLANS } from "@/lib/pricing-plans";
+import { formatRupiah, PRICING_PLANS, SATISFACTION_GUARANTEE } from "@/lib/pricing-plans";
 
 const PLAN_IDS = ["lifetime_49k", "monthly_40k"] as const;
 
@@ -35,10 +32,7 @@ export function PaywallModal({
   helperNote,
 }: PaywallModalProps) {
   const groupName = useId();
-  const [preferredPlan, setSelectedPlan] = useState<PricingPlanId>(initialPlan);
-  const offer = useLifetimeOffer(open);
-  const showLifetime = offer.status === "active";
-  const selectedPlan = showLifetime ? preferredPlan : "monthly_40k";
+  const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>(initialPlan);
   const total = formatRupiah(PRICING_PLANS[selectedPlan].amount);
 
   return (
@@ -61,10 +55,7 @@ export function PaywallModal({
       }}>
         <fieldset disabled={isSubmitting} className="space-y-2">
           <legend className="mb-2 text-sm font-extrabold text-emerald-950">Pilih durasi akses</legend>
-          {showLifetime && <LifetimeCountdown remaining={offer.remaining} />}
-          {offer.status === "expired" && <p role="status" className="text-xs font-bold text-emerald-950">{LIFETIME_OFFER_EXPIRED}</p>}
-          {offer.status === "unavailable" && <p role="status" className="text-xs font-bold text-emerald-950">Penawaran Lifetime belum bisa diperiksa.</p>}
-          {PLAN_IDS.filter((id) => showLifetime || id === "monthly_40k").map((id) => {
+          {PLAN_IDS.map((id) => {
             const plan = PRICING_PLANS[id];
             return (
               <label key={id} className="relative block cursor-pointer has-disabled:cursor-wait">
@@ -82,7 +73,6 @@ export function PaywallModal({
                     {plan.title}
                   </span>
                   <span className="grid justify-items-end font-display text-lg font-semibold text-emerald-950 tabular-nums">
-                    {plan.referenceAmount && <s className="text-xs text-emerald-800"><span className="sr-only">Harga acuan </span>{formatRupiah(plan.referenceAmount)}</s>}
                     {formatRupiah(plan.amount)}
                   </span>
                   <span className="col-span-2 pl-6 text-xs font-semibold text-emerald-900">{plan.terms}</span>
@@ -101,7 +91,8 @@ export function PaywallModal({
           </p>
         )}
 
-        <div className="mt-4 flex items-center justify-between border-t border-emerald-900/15 pt-3 text-sm font-bold text-emerald-950">
+        <p className="mt-3 rounded-xl bg-[#eaf0d9] px-3 py-2 text-sm font-bold text-emerald-950">{SATISFACTION_GUARANTEE}</p>
+        <div className="mt-3 flex items-center justify-between border-t border-emerald-900/15 pt-3 text-sm font-bold text-emerald-950">
           <span>Total pembayaran</span>
           <span className="font-display text-xl font-semibold tabular-nums" aria-live="polite">{total}</span>
         </div>

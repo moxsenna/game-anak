@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
 import { HomeBalanceDemo } from "@/components/marketing/home-balance-demo";
-import { HomeLifetimeOffer, HomeOfferHint } from "@/components/marketing/home-lifetime-offer";
 import { HomeWorlds } from "@/components/marketing/home-worlds";
 import { MetaConsent } from "@/components/marketing/meta-consent";
 import { ParentFooter } from "@/components/marketing/parent-page";
 import { getGameCatalog } from "@/lib/game-catalog";
-import { formatRupiah, NEW_GAME_CONTENT_BENEFIT, PRICING_PLANS } from "@/lib/pricing-plans";
+import { formatRupiah, NEW_GAME_CONTENT_BENEFIT, PRICING_PLANS, SATISFACTION_GUARANTEE } from "@/lib/pricing-plans";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
@@ -16,7 +15,6 @@ export const metadata: Metadata = {
 
 const { lifetime_49k: lifetime, monthly_40k: monthly } = PRICING_PLANS;
 const lifetimePrice = formatRupiah(lifetime.amount);
-const lifetimeDiscount = lifetime.referenceAmount && Math.floor(100 * (1 - lifetime.amount / lifetime.referenceAmount));
 
 const concerns = [
   ["😵‍💫", "Video Pendek Bikin Fokus Buyar", "Saat anak terbiasa berpindah dari satu video pendek ke video lain, mengajaknya duduk dan memecahkan satu soal bisa terasa sulit."],
@@ -55,6 +53,7 @@ export default async function HomePage() {
     ["Apakah harus download di Play Store atau App Store?", "Tidak perlu. Logiko langsung bisa dimainkan dari browser HP dan bisa disimpan ke layar utama sebagai aplikasi web (PWA). Setelah akses offline siap, anak bisa bermain tanpa internet."],
     ["Kalau anak saya 2 atau 3 orang, apakah harus bayar dobel?", "Tidak. Satu akun orang tua mendukung hingga 3 profil anak dengan progres level, bintang, album stiker, dan laporan belajar yang terpisah untuk masing-masing anak."],
     ["Apakah Akses Selamanya punya biaya bulanan?", `Tidak ada. Paket Akses Selamanya cukup dibayar sekali lewat QRIS dan aktif selamanya tanpa perpanjangan otomatis. Ayah & Bunda bisa mencoba ${freeLevelTotal} level gratis terlebih dahulu.`],
+    ["Bagaimana kalau anak ternyata tidak suka?", "Ajukan pengembalian dana lewat halaman Bantuan dalam 7 hari setelah pembayaran. Uang kembali penuh dan akses berbayar ditutup, tanpa perlu menjelaskan alasannya."],
   ];
 
   return (
@@ -88,7 +87,7 @@ export default async function HomePage() {
               <div className={styles.heroActions}>
                 <PlayLink className={styles.heroCtaMain}>Coba {freeLevelTotal} Level Gratis Sekarang</PlayLink>
                 <a href="#harga" className={`${styles.toyBtn} ${styles.toyCream} ${styles.heroCtaSec}`}>
-                  <HomeOfferHint available={`Lihat Paket ${lifetimePrice} ↓`} fallback="Lihat Paket ↓" />
+                  Lihat Paket {lifetimePrice} ↓
                 </a>
               </div>
               <ul className={styles.trustStrip}>
@@ -192,26 +191,22 @@ export default async function HomePage() {
               <h2 className={styles.sectionTitle} id="judul-harga">Coba {freeLevelTotal} Level Gratis Dulu. Bayar Sekali Hanya Jika Anak Suka.</h2>
               <p className={styles.sectionDesc}>Kedua paket dibayar satu kali, tanpa perpanjangan otomatis. {NEW_GAME_CONTENT_BENEFIT}</p>
             </div>
-            <HomeLifetimeOffer
-              lifetimeCard={
-                <>
-                  <p className={styles.bestBadge}>⭐ PALING HEMAT{lifetimeDiscount ? ` · HEMAT ${lifetimeDiscount}%` : ""}</p>
-                  <h3>Akses Selamanya (Lifetime)</h3>
-                  {lifetime.referenceAmount && <p className={styles.priceStrike}><s>Harga normal {formatRupiah(lifetime.referenceAmount)}</s></p>}
-                  <p className={styles.priceMain}>{lifetimePrice}</p>
-                  <p className={styles.priceNote}>Bayar 1× saja · Aktif selamanya tanpa biaya bulanan</p>
-                  <PriceFeatures>
-                    <span>Buka seluruh <strong>{levelTotal} level</strong> di semua {worlds.length} dunia permainan</span>
-                    <span>Hingga <strong>3 profil anak (kakak &amp; adik)</strong> dalam 1 akun orang tua</span>
-                    <span>Dasbor perkembangan belajar &amp; saran latihan tiap profil</span>
-                    <span>100% bebas iklan + bisa dimainkan offline di HP</span>
-                  </PriceFeatures>
-                  <a className={`${styles.toyBtn} ${styles.toyGold} ${styles.priceCta}`} href="/checkout?paket=selamanya">
-                    <span aria-hidden="true">🔓</span> Pilih Akses Selamanya — {lifetimePrice}
-                  </a>
-                </>
-              }
-            >
+            <div className={styles.pricingGrid}>
+              <article className={`${styles.priceCard} ${styles.featured}`}>
+                <p className={styles.bestBadge}>⭐ PALING HEMAT</p>
+                <h3>Akses Selamanya (Lifetime)</h3>
+                <p className={styles.priceMain}>{lifetimePrice}</p>
+                <p className={styles.priceNote}>Bayar 1× saja · Aktif selamanya tanpa biaya bulanan</p>
+                <PriceFeatures>
+                  <span>Buka seluruh <strong>{levelTotal} level</strong> di semua {worlds.length} dunia permainan</span>
+                  <span>Hingga <strong>3 profil anak (kakak &amp; adik)</strong> dalam 1 akun orang tua</span>
+                  <span>Dasbor perkembangan belajar &amp; saran latihan tiap profil</span>
+                  <span>100% bebas iklan + bisa dimainkan offline di HP</span>
+                </PriceFeatures>
+                <a className={`${styles.toyBtn} ${styles.toyGold} ${styles.priceCta}`} href="/checkout?paket=selamanya">
+                  <span aria-hidden="true">🔓</span> Pilih Akses Selamanya — {lifetimePrice}
+                </a>
+              </article>
               <article className={styles.priceCard}>
                 <h3>Akses 30 Hari</h3>
                 <p className={styles.priceMain}>{formatRupiah(monthly.amount)}</p>
@@ -226,7 +221,8 @@ export default async function HomePage() {
                   Pilih Paket 30 Hari — {formatRupiah(monthly.amount)}
                 </a>
               </article>
-            </HomeLifetimeOffer>
+            </div>
+            <p className={styles.guaranteeStrip}>🤝 <strong>{SATISFACTION_GUARANTEE}</strong> <a href="/refund">Lihat caranya</a></p>
             <p className={styles.qrisStrip}>💳 Pembayaran via <strong>QRIS</strong> dari aplikasi bank atau dompet digital yang mendukung.</p>
           </div>
         </section>
@@ -270,7 +266,7 @@ export default async function HomePage() {
       <div className={styles.mobileStickyBar}>
         <div>
           <p className={styles.mobileFree}>{freeLevelTotal} Level Gratis</p>
-          <p className={styles.mobileOffer}><HomeOfferHint available={`Atau ${lifetimePrice} selamanya`} fallback="Langsung main tanpa akun" /></p>
+          <p className={styles.mobileOffer}>Atau {lifetimePrice} selamanya</p>
         </div>
         <PlayLink className={styles.navCta}>Coba Gratis</PlayLink>
       </div>
