@@ -21,7 +21,6 @@ const GAME_ASSETS = [
   "/audio/hampir-yuk-coba-lagi.mp3",
   "/audio/win/kamu-hebat.mp3",
   "/audio/win/luar-biasa.mp3",
-  "/audio/win/terus-semangat.mp3",
   "/audio/win/stiker-baru.mp3",
   "/audio/win/bab-selesai.mp3",
   "/audio/bgm/main.mp3",

@@ -20,7 +20,6 @@ const BGM_DUCKED_GAIN = 0.06;
 const WIN_VOICE_CLIPS = [
   "/audio/win/kamu-hebat.mp3",
   "/audio/win/luar-biasa.mp3",
-  "/audio/win/terus-semangat.mp3",
 ] as const;
 
 const ACHIEVEMENT_VOICE_CLIPS: Record<ProgressAchievement, string> = {
