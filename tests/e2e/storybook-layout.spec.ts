@@ -49,6 +49,8 @@ test("kemenangan dan papan Timbangan punya ruang di sekitar isi dan kontrol", as
   await page.addInitScript(() => {
     localStorage.setItem("logika_anak_progress_v1", JSON.stringify({
       completed: { balance: [1, 2, 3] },
+      // Three more stars open a present, which is when the win dialog appears.
+      starsByModule: { balance: { 1: 3, 2: 3, 3: 3 } },
     }));
   });
   await page.goto("/play/balance");
@@ -68,7 +70,7 @@ test("kemenangan dan papan Timbangan punya ruang di sekitar isi dan kontrol", as
   await expect(page.getByRole("heading", { name: "Timbangan 14" })).toBeVisible();
   const hint = page.getByText("Jumlah di kiri adalah 14. Tambahkan balok ke 5 agar seimbang!");
   expect(await hint.evaluate(el => getComputedStyle(el.parentElement!).paddingInlineStart)).toBe("14px");
-  const weight = page.locator(".game-gloss").filter({ hasText: /^6$/ });
+  const weight = page.locator("[data-balance-weights] > div > *").first();
   await expect(weight).toBeVisible();
   expect((await weight.boundingBox())!.height).toBeGreaterThanOrEqual(54);
 });
@@ -130,10 +132,10 @@ test("semua ubin Timbangan terlihat saat piringan miring dan jawaban berubah", a
     await page.setViewportSize({ width, height: 681 });
     await checkPanBounds(5);
     await page.getByRole("button", { name: "Pilih angka 8", exact: true }).click();
-    const placed = page.getByRole("button", { name: "Lepas angka 8", exact: true });
-    await expect(placed).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("terlalu");
     await checkPanBounds(5);
-    await placed.click();
+    // The wrong block falls off by itself.
+    await expect(page.getByRole("status")).toHaveText("Seret atau ketuk balok ke timbangan");
   }
 
   const map = page.getByRole("button", { name: "Buka Peta Level" });

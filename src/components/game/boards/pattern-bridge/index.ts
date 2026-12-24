@@ -1,4 +1,4 @@
-export { BRIDGE_STEP_MS, BridgeScene, type BridgePhase, type BridgeSceneProps } from "./bridge-scene";
+export { BRIDGE_STEP_MS, BridgeScene, type BridgeSceneProps } from "./bridge-scene";
 export { BridgeScenery, type BridgeSceneryProps } from "./bridge-scenery";
 export {
   BridgePlankSlot,

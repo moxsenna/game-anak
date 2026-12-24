@@ -45,7 +45,7 @@ test("Kiko membacakan panduan, petunjuk, dan level berikutnya", async ({ page })
   await expect.poll(async () => (await played()).at(-1)).toBe("balance-1.mp3");
 
   await page.locator('button[data-kiko-target="weight-7"]').tap();
-  await page.getByRole("dialog").getByRole("button", { name: /Lanjut/ }).tap();
+  await page.getByRole("button", { name: "Lanjut", exact: true }).tap();
   // The praise finishes before the next instruction begins.
   await expect.poll(async () => (await played()).at(-1)).toBe("balance-2.mp3");
   expect((await played()).at(-2)).toBe("kamu-hebat.mp3");

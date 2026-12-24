@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   GameHud,
   GameStageCard,
@@ -8,28 +8,25 @@ import {
   WinModal,
   WinResultButton,
 } from "@/components/game";
-import { BRIDGE_STEP_MS, BridgeScene, type BridgePhase } from "@/components/game/boards/pattern-bridge";
+import { BRIDGE_STEP_MS, BridgeScene } from "@/components/game/boards/pattern-bridge";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
 import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { useScenePhase } from "@/hooks/use-scene-phase";
 import { patternHints } from "@/lib/coach-hints";
 import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
-import type { LevelRewards } from "@/lib/progress-badges";
 import type {
   LevelStepItem,
   PatternLevelConfig,
   PatternToken,
 } from "@/lib/game-types";
 
-/** A wrong piece needs this long to fall. Nothing can be placed meanwhile, so guessing is slower than thinking. */
+/** A wrong piece needs this long to fall. */
 const FALL_MS = 950;
-/** Kiko celebrates at the goal, then the next level starts by itself. */
-const CELEBRATE_MS = 1900;
-const REWARD_DIALOG_MS = 900;
 /** One note per plank, always going up. */
 const STEP_NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
@@ -51,11 +48,8 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   const [foundWrongTile, setFoundWrongTile] = useState(false);
   const [wrongTile, setWrongTile] = useState<number | null>(null);
   const [selectedBranchIndex, setSelectedBranchIndex] = useState<number | null>(null);
-  const [phase, setPhase] = useState<BridgePhase>("playing");
-  const [movesOn, setMovesOn] = useState(false);
-  const sceneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(sceneTimer.current), []);
   const attempt = useLevelAttempt({ moduleId: "pattern", progress, totalStars, recordLevelComplete });
+  const scene = useScenePhase(attempt);
 
   const nextUnfinished = findNextLevelIndex(levels.map(({ id }) => id), progress.completed.pattern, ageGroup, isPaidUnlocked);
   const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
@@ -78,7 +72,6 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   }));
 
   const goToLevel = (idx: number) => {
-    clearTimeout(sceneTimer.current);
     attempt.reset();
     setAttemptNumber((number) => number + 1);
     setChosenLevel(idx);
@@ -86,8 +79,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
     setFoundWrongTile(false);
     setWrongTile(null);
     setSelectedBranchIndex(null);
-    setPhase("playing");
-    setMovesOn(false);
+    scene.reset();
   };
 
   const goToNextLevel = () => {
@@ -100,27 +92,11 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
     goToLevel(nextIdx);
   };
 
-  const failThen = (recover: () => void) => {
-    attempt.recordMistake();
-    setPhase("wrong");
-    sceneTimer.current = setTimeout(() => {
-      recover();
-      setPhase("playing");
-    }, FALL_MS);
-  };
-
   const cross = () => {
-    const arrive = (rewards?: LevelRewards) => {
-      const next = levels[currentIdx + 1];
-      const hasNews = Boolean(rewards && (rewards.stickers.length || rewards.presents.length || rewards.finishedChapter));
-      const needsDialog = hasNews || !next || (!isFreeLevel(next) && !isPaidUnlocked);
-      setPhase("arrived");
-      setMovesOn(!needsDialog);
-      sceneTimer.current = setTimeout(needsDialog ? attempt.openWin : goToNextLevel, needsDialog ? REWARD_DIALOG_MS : CELEBRATE_MS);
-    };
-    setPhase("crossing");
+    const next = levels[currentIdx + 1];
+    const canMoveOn = next && (isFreeLevel(next) || isPaidUnlocked);
     sequence.forEach((_, index) => audio.playTone(STEP_NOTES[index % STEP_NOTES.length], 0.14, "triangle", (index * BRIDGE_STEP_MS) / 1000));
-    attempt.finish(sequence.length * BRIDGE_STEP_MS, level.id, arrive);
+    scene.win(sequence.length * BRIDGE_STEP_MS, level.id, canMoveOn ? goToNextLevel : undefined);
   };
 
   const pickTile = (index: number) => {
@@ -131,7 +107,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
       return;
     }
     setWrongTile(index);
-    failThen(() => setWrongTile(null));
+    scene.fail(FALL_MS, () => setWrongTile(null));
   };
 
   const pickBranch = (index: number) => {
@@ -143,7 +119,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
     if (picked.answer === level.answer && JSON.stringify(picked.sequence) === JSON.stringify(level.sequence)) {
       audio.playTap();
     } else {
-      failThen(() => setSelectedBranchIndex(null));
+      scene.fail(FALL_MS, () => setSelectedBranchIndex(null));
     }
   };
 
@@ -157,7 +133,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
       cross();
     } else {
       // Only the wrong pieces fall, so a correct one is never lost.
-      failThen(() => setPlacedValues(next.map((item, index) => item === answers[index] ? item : null)));
+      scene.fail(FALL_MS, () => setPlacedValues(next.map((item, index) => item === answers[index] ? item : null)));
     }
   };
 
@@ -211,12 +187,12 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
             sequence={sequence}
             placed={placed}
             answers={answers}
-            phase={phase}
+            phase={scene.phase}
             foundWrongTile={foundWrongTile}
             wrongTile={wrongTile}
             branch={selectedBranchIndex}
             starsEarned={attempt.starsEarned}
-            onNext={movesOn ? () => {
+            onNext={scene.movesOn ? () => {
               audio.playTap();
               goToNextLevel();
             } : undefined}

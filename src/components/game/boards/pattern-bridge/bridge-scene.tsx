@@ -5,20 +5,19 @@ import type { LevelStars, PatternLevelConfig, PatternToken } from "@/lib/game-ty
 import { GameAssetIcon, GameAssetText } from "../../assets";
 import { DressedKiko } from "../../dressed-kiko";
 import type { KikoPose } from "../../kiko-mascot";
+import type { ScenePhase } from "@/hooks/use-scene-phase";
 import { PuzzleDragArea } from "../challenges/puzzle-drag-area";
+import { SceneChip, SceneInfo, SceneResult, SceneStatus, SceneTray } from "../scene/scene-parts";
 import styles from "./bridge-scene.module.css";
 import { PatternPiece, patternPieceLabel } from "./pattern-piece";
 
 /** How long Kiko spends on one plank. */
 export const BRIDGE_STEP_MS = 260;
 
-/** `wrong`: a piece is falling. `crossing`: Kiko walks over. `arrived`: Kiko reached the goal. */
-export type BridgePhase = "playing" | "wrong" | "crossing" | "arrived";
-
-const POSES: Record<BridgePhase, KikoPose> = {
+const POSES: Record<ScenePhase, KikoPose> = {
   playing: "berpikir",
   wrong: "kaget",
-  crossing: "merayakan",
+  solved: "merayakan",
   arrived: "merayakan",
 };
 
@@ -29,7 +28,7 @@ export interface BridgeSceneProps {
   /** One entry per gap, left to right. */
   placed: readonly (PatternToken | null)[];
   answers: readonly PatternToken[];
-  phase: BridgePhase;
+  phase: ScenePhase;
   /** Bab 7: the tile that breaks the pattern has been found and is now the gap. */
   foundWrongTile: boolean;
   /** Bab 7: the tile that was tapped by mistake. */
@@ -86,7 +85,7 @@ export function BridgeScene({
 
   const playing = phase === "playing";
   const isWrong = phase === "wrong";
-  const isHome = phase === "crossing" || phase === "arrived";
+  const isHome = phase === "solved" || phase === "arrived";
   const mustFindTile = mode === "fix-wrong" && !foundWrongTile;
   const mustPickBranch = mode === "branch" && branch === null;
   const branchIsWrong = mode === "branch" && isWrong && placed.every((value) => value === null);
@@ -122,11 +121,11 @@ export function BridgeScene({
       onDrop={(item, target) => onPlace(choices[Number(item)], target === "bridge" ? undefined : Number(target))}
       preview={(item) => <PatternPiece value={choices[Number(item)]} />}
     >
-      <div className={styles.info}>
-        {clue ? <p className={styles.chip}><GameAssetIcon token={clue.icon} className="size-5 shrink-0" />{clue.text}</p> : null}
+      <SceneInfo>
+        {clue ? <SceneChip icon={clue.icon}>{clue.text}</SceneChip> : null}
         {branches ? (
           <>
-            {branchClue ? <p className={styles.chip}><GameAssetIcon token="🧭" className="size-5 shrink-0" /><span><GameAssetText text={branchClue} /></span></p> : null}
+            {branchClue ? <SceneChip icon="🧭"><GameAssetText text={branchClue} /></SceneChip> : null}
             <div className={styles.branches}>
               {branches.map(({ label }, index) => (
                 <button
@@ -144,7 +143,7 @@ export function BridgeScene({
             </div>
           </>
         ) : null}
-      </div>
+      </SceneInfo>
 
       <div className={styles.zone} data-puzzle-drop={canPlace ? "bridge" : undefined}>
         <div className={styles.air} aria-hidden="true">
@@ -230,16 +229,9 @@ export function BridgeScene({
       <div className={styles.gorge}>
         <Landscape />
         {phase === "arrived" && starsEarned !== null ? (
-          <div className={styles.result}>
-            <div role="img" aria-label={`Mendapatkan ${starsEarned} bintang`} className={styles.stars}>
-              {[1, 2, 3].map((star) => (
-                <span key={star}><GameAssetIcon token="⭐" className={`size-full ${star > starsEarned ? styles.lost : ""}`} /></span>
-              ))}
-            </div>
-            {onNext ? <button type="button" className={styles.next} onClick={onNext}>Lanjut</button> : null}
-          </div>
+          <SceneResult stars={starsEarned} onNext={onNext} />
         ) : (
-          <div className={styles.tray}>
+          <SceneTray>
             {choices.map((choice, index) => (
               <button
                 key={String(choice)}
@@ -255,9 +247,9 @@ export function BridgeScene({
                 <PatternPiece value={choice} />
               </button>
             ))}
-          </div>
+          </SceneTray>
         )}
-        <p role="status" aria-atomic="true" className={styles.status} data-wrong={isWrong ? "" : undefined}>{status}</p>
+        <SceneStatus wrong={isWrong}>{status}</SceneStatus>
       </div>
     </PuzzleDragArea>
   );
