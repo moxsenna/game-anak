@@ -27,7 +27,7 @@ for (const [mode, steps] of Object.entries(KIKO_WALKTHROUGHS)) {
     }
 
     // Full-screen scenes show the stars themselves; the other worlds use the win dialog.
-    const isScene = ["pattern", "balance"].includes(mode);
+    const isScene = ["pattern", "balance", "target"].includes(mode);
     const result = isScene ? page.locator("#game-content") : page.getByRole("dialog");
     if (isScene) await expect(result.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
     else await expect(result).toContainText(/3 bintang/i);
@@ -59,5 +59,5 @@ test("pilihan di luar sorotan tidak mengubah papan dan melewati panduan menyimpa
   await expect(guide).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Lepas kartu angka 4" })).toHaveAttribute("aria-pressed", "true");
   await card6.click();
-  await expect(page.getByRole("dialog")).toContainText(/3 bintang/i);
+  await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
 });

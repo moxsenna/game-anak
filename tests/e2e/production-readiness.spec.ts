@@ -47,11 +47,16 @@ test("main level gratis, verifikasi orang tua, masuk, bayar, dan buka level 6", 
   await page.getByRole("link", { name: /Target Angka/ }).click();
 
   await page.getByRole("button", { name: "Lewati panduan" }).click();
-  for (const cards of [[4, 6], [4, 8], [4, 5, 6], [5, 9], [7, 9]]) {
+  for (const [index, cards] of [[4, 6], [4, 8], [4, 5, 6], [5, 9], [7, 9]].entries()) {
+    await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText(`Lv ${index + 1}`);
     for (const value of cards) await page.getByRole("button", { name: "Pilih kartu angka " + value, exact: true }).click();
-    await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
-    await page.getByRole("button", { name: /Lanjut Level Berikutnya/ }).click();
+    await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
+    // The gifts at 5 and 10 stars open the dialog; the other levels move on by themselves.
+    if (index === 1 || index === 3) await page.getByRole("button", { name: /Lanjut Level Berikutnya/ }).click();
   }
+  // Level 6 is locked, so the game waits for a decision instead of moving on.
+  await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
+  await page.getByRole("button", { name: /Lanjut Level Berikutnya/ }).click();
 
   const handoff = page.getByRole("dialog", { name: "Level 6 terkunci" });
   await handoff.getByRole("link", { name: "Pilih dunia lain" }).click();
@@ -333,8 +338,7 @@ test("keenam dunia yang belum pernah dibuka tersedia offline", async ({ page, co
       await page.getByRole("button", { name: "Lewati panduan" }).click();
       await page.getByRole("button", { name: "Pilih kartu angka 4", exact: true }).click();
       await page.getByRole("button", { name: "Pilih kartu angka 6", exact: true }).click();
-      await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
-      await page.getByRole("button", { name: /Lanjut Level Berikutnya/ }).click();
+      await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Rahasia Angka 12" })).toBeVisible();
     }
     expect(await page.evaluate((clip) => fetch(clip).then((response) => response.ok, () => false), `/audio/narration/${slug}-1.mp3`)).toBe(true);
@@ -454,7 +458,7 @@ test("progres offline tersinkron setelah koneksi pulih tanpa muat ulang", async 
   await page.getByRole("button", { name: "Lewati panduan" }).click();
   await page.getByRole("button", { name: "Pilih kartu angka 4" }).click();
   await page.getByRole("button", { name: "Pilih kartu angka 6" }).click();
-  await expect(page.getByText("Hebat! Tepat Sasaran!")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
   expect(entries).toHaveLength(0);
   await context.setOffline(false);
   await expect.poll(() => entries).toContainEqual({ module: "target", levelNumber: 1, stars: 3 });

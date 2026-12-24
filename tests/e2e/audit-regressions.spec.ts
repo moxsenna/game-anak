@@ -20,12 +20,15 @@ test("kombinasi duplikat di Level 151 tidak mengunci kartu atau menghapus kombin
   await page.goto("/play/target");
   await expect(page.getByRole("heading", { name: "Dua Cara ke 14" })).toBeVisible();
   await chooseCards(page, [2, 12]);
+  await expect(page.getByRole("status")).toHaveText("Susun menara setinggi 14!");
   await chooseCards(page, [2, 12]);
   await expect(page.getByText("Kombinasi angka ini sudah ditemukan. Coba kombinasi lain!")).toBeVisible();
   await expect(page.getByText("Kombinasi: 1 / 2")).toBeVisible();
   await expect(page.getByText("Tepat 14! Peti terbuka.")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("Susun menara setinggi 14!");
   await chooseCards(page, [4, 10]);
-  await expect(page.getByRole("dialog")).toContainText("Level 151 selesai!");
+  await expect(page.getByText("Tepat 14! Peti terbuka.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 152");
 });
 
 test("izin di checkout memindahkan progres tamu ke profil pertama dan mengunggahnya satu kali", async ({ page }) => {
@@ -64,7 +67,7 @@ test("izin di checkout memindahkan progres tamu ke profil pertama dan mengunggah
   await page.goto("/play/target");
   await page.getByRole("button", { name: "Lewati panduan" }).click();
   await chooseCards(page, [4, 6]);
-  await expect(page.getByRole("dialog")).toContainText(/3 bintang/i);
+  await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
   authenticated = true;
   await page.goto("/checkout");
   await page.getByRole("button", { name: "Saya setuju, aktifkan sinkronisasi" }).click();
@@ -118,11 +121,11 @@ test("pemain dapat menyimpan ulang progres yang tertahan sebelum memuat ulang", 
   await page.goto("/play/target");
   await page.getByRole("button", { name: "Lewati panduan" }).click();
   await chooseCards(page, [4, 6]);
-  const result = page.getByRole("dialog");
-  await expect(result.getByRole("alert")).toContainText("Progres belum tersimpan");
+  const result = page.locator("body");
+  await expect(result.getByRole("alert").filter({ hasText: "Progres" })).toContainText("Progres belum tersimpan");
   await page.evaluate(() => sessionStorage.setItem("allow-progress-save", "true"));
   await result.getByRole("button", { name: "Coba simpan lagi" }).click();
-  await expect(result.getByRole("alert")).toHaveCount(0);
+  await expect(result.getByRole("alert").filter({ hasText: "Progres" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 2");
 });
