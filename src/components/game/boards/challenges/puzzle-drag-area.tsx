@@ -17,6 +17,7 @@ interface Gesture {
 interface PuzzleDragAreaProps {
   children: ReactNode;
   className?: string;
+  ghostClassName?: string;
   onDragStart?: () => void;
   onDragPreview?: (item: string | null, target?: string) => void;
   onDrop: (item: string, target: string) => void;
@@ -29,7 +30,7 @@ function dropAt(event: PointerEvent<HTMLDivElement>) {
   return hit && event.currentTarget.contains(hit) ? hit : null;
 }
 
-export function PuzzleDragArea({ children, className = "", onDragStart, onDragPreview, onDrop, preview }: PuzzleDragAreaProps) {
+export function PuzzleDragArea({ children, className = "", ghostClassName = "", onDragStart, onDragPreview, onDrop, preview }: PuzzleDragAreaProps) {
   const gesture = useRef<Gesture | null>(null);
   const dragClickTarget = useRef<Element | null>(null);
   const [ghost, setGhost] = useState<{ item: string; x: number; y: number } | null>(null);
@@ -97,7 +98,7 @@ export function PuzzleDragArea({ children, className = "", onDragStart, onDragPr
       }}
     >
       {children}
-      {ghost ? <div aria-hidden="true" className={styles.dragGhost} style={{ left: ghost.x, top: ghost.y }}>{preview(ghost.item)}</div> : null}
+      {ghost ? <div aria-hidden="true" className={`${styles.dragGhost} ${ghostClassName}`} style={{ left: ghost.x, top: ghost.y }}>{preview(ghost.item)}</div> : null}
     </div>
   );
 }

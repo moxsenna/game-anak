@@ -19,6 +19,8 @@ export interface GameStageCardProps {
   headingAs?: "h1" | "h2";
   hint?: string;
   mascotPose?: KikoPose;
+  /** Shows the board as a scene over the whole screen instead of inside a card. */
+  scene?: boolean;
   children: ReactNode;
   tray?: ReactNode;
   walkthrough?: { mode: GameModuleId; attempt: number };
@@ -35,6 +37,7 @@ export function GameStageCard({
   levelId,
   beginner = false,
   mascotPose = "berpikir",
+  scene = false,
   children,
   tray,
   walkthrough,
@@ -45,7 +48,7 @@ export function GameStageCard({
   const narration = world && levelId !== undefined ? getLevelNarration(world, levelId, beginner) : undefined;
 
   return (
-    <section className={styles.stage}>
+    <section className={`${styles.stage} ${scene ? styles.sceneStage : ""}`}>
       <CoachHeader
         key={`${levelId}-${help?.attempt}`}
         levelTag={levelTag}
@@ -59,16 +62,16 @@ export function GameStageCard({
 
       <div
         style={presentation ? { "--board-edge": presentation.border } as CSSProperties : undefined}
-        className={styles.frame}
+        className={scene ? styles.scene : styles.frame}
       >
-        <div className={styles.frameHeader}>
+        <div className={scene ? styles.sceneSign : styles.frameHeader}>
           <Heading>
             {presentation ? <><GameAssetIcon token={presentation.icon} />{" "}</> : null}{title}
           </Heading>
-          <span aria-hidden="true" className="font-display shrink-0 rounded-full border-2 border-[var(--gold-deep)] bg-[#FEF3C7] px-2.5 py-0.5 text-xs leading-tight font-bold text-[#78350F]">{level}</span>
+          {scene ? null : <span aria-hidden="true" className="font-display shrink-0 rounded-full border-2 border-[var(--gold-deep)] bg-[#FEF3C7] px-2.5 py-0.5 text-xs leading-tight font-bold text-[#78350F]">{level}</span>}
         </div>
         {walkthrough ? (
-          <KikoWalkthrough key={`${walkthrough.attempt}-${beginner}`} mode={walkthrough.mode} beginner={beginner}>{children}</KikoWalkthrough>
+          <KikoWalkthrough key={`${walkthrough.attempt}-${beginner}`} mode={walkthrough.mode} beginner={beginner} fill={scene}>{children}</KikoWalkthrough>
         ) : children}
         {tray ? <div className="mt-3 border-t border-current/20 pt-3 text-center">{tray}</div> : null}
       </div>

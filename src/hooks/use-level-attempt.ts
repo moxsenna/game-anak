@@ -31,7 +31,8 @@ export function useLevelAttempt(tracking?: {
     audio.playWrongAnswer(mistakes.current);
   };
 
-  const finish = (delay: number, level?: number): LevelStars => {
+  /** With `onArrive`, the praise waits for `delay` and the board decides what comes next instead of the win dialog. */
+  const finish = (delay: number, level?: number, onArrive?: (rewards?: LevelRewards) => void): LevelStars => {
     const stars = mistakes.current === 0 ? 3 : mistakes.current === 1 ? 2 : 1;
     let earned: LevelRewards | undefined;
     if (tracking && level !== undefined) {
@@ -49,8 +50,12 @@ export function useLevelAttempt(tracking?: {
     setStarsEarned(stars);
     setRewards(earned);
     audio.playPlace();
-    audio.playCorrectAnswer(earned?.achievement);
-    winTimer.current = setTimeout(() => setShowWin(true), delay);
+    if (!onArrive) audio.playCorrectAnswer(earned?.achievement);
+    winTimer.current = setTimeout(() => {
+      if (!onArrive) return setShowWin(true);
+      audio.playCorrectAnswer(earned?.achievement);
+      onArrive(earned);
+    }, delay);
     return stars;
   };
 

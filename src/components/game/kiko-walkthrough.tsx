@@ -8,7 +8,7 @@ import { KikoMascot } from "./kiko-mascot";
 import { NarrationButton, useAutoNarration } from "./narration";
 import styles from "./kiko-walkthrough.module.css";
 
-export function KikoWalkthrough({ mode, beginner = false, children }: { mode: GameModuleId; beginner?: boolean; children: ReactNode }) {
+export function KikoWalkthrough({ mode, beginner = false, fill = false, children }: { mode: GameModuleId; beginner?: boolean; /** Lets the board use all the height left on the screen. */ fill?: boolean; children: ReactNode }) {
   const steps = (beginner ? BEGINNER_WALKTHROUGHS[mode] : undefined) ?? KIKO_WALKTHROUGHS[mode];
   const [index, setIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
@@ -94,7 +94,7 @@ export function KikoWalkthrough({ mode, beginner = false, children }: { mode: Ga
   }
 
   return (
-    <div className={step ? styles.tour : undefined}>
+    <div className={[step ? styles.tour : "", fill ? styles.fill : ""].join(" ").trim() || undefined}>
       {step ? <div className={styles.spotlight} ref={spotlight} data-kiko-spotlight aria-hidden="true" /> : null}
       {step ? (
         <aside ref={coach} className={styles.coach} aria-label="Panduan Kiko">
@@ -129,6 +129,7 @@ export function KikoWalkthrough({ mode, beginner = false, children }: { mode: Ga
       ) : null}
       <div
         ref={board}
+        className={fill ? styles.fill : undefined}
         data-kiko-walkthrough-active={step ? "" : undefined}
         onPointerDownCapture={(event) => {
           // Guided taps use click, including on boards with separate drag or touch handlers.

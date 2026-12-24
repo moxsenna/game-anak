@@ -26,11 +26,12 @@ for (const [mode, steps] of Object.entries(KIKO_WALKTHROUGHS)) {
       }
     }
 
-    const result = page.getByRole("dialog");
-    await expect(result).toContainText(/3 bintang/i);
-    await expect(guide).toHaveCount(0);
-    await expect(spotlight).toHaveCount(0);
+    // Jembatan Pola shows the stars in the scene; the other worlds use the win dialog.
+    const result = mode === "pattern" ? page.locator("#game-content") : page.getByRole("dialog");
+    if (mode === "pattern") await expect(result.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
+    else await expect(result).toContainText(/3 bintang/i);
     await result.getByRole("button", { name: /Lanjut/ }).click();
+    await expect(spotlight).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 2");
     await expect(guide).toHaveCount(0);
   });

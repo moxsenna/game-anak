@@ -3,6 +3,12 @@
   gap: .85rem;
 }
 
+.fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .spotlight {
   position: fixed;
   z-index: 50;

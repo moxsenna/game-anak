@@ -101,3 +101,31 @@
   outline: 2px solid #1e6b56;
   outline-offset: 2px;
 }
+
+.sceneStage { display: flex; flex: 1; flex-direction: column; gap: 12px; }
+.scene { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; }
+
+.sceneSign {
+  align-self: center;
+  max-width: 100%;
+  padding: 6px 18px 7px;
+  border: 2.5px solid #7C4312;
+  border-radius: 12px;
+  background: linear-gradient(#F7D494, #E3AC5F);
+  box-shadow: 0 4px 0 #7C4312;
+}
+
+.sceneSign h1,
+.sceneSign h2 {
+  color: #41240A;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* Kiko already stands in the scene, so the hint does not show Kiko again. */
+.sceneStage .coach > span:first-child,
+.sceneStage .bubble::before,
+.sceneStage .bubble::after { display: none; }
+.sceneStage .bubble { border-radius: 18px; }
