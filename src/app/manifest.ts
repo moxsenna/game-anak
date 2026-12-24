@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Logiko - Game Logika & Matematika Anak",
     short_name: "Logiko",
     description:
-      "Game petualangan logika dan matematika interaktif untuk anak usia 6–9 tahun. 100% bebas iklan dan ramah anak.",
+      "Game petualangan logika dan matematika interaktif untuk anak usia 5–12 tahun. 100% bebas iklan dan ramah anak.",
     id: "/",
     start_url: "/play",
     display: "standalone",

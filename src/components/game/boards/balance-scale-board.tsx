@@ -3,6 +3,7 @@
 import styles from "./balance-scale-board.module.css";
 import { Children, Fragment, type CSSProperties, type ReactNode } from "react";
 import { NumberTile, TactileButton } from "@/components/ui";
+import { CountDots } from "../count-dots";
 import { GameAssetIcon, getGameAssetLabel } from "../assets";
 import type { BalanceLevelConfig } from "@/lib/game-types";
 
@@ -30,13 +31,16 @@ export interface BalanceScaleBoardProps {
   clueScale?: { left: (number | string)[]; right: (number | string)[] };
   isSolvedOverride?: boolean;
   trayLabel?: string;
+  /** Shows countable dots under each number. */
+  showDots?: boolean;
 }
 
-function FruitWeight({ value, fruit }: { value: number; fruit: string }) {
+function FruitWeight({ value, fruit, dots }: { value: number; fruit: string; dots?: boolean }) {
   return (
     <span className={`${styles.fruit} font-display`}>
       <span aria-hidden="true"><GameAssetIcon token={fruit} className="size-5" /></span>
       <span className="text-base font-bold tabular-nums">{value}</span>
+      {dots ? <CountDots value={value} /> : null}
     </span>
   );
 }
@@ -96,6 +100,7 @@ export function BalanceScaleBoard({
   clueScale,
   isSolvedOverride,
   trayLabel,
+  showDots = false,
 }: BalanceScaleBoardProps) {
   const slots: (number | null)[] =
     slotCount === 2
@@ -263,7 +268,7 @@ export function BalanceScaleBoard({
       <NumberTile
         key={`slot-${slotIndex}`}
         className={styles.weight}
-        value={val}
+        value={showDots ? <FruitWeight value={val} fruit="🍐" dots /> : val}
         variant={isBalanced ? "emerald" : "amber"}
         size="sm"
         onClick={isBalanced ? undefined : () => handleRemoveSlot(slotIndex)}
@@ -344,7 +349,7 @@ export function BalanceScaleBoard({
     return blocks.map((item) => (
       <NumberTile
         key={`${item.origIndex}-${item.isMoved ? "moved" : "fixed"}`}
-        value={<FruitWeight value={item.value} fruit={side === "left" ? "🍎" : "🍊"} />}
+        value={<FruitWeight value={item.value} fruit={side === "left" ? "🍎" : "🍊"} dots={showDots} />}
         variant={isBalanced && item.isMoved ? "emerald" : item.isMoved ? "amber" : side === "left" ? "blue" : "coral"}
         size="sm"
         className={`${styles.weight} ${item.isMoved ? "" : "border-[#B5925B] bg-[linear-gradient(180deg,#FFFDF5,#FFF4DB)] text-ink shadow-[0_3px_0_#B5925B]"}`}
@@ -519,7 +524,7 @@ export function BalanceScaleBoard({
                   onPlaceChoice(choice);
                 }}
               >
-                <FruitWeight value={choice} fruit="🍐" />
+                <FruitWeight value={choice} fruit="🍐" dots={showDots} />
               </TactileButton>
             ))}
           </div>

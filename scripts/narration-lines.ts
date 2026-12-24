@@ -1,10 +1,10 @@
 import { CHALLENGE_WORLDS } from "../src/data/challenge-worlds";
-import { KIKO_WALKTHROUGHS } from "../src/data/kiko-walkthroughs";
-import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "../src/data/levels";
+import { BEGINNER_WALKTHROUGHS, KIKO_WALKTHROUGHS } from "../src/data/kiko-walkthroughs";
+import { BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS, PATTERN_LEVELS, TARGET_BEGINNER_LEVELS, TARGET_LEVELS } from "../src/data/levels";
 import { LOGIC_WORLDS } from "../src/data/logic-levels";
 import type { GameModuleId } from "../src/lib/game-types";
 import { FREE_LEVELS_PER_WORLD } from "../src/lib/level-access";
-import { getLevelNarration, getWalkthroughNarration } from "../src/lib/narration";
+import { AGE_QUESTION_NARRATION, getLevelNarration, getWalkthroughNarration } from "../src/lib/narration";
 
 /** Hints that trail off on screen need a complete question when spoken. */
 const SPOKEN_HINTS: Record<string, string> = {
@@ -101,7 +101,9 @@ const WORLD_LEVELS: Record<GameModuleId, readonly { id: number; hint: string }[]
 
 /** Maps every narration URL to the exact words Kiko says. */
 export function getNarrationLines(): Record<string, string> {
-  const lines: Record<string, string> = {};
+  const lines: Record<string, string> = {
+    [AGE_QUESTION_NARRATION]: "Umurmu berapa tahun? Ketuk angka yang cocok, ya!",
+  };
   for (const [id, levels] of Object.entries(WORLD_LEVELS)) {
     const world = id as GameModuleId;
     levels.forEach((level, index) => {
@@ -112,6 +114,14 @@ export function getNarrationLines(): Record<string, string> {
     });
     KIKO_WALKTHROUGHS[world].forEach((step, index) => {
       lines[getWalkthroughNarration(world, index)] = step.message;
+    });
+  }
+  for (const [world, levels] of [["balance", BALANCE_BEGINNER_LEVELS], ["target", TARGET_BEGINNER_LEVELS]] as const) {
+    for (const { id, hint, beginner } of levels) {
+      if (beginner) lines[getLevelNarration(world, id, true)!] = spoken(sentence(hint));
+    }
+    BEGINNER_WALKTHROUGHS[world]!.forEach((step, index) => {
+      lines[getWalkthroughNarration(world, index, true)] = step.message;
     });
   }
   return lines;

@@ -5,16 +5,19 @@ import { useState } from "react";
 import { GameHud, GameStageCard, LevelStepper, WinModal, WinResultButton } from "@/components/game";
 import { BalanceScaleBoard } from "@/components/game/boards";
 import { useGameAudio } from "@/components/game/game-audio-provider";
-import { BALANCE_LEVELS } from "@/data/levels";
+import { BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS } from "@/data/levels";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
+import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 
 export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
   const router = useRouter();
   const audio = useGameAudio();
+  const ageGroup = useAgeGroup();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
@@ -28,9 +31,10 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
   const [eitherAction, setEitherAction] = useState<"move" | "replace">("move");
 
   const completed = progress.completed.balance;
-  const firstUnfinished = BALANCE_LEVELS.findIndex(({ id }) => !completed.includes(id));
-  const currentIndex = getPlayableLevelIndex(BALANCE_LEVELS, firstUnfinished, chosenLevel, isPaidUnlocked);
-  const level = BALANCE_LEVELS[currentIndex];
+  const levels = ageGroup === "5-6" ? BALANCE_BEGINNER_LEVELS : BALANCE_LEVELS;
+  const firstUnfinished = findNextLevelIndex(levels.map(({ id }) => id), completed, ageGroup, isPaidUnlocked);
+  const currentIndex = getPlayableLevelIndex(levels, firstUnfinished, chosenLevel, isPaidUnlocked);
+  const level = levels[currentIndex];
   const mode = level.mode ?? "fill";
   const slotCount = level.slotCount ?? 1;
   const slotSide = level.slotSide ?? "right";
@@ -99,10 +103,10 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
       movedBlock !== null ||
       (slotCount === 2 && placedValues[0] !== null && placedValues[1] !== null));
 
-  const nextIndex = currentIndex + 1 < BALANCE_LEVELS.length
+  const nextIndex = currentIndex + 1 < levels.length
     ? currentIndex + 1
-    : BALANCE_LEVELS.findIndex(({ id }, index) => index < currentIndex && !completed.includes(id));
-  const nextLevel = BALANCE_LEVELS[nextIndex];
+    : levels.findIndex(({ id }, index) => index < currentIndex && !completed.includes(id));
+  const nextLevel = levels[nextIndex];
 
   function resetBoardState() {
     setPlacedValue(null);
@@ -241,7 +245,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
             <GameHud levelControl={levelControl} stars={totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
           )}
           onOpenMap={audio.playTap}
-          levels={BALANCE_LEVELS.map(({ id, free }) => ({
+          levels={levels.map(({ id, free }) => ({
             levelNumber: id,
             isFree: free,
             isCompleted: completed.includes(id),
@@ -250,7 +254,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           currentLevel={level.id}
           isPaidUnlocked={isPaidUnlocked}
           onSelectLevel={(id, isLocked) => {
-            const index = BALANCE_LEVELS.findIndex((item) => item.id === id);
+            const index = levels.findIndex((item) => item.id === id);
             if (index < 0) return;
             if (isLocked) {
               audio.playTap();
@@ -267,6 +271,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           hint={level.hint}
           world="balance"
           levelId={level.id}
+          beginner={level.beginner}
           mascotPose={isSolved ? "merayakan" : hasWrongAttempt ? "kaget" : "berpikir"}
         >
           {mode === "either" ? (
@@ -310,6 +315,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
           ) : null}
 
           <BalanceScaleBoard
+            showDots={level.beginner}
             leftBlocks={level.left}
             rightFixedBlocks={level.rightFixed}
             placedValue={placedValue}
@@ -379,7 +385,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
         open={lockedLevelIndex !== null}
         authenticated={authenticated}
         accessUnavailable={isUnavailable}
-        levelLabel={lockedLevelIndex === null ? undefined : `Level ${BALANCE_LEVELS[lockedLevelIndex].id}`}
+        levelLabel={lockedLevelIndex === null ? undefined : `Level ${levels[lockedLevelIndex].id}`}
         onRefreshEntitlements={refresh}
         onUnlocked={() => {
           if (lockedLevelIndex !== null) changeLevel(lockedLevelIndex);

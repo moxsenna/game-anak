@@ -12,6 +12,19 @@ function action(target: string, message: string): WalkthroughStep {
   return { kind: "action", target, message };
 }
 
+/** Level 1 guides for the ages 5–6 levels. */
+export const BEGINNER_WALKTHROUGHS: Partial<Record<GameModuleId, readonly WalkthroughStep[]>> = {
+  target: [
+    clue("number-goal", "Target kita 3. Kita perlu dua kartu yang titiknya pas 3."),
+    action("card-0", "Kartu ini punya 1 titik. Ketuk kartu 1."),
+    action("card-1", "Sudah ada 1 titik. Tambah 2 titik supaya jadi 3. Ketuk kartu 2."),
+  ],
+  balance: [
+    clue("scale", "Lihat timbangannya. Di kiri ada 2 titik. Di kanan baru 1 titik."),
+    action("weight-1", "Sisi kanan butuh 1 titik lagi supaya sama berat. Ketuk balok 1."),
+  ],
+};
+
 export const KIKO_WALKTHROUGHS: Record<GameModuleId, readonly WalkthroughStep[]> = {
   target: [
     clue("number-goal", "Target kita 10. Kita perlu dua kartu yang jumlahnya pas 10."),

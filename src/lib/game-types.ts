@@ -29,6 +29,8 @@ export interface LevelStepItem {
 
 export interface BalanceLevelConfig {
   id: number;
+  /** Bab 1 variant for ages 5–6, shown with countable dots. */
+  beginner?: boolean;
   free: boolean;
   title?: string;
   showSums?: boolean;
@@ -79,6 +81,8 @@ export interface PatternLevelConfig {
 
 export interface TargetLevelConfig {
   id: number;
+  /** Bab 1 variant for ages 5–6, shown with countable dots. */
+  beginner?: boolean;
   free: boolean;
   title?: string;
   target: number;

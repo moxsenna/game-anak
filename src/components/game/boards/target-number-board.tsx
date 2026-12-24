@@ -37,6 +37,8 @@ export interface TargetNumberBoardProps {
   foundCombos?: string[];
   // Bab 8: bonus min cards
   bonusMinCards?: number;
+  /** Shows countable dots under each number. */
+  showDots?: boolean;
 }
 
 export function TargetNumberBoard({
@@ -63,6 +65,7 @@ export function TargetNumberBoard({
   distinctCombos,
   foundCombos = [],
   bonusMinCards,
+  showDots,
 }: TargetNumberBoardProps) {
   const activeTarget = secondTarget !== undefined && targetPhase === 2 ? secondTarget : target;
   const { sum: currentSum, isSolved: matchesTarget, isOver, isWrong } = evaluateTargetSelection(
@@ -259,6 +262,7 @@ export function TargetNumberBoard({
           onToggleIndex={onToggleIndex}
           onReset={onReset}
           isSolved={isSolved}
+          showDots={showDots}
         />
       ) : (
         <div className="flex flex-col gap-2 rounded-2xl border-2 border-sand bg-cream/70 p-3">

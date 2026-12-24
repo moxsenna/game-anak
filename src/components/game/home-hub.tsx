@@ -6,6 +6,7 @@ import { GameLink } from "./game-link";
 import { useEffect, useState } from "react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { TactileButton } from "@/components/ui/tactile-button";
+import { AgePicker } from "./age-picker";
 import { ChildProfilesModal } from "./child-profiles-modal";
 import { GameHud } from "./game-hud";
 import { useGameInputReady } from "./game-input-boundary";
@@ -14,8 +15,10 @@ import { ModuleCard } from "./module-card";
 import { PaidUnlockFlow } from "./paid-unlock-flow";
 import { ParentAuthModal } from "./parent-auth-modal";
 import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles";
+import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { AGE_GROUP_LABELS, findNextLevelIndex } from "@/lib/age-group";
 import { CHALLENGE_WORLD_IDS, type GameModuleId } from "@/lib/game-types";
 import { WORLD_ORDER } from "@/lib/world-presentation";
 import { saveNarrationOffline } from "@/lib/narration";
@@ -36,6 +39,8 @@ const challengeIds = new Set<string>(CHALLENGE_WORLD_IDS);
 
 export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const audio = useGameAudio();
+  const ageGroup = useAgeGroup();
+  const [changingAge, setChangingAge] = useState(false);
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const childProfiles = useChildProfiles(authenticated);
   const { progress, totalStars } = useLocalProgress();
@@ -57,11 +62,12 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
 
   const worlds = catalog.map((world) => {
     const completedIds = new Set(progress.completed[world.id]);
+    const playable = isPaidUnlocked ? world.levelIds : world.freeLevelIds;
     return {
       ...world,
       stars: world.levelIds.reduce((sum, id) => sum + (progress.starsByModule[world.id][id] ?? 0), 0),
       completed: world.levelIds.filter((id) => completedIds.has(id)).length,
-      nextLevel: (isPaidUnlocked ? world.levelIds : world.freeLevelIds).find((id) => !completedIds.has(id)),
+      nextLevel: playable[findNextLevelIndex(playable, progress.completed[world.id], ageGroup, isPaidUnlocked)] as number | undefined,
       remainingFreeLevels: world.freeLevelIds.filter((id) => !completedIds.has(id)).length,
     };
   });
@@ -78,6 +84,8 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const nextWorld =
     unfinished.find((world) => world.id === progress.lastCompletedWorld && world.completed > 0) ??
     unfinished.find((world) => world.completed > 0) ??
+    // Ages 9+ meet the logic challenges first; the early number levels are easy for them.
+    (ageGroup === "9+" ? unfinished.find((world) => challengeIds.has(world.id)) : undefined) ??
     unfinished[0];
   const openProfiles = () => {
     audio.playTap();
@@ -144,6 +152,14 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
               className="-mt-1.5 -mr-1 -mb-2 size-[106px] shrink-0 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.3)] motion-safe:animate-float-slow"
             />
           </div>
+          {ready && (changingAge || (!ageGroup && !hasProgress)) ? (
+            <div className="mt-2.5">
+              <AgePicker value={ageGroup} onPick={() => {
+                audio.playTap();
+                setChangingAge(false);
+              }} />
+            </div>
+          ) : null}
           <GameLink
             href={nextWorld?.href ?? "/play#worlds-heading"}
             aria-label={action}
@@ -161,7 +177,18 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
         </section>
 
         <section aria-labelledby="worlds-heading">
-          <h2 id="worlds-heading" tabIndex={-1} className="mb-2.5 scroll-mt-4 px-0.5 text-lg leading-tight font-bold text-forest">Pilih Dunia</h2>
+          <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+            <h2 id="worlds-heading" tabIndex={-1} className="scroll-mt-4 text-lg leading-tight font-bold text-forest">Pilih Dunia</h2>
+            {ready && (ageGroup || hasProgress) ? (
+              <button type="button" aria-expanded={changingAge} onClick={() => {
+                audio.playTap();
+                setChangingAge(!changingAge);
+                window.scrollTo({ top: 0 });
+              }} className="min-h-11 cursor-pointer rounded-full px-2 text-xs font-extrabold text-forest underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-forest">
+                {ageGroup ? `Umur ${AGE_GROUP_LABELS[ageGroup]} · Ganti` : "Pilih umur"}
+              </button>
+            ) : null}
+          </div>
           {worlds.length === 0 ? (
             <p className="rounded-2xl bg-cream/75 p-4 text-sm">Belum ada dunia yang tersedia. Coba lagi nanti, ya.</p>
           ) : (
@@ -221,7 +248,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
         onClose={() => setShowParent(false)}
         title="Pojok Orang Tua"
         titleDecoration={<GameAssetIcon token="⚙️" />}
-        subtitle="Area khusus orang tua — bebas iklan, aman untuk usia 6–9 tahun."
+        subtitle="Area khusus orang tua — bebas iklan, aman untuk usia 5–12 tahun."
         align="left"
         appearance="sheet"
         maxWidthClass="max-w-[332px]"

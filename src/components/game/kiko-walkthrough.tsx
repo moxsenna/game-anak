@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { KIKO_WALKTHROUGHS } from "@/data/kiko-walkthroughs";
+import { BEGINNER_WALKTHROUGHS, KIKO_WALKTHROUGHS } from "@/data/kiko-walkthroughs";
 import type { GameModuleId } from "@/lib/game-types";
 import { getLevelNarration, getWalkthroughNarration } from "@/lib/narration";
 import { KikoMascot } from "./kiko-mascot";
 import { NarrationButton, useAutoNarration } from "./narration";
 import styles from "./kiko-walkthrough.module.css";
 
-export function KikoWalkthrough({ mode, children }: { mode: GameModuleId; children: ReactNode }) {
-  const steps = KIKO_WALKTHROUGHS[mode];
+export function KikoWalkthrough({ mode, beginner = false, children }: { mode: GameModuleId; beginner?: boolean; children: ReactNode }) {
+  const steps = (beginner ? BEGINNER_WALKTHROUGHS[mode] : undefined) ?? KIKO_WALKTHROUGHS[mode];
   const [index, setIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const step = steps[index];
-  const stepClip = step ? getWalkthroughNarration(mode, index) : undefined;
-  useAutoNarration(stepClip ?? (skipped ? getLevelNarration(mode, 1) : undefined));
+  const stepClip = step ? getWalkthroughNarration(mode, index, beginner) : undefined;
+  useAutoNarration(stepClip ?? (skipped ? getLevelNarration(mode, 1, beginner) : undefined));
   const board = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
   const coach = useRef<HTMLElement>(null);

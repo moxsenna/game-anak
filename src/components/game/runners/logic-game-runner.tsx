@@ -15,9 +15,11 @@ import { useGameAudio } from "@/components/game/game-audio-provider";
 import { WinModal, WinResultButton } from "@/components/game/win-modal";
 import { LOGIC_WORLDS, type LogicWorldId } from "@/data/logic-levels";
 import { CHALLENGE_WORLDS, isChallengeWorld } from "@/data/challenge-worlds";
+import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type { ChallengeWorldId } from "@/lib/game-types";
 
@@ -32,6 +34,7 @@ const WIN_TITLE: Partial<Record<keyof typeof WORLDS, string>> = {
 export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | ChallengeWorldId; worldTitle: string }) {
   const router = useRouter();
   const audio = useGameAudio();
+  const ageGroup = useAgeGroup();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const progress = useLocalProgress();
   const attempt = useLevelAttempt({ moduleId: mode, ...progress });
@@ -43,7 +46,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
   const world = WORLDS[mode];
   const hubHref = isChallengeWorld(mode) ? "/play?dunia=tantangan" : "/play";
   const completed = progress.progress.completed[mode];
-  const firstUnfinished = world.levels.findIndex((level) => !completed.includes(level.id));
+  const firstUnfinished = findNextLevelIndex(world.levels.map(({ id }) => id), completed, ageGroup, isPaidUnlocked);
   const currentIndex = getPlayableLevelIndex(world.levels, firstUnfinished, chosenLevel, isPaidUnlocked);
   const level = world.levels[currentIndex];
   const winTitle = "cards" in level && level.mode === "fix-wrong" ? "Gudang Sudah Rapi!" : WIN_TITLE[mode] ?? "Tantangan Selesai!";

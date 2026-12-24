@@ -14,6 +14,8 @@ export interface GameStageCardProps {
   world?: GameModuleId;
   /** Enables spoken instructions on levels that have a recording. */
   levelId?: number;
+  /** Level written for ages 5–6, with its own recordings. */
+  beginner?: boolean;
   headingAs?: "h1" | "h2";
   hint?: string;
   mascotPose?: KikoPose;
@@ -29,6 +31,7 @@ export function GameStageCard({
   hint,
   world,
   levelId,
+  beginner = false,
   mascotPose = "berpikir",
   children,
   tray,
@@ -36,7 +39,7 @@ export function GameStageCard({
 }: GameStageCardProps) {
   const presentation = world ? WORLD_PRESENTATION[world] : undefined;
   const level = levelTag.split(" • ")[0];
-  const narration = world && levelId !== undefined ? getLevelNarration(world, levelId) : undefined;
+  const narration = world && levelId !== undefined ? getLevelNarration(world, levelId, beginner) : undefined;
 
   return (
     <section className={styles.stage}>
@@ -61,7 +64,7 @@ export function GameStageCard({
           <span aria-hidden="true" className="font-display shrink-0 rounded-full border-2 border-[var(--gold-deep)] bg-[#FEF3C7] px-2.5 py-0.5 text-xs leading-tight font-bold text-[#78350F]">{level}</span>
         </div>
         {walkthrough ? (
-          <KikoWalkthrough key={walkthrough.attempt} mode={walkthrough.mode}>{children}</KikoWalkthrough>
+          <KikoWalkthrough key={`${walkthrough.attempt}-${beginner}`} mode={walkthrough.mode} beginner={beginner}>{children}</KikoWalkthrough>
         ) : children}
         {tray ? <div className="mt-3 border-t border-current/20 pt-3 text-center">{tray}</div> : null}
       </div>

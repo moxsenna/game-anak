@@ -1,7 +1,9 @@
 import { CHALLENGE_WORLDS } from "../src/data/challenge-worlds";
 import {
+  BALANCE_BEGINNER_LEVELS,
   BALANCE_LEVELS,
   PATTERN_LEVELS,
+  TARGET_BEGINNER_LEVELS,
   TARGET_LEVELS,
 } from "../src/data/levels";
 import { LOGIC_WORLDS } from "../src/data/logic-levels";
@@ -55,7 +57,8 @@ function permutations<T>(items: readonly T[]): T[][] {
 }
 
 checkIdsAndFree("balance", BALANCE_LEVELS);
-for (const lvl of BALANCE_LEVELS) {
+checkIdsAndFree("balance (5–6)", BALANCE_BEGINNER_LEVELS);
+for (const lvl of [...BALANCE_LEVELS, ...BALANCE_BEGINNER_LEVELS.filter(({ beginner }) => beginner)]) {
   if (!lvl.hint || !Array.isArray(lvl.choices)) {
     fail(`balance level ${lvl.id}: missing hint or choices`);
   } else if (!canBalance(lvl)) {
@@ -73,7 +76,8 @@ for (const lvl of PATTERN_LEVELS) {
 }
 
 checkIdsAndFree("target", TARGET_LEVELS);
-for (const lvl of TARGET_LEVELS) {
+checkIdsAndFree("target (5–6)", TARGET_BEGINNER_LEVELS);
+for (const lvl of [...TARGET_LEVELS, ...TARGET_BEGINNER_LEVELS.filter(({ beginner }) => beginner)]) {
   if (!lvl.hint || lvl.pool.length === 0) {
     fail(`target level ${lvl.id}: missing hint or pool`);
   } else if (!canHitTargets(lvl)) {

@@ -12,19 +12,25 @@ import {
 } from "@/components/game";
 import { TargetNumberBoard } from "@/components/game/boards";
 import { useGameAudio } from "@/components/game/game-audio-provider";
+import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type { LevelStepItem, TargetLevelConfig } from "@/lib/game-types";
 import { comboSignature, evaluateTargetSelection } from "@/lib/target-selection";
 
 export interface TargetGameRunnerProps {
   levels: TargetLevelConfig[];
+  /** Replaces `levels` for ages 5–6. */
+  beginnerLevels: TargetLevelConfig[];
   worldTitle: string;
 }
 
-export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) {
+export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldTitle }: TargetGameRunnerProps) {
+  const ageGroup = useAgeGroup();
+  const levels = ageGroup === "5-6" ? beginnerLevels : regularLevels;
   const router = useRouter();
   const audio = useGameAudio();
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
@@ -44,7 +50,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
 
   const attempt = useLevelAttempt({ moduleId: "target", progress, totalStars, recordLevelComplete });
 
-  const nextUnfinished = levels.findIndex((item) => !progress.completed.target.includes(item.id));
+  const nextUnfinished = findNextLevelIndex(levels.map(({ id }) => id), progress.completed.target, ageGroup, isPaidUnlocked);
   const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
   const level = levels[currentIdx];
 
@@ -226,6 +232,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
           hint={level.hint}
           world="target"
           levelId={level.id}
+          beginner={level.beginner}
           mascotPose={isFullySolved ? "merayakan" : evalResult.isWrong ? "kaget" : "berpikir"}
         >
           {statusNote && (
@@ -234,6 +241,7 @@ export function TargetGameRunner({ levels, worldTitle }: TargetGameRunnerProps) 
             </div>
           )}
           <TargetNumberBoard
+            showDots={level.beginner}
             target={level.target}
             pool={level.pool}
             selectedIndices={selectedIndices}

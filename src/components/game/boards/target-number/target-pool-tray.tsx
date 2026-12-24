@@ -1,6 +1,7 @@
 "use client";
 
 import { TactileButton } from "@/components/ui";
+import { CountDots } from "../../count-dots";
 
 export interface TargetPoolTrayProps {
   pool: number[];
@@ -9,6 +10,7 @@ export interface TargetPoolTrayProps {
   isSolved: boolean;
   onToggleIndex: (index: number) => void;
   onReset: () => void;
+  showDots?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export function TargetPoolTray({
   isSolved,
   onToggleIndex,
   onReset,
+  showDots = false,
 }: TargetPoolTrayProps) {
   return (
     <div className="text-center">
@@ -34,7 +37,7 @@ export function TargetPoolTray({
               data-kiko-target={`card-${idx}`}
               variant="amber"
               size="tile"
-              className="h-13! min-w-11! flex-[1_1_44px] px-2! aria-pressed:ring-2 aria-pressed:ring-forest aria-pressed:ring-offset-2"
+              className={`${showDots ? "h-16!" : "h-13!"} min-w-11! flex-[1_1_44px] px-2! aria-pressed:ring-2 aria-pressed:ring-forest aria-pressed:ring-offset-2`}
               aria-disabled={isSolved}
               onClick={() => {
                 if (!isSolved) onToggleIndex(idx);
@@ -44,7 +47,7 @@ export function TargetPoolTray({
                 isSelected ? `Lepas kartu angka ${num}` : `Pilih kartu angka ${num}`
               }
             >
-              {num}
+              {showDots ? <span className="grid justify-items-center gap-1 leading-none">{num}<CountDots value={num} /></span> : num}
             </TactileButton>
           );
         })}

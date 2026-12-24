@@ -11,9 +11,11 @@ import {
 import { PatternBridgeBoard } from "@/components/game/boards";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
+import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { findNextLevelIndex } from "@/lib/age-group";
 import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
 import type {
   LevelStepItem,
@@ -28,6 +30,7 @@ export interface PatternGameRunnerProps {
 
 export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps) {
   const audio = useGameAudio();
+  const ageGroup = useAgeGroup();
   const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
   const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const { progress, totalStars, recordLevelComplete } = useLocalProgress();
@@ -40,7 +43,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   const [selectedBranchIndex, setSelectedBranchIndex] = useState<number | null>(null);
   const attempt = useLevelAttempt({ moduleId: "pattern", progress, totalStars, recordLevelComplete });
 
-  const nextUnfinished = levels.findIndex((item) => !progress.completed.pattern.includes(item.id));
+  const nextUnfinished = findNextLevelIndex(levels.map(({ id }) => id), progress.completed.pattern, ageGroup, isPaidUnlocked);
   const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
   const level = levels[currentIdx];
   const mode = level.mode ?? "fill";

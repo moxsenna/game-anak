@@ -33,7 +33,7 @@ const GAME_ASSET_SET = new Set(GAME_ASSETS);
 const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
 // Paid clips are stored later, so free players do not download them.
-const FREE_NARRATION = /-(?:[1-5]|panduan-\d+)\.mp3$/;
+const FREE_NARRATION = /(?:-(?:[1-5]|panduan-\d+)|\/umur)\.mp3$/;
 
 async function listNarration() {
   const manifest = await fetch(NARRATION_DIR + "manifest.json", { cache: "reload" })
