@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { StoryLevel } from "@/data/logic-levels";
 import { LogicFeedback, type LogicGameActions } from "./logic-feedback";
+import { StoryPictureText } from "./story-picture";
 
 const STORY_PANELS = "grid grid-cols-3 gap-2.5 rounded-[18px] border-2 border-[#A884C9] bg-[#EBE0FA] p-2 pb-2.5";
 const STORY_PAGE = "flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] border-[2.5px] px-1 py-1.5 text-center text-[11px] leading-tight font-bold shadow-[0_3px_0_#A884C9]";
@@ -84,7 +85,7 @@ function MissingStoryBoard({
               >
                 {index + 1}
               </span>
-              {isEmptySlot ? "Pilih kejadian yang hilang" : step}
+              {isEmptySlot ? "Pilih kejadian yang hilang" : <StoryPictureText text={step} className="size-7" />}
             </li>
           );
         })}
@@ -106,7 +107,7 @@ function MissingStoryBoard({
                   : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
               }`}
             >
-              {choice}
+              <StoryPictureText text={choice} />
             </button>
           );
         })}
@@ -167,11 +168,11 @@ function CauseEffectBoard({
           }`}
         >
           <span className="rounded bg-[#CBEFE9] px-1.5 py-0.5 text-[10px] font-extrabold text-forest">SEBAB</span>
-          <span>{solved ? cause : "Pilih kejadian penyebabnya"}</span>
+          {solved ? <StoryPictureText text={cause} className="size-8" inline /> : <span>Pilih kejadian penyebabnya</span>}
         </div>
         <div className="flex min-h-8 items-center gap-2 rounded-lg bg-white/90 px-2 py-1 text-xs font-bold text-ink">
           <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">AKIBAT</span>
-          <span>{effect}</span>
+          <StoryPictureText text={effect} className="size-8" inline />
         </div>
       </div>
 
@@ -190,7 +191,7 @@ function CauseEffectBoard({
                   : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:shadow-none"
               }`}
             >
-              {choice}
+              <StoryPictureText text={choice} className="size-9" inline />
             </button>
           );
         })}
@@ -246,7 +247,7 @@ function OddOneOutBoard({
                   : "border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
               }`}
             >
-              {level.steps[stepIndex]}
+              <StoryPictureText text={level.steps[stepIndex]} className="size-9" inline />
             </button>
           );
         })}
@@ -299,7 +300,7 @@ function MultiValidBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               <span aria-hidden="true" className={PAGE_NUMBER}>
                 {index + 1}
               </span>
-              {pickedIndex !== undefined ? level.steps[pickedIndex] : index === chosen.length ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
+              {pickedIndex !== undefined ? <StoryPictureText text={level.steps[pickedIndex]} className="size-7" /> : index === chosen.length ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
             </li>
           );
         })}
@@ -316,7 +317,7 @@ function MultiValidBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               onClick={() => pick(stepIndex)}
               className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
-              {level.steps[stepIndex]}
+              <StoryPictureText text={level.steps[stepIndex]} />
             </button>
           );
         })}
@@ -395,7 +396,7 @@ function MergeStoryBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               <span aria-hidden="true" className={PAGE_NUMBER}>
                 {index + 1}
               </span>
-              {pickedIndex !== undefined ? level.steps[pickedIndex] : index === chosen.length ? "Pilih kejadian berikutnya" : "Belum diisi"}
+              {pickedIndex !== undefined ? <StoryPictureText text={level.steps[pickedIndex]} className="size-7" /> : index === chosen.length ? "Pilih kejadian berikutnya" : "Belum diisi"}
             </li>
           );
         })}
@@ -412,7 +413,7 @@ function MergeStoryBoard({ level, onMove, onMistake, onSolve }: LogicGameActions
               onClick={() => pick(stepIndex)}
               className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
-              {level.steps[stepIndex]}
+              <StoryPictureText text={level.steps[stepIndex]} />
             </button>
           );
         })}
@@ -474,7 +475,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
             <span aria-hidden="true" className={PAGE_NUMBER}>
               {index + 1}
             </span>
-            {index < placed ? step : index === placed ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
+            {index < placed ? <StoryPictureText text={step} className="size-7" /> : index === placed ? "Pilih kejadian untuk langkah ini" : "Belum diisi"}
           </li>
         ))}
       </ol>
@@ -492,7 +493,7 @@ function StandardOrderBoard({ level, onMove, onMistake, onSolve }: LogicGameActi
               onClick={() => pick(stepIndex)}
               className="min-h-11 cursor-pointer rounded-[15px] border-[2.5px] border-[#B5925B] bg-linear-to-b from-cream to-[#FFF4DB] px-2.5 py-2.5 text-center text-[13px] leading-snug font-extrabold text-ink shadow-[0_4px_0_#9D7943] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest aria-disabled:cursor-default aria-disabled:border-emerald-800/30 aria-disabled:from-emerald-50 aria-disabled:to-emerald-100 aria-disabled:text-emerald-900 aria-disabled:shadow-none"
             >
-              {level.steps[stepIndex]}
+              <StoryPictureText text={level.steps[stepIndex]} />
             </button>
           );
         })}

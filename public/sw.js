@@ -16,6 +16,7 @@ const GAME_ASSETS = [
   "/icons/icon.svg",
   ...ILLUSTRATED_WORLDS.map((world) => "/icons/worlds/" + world + ".webp"),
   "/icons/game/ui.svg",
+  "/icons/game/story.svg",
   "/audio/aku-kiko-yuk-kita-main.mp3",
   "/audio/hampir-yuk-coba-lagi.mp3",
   "/audio/win/kamu-hebat.mp3",
