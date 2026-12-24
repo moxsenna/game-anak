@@ -247,6 +247,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
         open={attempt.showWin}
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
+        rewards={attempt.rewards}
         isLastLevel={isLastLevel}
         title={
           isLastLevel ? "Semua Level Selesai!" : "Hebat! Jembatan Tersambung!"

@@ -63,6 +63,21 @@
 .star img { display: block; width: 36px; height: 36px; }
 .star:nth-child(2) img { width: 44px; height: 44px; }
 
+.rewards {
+  display: grid;
+  gap: 8px;
+  margin: -6px 0 14px;
+  padding: 10px 12px;
+  border: 2px dashed #C2871E;
+  border-radius: 16px;
+  background: #FFF8E4;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+.rewards p { display: flex; align-items: center; gap: 8px; }
+
 .actions { display: grid; gap: 12px; padding-bottom: 5px; }
 .actions button { min-height: 46px; }
 

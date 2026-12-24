@@ -4,7 +4,11 @@ import type { LevelStars } from "@/lib/game-types";
 import { ModalDialog, TactileButton } from "@/components/ui";
 import { GameAssetIcon } from "./assets";
 import styles from "./win-modal.module.css";
-import { KikoMascot } from "./kiko-mascot";
+import { CHAPTER_STORIES } from "@/data/chapter-stories";
+import { getChapterNarration } from "@/lib/narration";
+import type { LevelRewards } from "@/lib/progress-badges";
+import { DressedKiko } from "./dressed-kiko";
+import { NarrationButton, useAutoNarration } from "./narration";
 import { ProgressSaveNotice } from "./progress-save-notice";
 
 const CONFETTI_COLORS = ["var(--gold-mid)", "var(--emerald-mid)", "var(--coral-mid)", "var(--sky-mid)", "var(--berry-mid)"];
@@ -24,6 +28,29 @@ export interface WinModalProps {
   message: string;
   starsEarned: LevelStars | null;
   isLastLevel?: boolean;
+  rewards?: LevelRewards;
+}
+
+function RewardNotes({ rewards }: { rewards: LevelRewards }) {
+  const { finishedChapter, stickers, presents } = rewards;
+  const story = finishedChapter ? CHAPTER_STORIES[finishedChapter - 1] : undefined;
+  const clip = story && finishedChapter ? getChapterNarration(finishedChapter, "ending") : undefined;
+  useAutoNarration(clip);
+  if (!stickers.length && !presents.length) return null;
+
+  return (
+    <div className={styles.rewards}>
+      {stickers.length ? <p><GameAssetIcon token="🏆" className="size-6 shrink-0" /> <span>Stiker baru: <b>{stickers.join(", ")}</b></span></p> : null}
+      {presents.length ? <p><GameAssetIcon token="🎁" className="size-6 shrink-0" /> <span>Hadiah di Rumah Kiko: <b>{presents.join(", ")}</b></span></p> : null}
+      {story && clip ? (
+        <p>
+          <GameAssetIcon token={story.token} className="size-6 shrink-0" />
+          <span className="flex-1">{story.ending}</span>
+          <NarrationButton clip={clip} label="Dengar akhir cerita" />
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function WinResultButton({ onClick }: { onClick: () => void }) {
@@ -48,6 +75,7 @@ export function WinModal({
   message,
   starsEarned,
   isLastLevel = false,
+  rewards,
 }: WinModalProps) {
   if (starsEarned === null) return null;
 
@@ -68,7 +96,7 @@ export function WinModal({
           ) : null}
           <div className={styles.mascot}>
             <div className={`${styles.rays} pointer-events-none motion-safe:animate-[spinSlow_14s_linear_infinite]`} />
-            <KikoMascot pose="merayakan" size={104} className="object-contain motion-safe:animate-[bounceCelebrate_1.6s_ease-in-out_infinite]" />
+            <DressedKiko pose="merayakan" size={104} className="motion-safe:animate-[bounceCelebrate_1.6s_ease-in-out_infinite]" />
           </div>
           <div className={`${styles.ribbon} toy-face toy-green`}>
             <GameAssetIcon token="✨" className="inline-block size-4 align-middle" /> LEVEL SELESAI!
@@ -103,6 +131,7 @@ export function WinModal({
         })}
       </div>
 
+      {open && rewards ? <RewardNotes rewards={rewards} /> : null}
       {open ? <ProgressSaveNotice /> : null}
       <div className={styles.actions}>
         <TactileButton variant="success" size="md" className="rounded-[18px] py-3" fullWidth onClick={onNextLevel}>

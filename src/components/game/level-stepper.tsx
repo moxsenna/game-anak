@@ -1,10 +1,14 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { LevelStepItem } from "@/lib/game-types";
+import { CHAPTER_STORIES } from "@/data/chapter-stories";
+import { getChapterNarration } from "@/lib/narration";
 import { LEVELS_PER_CHAPTER } from "@/lib/progress-badges";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { GameAssetIcon } from "./assets";
+import { DressedKiko } from "./dressed-kiko";
+import { NarrationButton } from "./narration";
 
 export interface LevelStepperProps {
   levels: LevelStepItem[];
@@ -19,6 +23,14 @@ const LOCKED_STONE = "border-[#9A7AD6] bg-[#F3ECFA] text-[#5C2DC2] shadow-[0_3.5
 const CHAPTER_OFFSETS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -4, ArrowDown: 4 };
 const WAITING_STONE = "border-[#B4A286] bg-[#E7DCC8] text-[#6A5847] shadow-[0_3.5px_0_#9D7943]";
 
+const COLUMNS = 5;
+/** The trail winds: every second row runs from right to left. */
+const trailCell = (index: number) => {
+  const row = Math.floor(index / COLUMNS);
+  const step = index % COLUMNS;
+  return { row, column: row % 2 === 0 ? step : COLUMNS - 1 - step };
+};
+
 export function LevelStepper({
   levels,
   currentLevel,
@@ -30,6 +42,9 @@ export function LevelStepper({
   const id = useId();
   const [open, setOpen] = useState(false);
   const [chapter, setChapter] = useState(0);
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-current`)?.scrollIntoView({ block: "nearest" });
+  }, [open, id]);
   const chapterCount = Math.ceil(levels.length / LEVELS_PER_CHAPTER);
   const currentIndex = Math.max(0, levels.findIndex((level) => level.levelNumber === currentLevel));
   const activeChapter = Math.floor(currentIndex / LEVELS_PER_CHAPTER);
@@ -39,6 +54,11 @@ export function LevelStepper({
   const selectedChapter = Math.min(chapter, Math.max(0, chapterCount - 1));
   const chapterStart = selectedChapter * LEVELS_PER_CHAPTER;
   const visibleLevels = levels.slice(chapterStart, chapterStart + LEVELS_PER_CHAPTER);
+
+  const rows = Math.ceil(visibleLevels.length / COLUMNS);
+  const story = CHAPTER_STORIES[selectedChapter % CHAPTER_STORIES.length];
+  const completedHere = visibleLevels.filter((level) => level.isCompleted).length;
+  const chapterDone = visibleLevels.length > 0 && completedHere === visibleLevels.length;
 
   const control = (
     <button
@@ -107,13 +127,32 @@ export function LevelStepper({
           </div>
         ) : null}
 
+        <section aria-label={`Cerita Bab ${selectedChapter + 1}`} className="mb-3 flex items-center gap-2.5 rounded-2xl border-2 border-sand bg-cream-warm px-3 py-2.5">
+          <GameAssetIcon token={story.token} className="size-10 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-sm leading-tight font-bold text-forest">{story.place}</h3>
+            <p className="mt-0.5 text-xs leading-snug font-bold">{chapterDone ? story.ending : story.opening}</p>
+          </div>
+          <NarrationButton clip={getChapterNarration(selectedChapter + 1, chapterDone ? "ending" : "opening")} label="Dengar cerita" />
+        </section>
+
         <div
           id={`${id}-levels`}
           role={chapterCount > 1 ? "tabpanel" : "group"}
           aria-labelledby={chapterCount > 1 ? `${id}-tab-${selectedChapter}` : undefined}
           aria-label={chapterCount <= 1 ? "Pilih level" : undefined}
-          className="grid grid-cols-5 gap-2 pb-1"
+          className="relative isolate grid grid-cols-5 gap-x-2 gap-y-6 rounded-[22px] border-[2.5px] border-[#C8B084] px-2 pt-8 pb-3.5"
+          style={{ backgroundImage: `linear-gradient(${story.colors[0]}, ${story.colors[1]})` }}
         >
+          <svg aria-hidden="true" viewBox={`0 0 ${COLUMNS * 10} ${rows * 10}`} preserveAspectRatio="none" className="absolute inset-x-2 top-5 bottom-0.5 -z-10 h-[calc(100%-22px)] w-[calc(100%-16px)]">
+            <polyline
+              points={visibleLevels.map((_, index) => {
+                const { row, column } = trailCell(index);
+                return `${column * 10 + 5},${row * 10 + 5}`;
+              }).join(" ")}
+              fill="none" stroke="#FFFAF0" strokeWidth="9" strokeDasharray="2 13" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+            />
+          </svg>
           {visibleLevels.map((level, index) => {
             const previous = levels[chapterStart + index - 1];
             const progressLocked = Boolean(previous && !previous.isCompleted && !level.isCompleted);
@@ -128,11 +167,15 @@ export function LevelStepper({
               ? `Level ${level.levelNumber} terkunci, selesaikan level sebelumnya`
               : paywalled ? `Buka akses Level ${level.levelNumber}` : `Pilih Level ${level.levelNumber}`;
 
+            const { row, column } = trailCell(index);
+
             return (
               <button
                 key={level.levelNumber}
+                id={active ? `${id}-current` : undefined}
                 type="button"
                 disabled={progressLocked}
+                style={{ gridRow: row + 1, gridColumn: column + 1 }}
                 onClick={() => {
                   setOpen(false);
                   onSelectLevel(level.levelNumber, paywalled);
@@ -140,8 +183,9 @@ export function LevelStepper({
                 aria-label={label}
                 aria-description={level.isCompleted && stars > 0 ? `${stars} dari 3 bintang` : undefined}
                 aria-current={active ? "step" : undefined}
-                className={`font-display flex h-[52px] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[15px] border-[2.5px] text-base leading-none font-bold disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${stone}`}
+                className={`font-display relative scroll-my-10 flex h-[50px] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[15px] border-[2.5px] text-base leading-none font-bold disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${stone}`}
               >
+                {active ? <span aria-hidden="true" className="pointer-events-none absolute -top-[31px] left-1/2 -translate-x-1/2"><DressedKiko pose="menyapa" size={38} /></span> : null}
                 <span aria-hidden="true">{level.levelNumber}</span>
                 {paywalled || progressLocked ? (
                   <GameAssetIcon token="🔒" className="size-3.5" />
@@ -154,6 +198,12 @@ export function LevelStepper({
             );
           })}
         </div>
+        <p className={`mt-3 flex items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-[13px] leading-snug font-bold ${chapterDone ? "border-[var(--gold-outline)] bg-[#FFF1B8]" : "border-dashed border-sand-shadow bg-[#F4EFE4]"}`}>
+          <GameAssetIcon token={story.token} className={`size-8 shrink-0 ${chapterDone ? "" : "opacity-35 grayscale"}`} />
+          {chapterDone
+            ? `Stiker ${story.place} sudah kamu dapat!`
+            : `Tinggal ${visibleLevels.length - completedHere} level lagi untuk stiker ${story.place}.`}
+        </p>
       </ModalDialog>
     </div>
   );

@@ -283,6 +283,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
         open={attempt.showWin}
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
+        rewards={attempt.rewards}
         isLastLevel={isLastLevel}
         nextLevelLabel={isLastLevel ? "Pilih Dunia Lain" : undefined}
         title={isLastLevel ? "Semua Level Selesai!" : "Hebat! Tepat Sasaran!"}

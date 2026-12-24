@@ -18,6 +18,11 @@ export function getWalkthroughNarration(world: GameModuleId, stepIndex: number, 
   return `${prefix(world, beginner)}-panduan-${stepIndex + 1}.mp3`;
 }
 
+/** Chapter stories are shared by every world. */
+export function getChapterNarration(chapter: number, part: "opening" | "ending"): string {
+  return `${NARRATION_DIR}cerita-bab-${chapter}${part === "ending" ? "-tamat" : ""}.mp3`;
+}
+
 /** Asks the service worker to keep the paid clips for offline play. Free clips are stored on install. */
 export function saveNarrationOffline() {
   if (!("serviceWorker" in navigator)) return;

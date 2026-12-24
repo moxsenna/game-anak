@@ -141,6 +141,7 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
         open={attempt.showWin}
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
+        rewards={attempt.rewards}
         nextLevelLabel={nextLevel ? `Lanjut ke Level ${nextLevel.id}` : "Pilih Dunia Lain"}
         title={nextLevel ? winTitle : "Semua Level Selesai!"}
         message={`Level ${level.id} selesai. Kamu meraih ${attempt.starsEarned} bintang.`}

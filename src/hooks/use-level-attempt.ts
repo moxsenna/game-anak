@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import type { LocalProgressSnapshot } from "@/hooks/use-local-progress";
 import type { GameModuleId, LevelStars } from "@/lib/game-types";
-import { getNewProgressAchievement } from "@/lib/progress-badges";
+import { getLevelRewards, type LevelRewards } from "@/lib/progress-badges";
 
 export function useLevelAttempt(tracking?: {
   moduleId: GameModuleId;
@@ -17,6 +17,7 @@ export function useLevelAttempt(tracking?: {
   const winTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mistakeCount, setMistakeCount] = useState(0);
   const [starsEarned, setStarsEarned] = useState<LevelStars | null>(null);
+  const [rewards, setRewards] = useState<LevelRewards>();
   const [showWin, setShowWin] = useState(false);
   const [winDismissed, setWinDismissed] = useState(false);
 
@@ -32,22 +33,23 @@ export function useLevelAttempt(tracking?: {
 
   const finish = (delay: number, level?: number): LevelStars => {
     const stars = mistakes.current === 0 ? 3 : mistakes.current === 1 ? 2 : 1;
-    let achievement;
+    let earned: LevelRewards | undefined;
     if (tracking && level !== undefined) {
       if (winTimer.current !== null) return stars;
       const { moduleId, progress, totalStars, recordLevelComplete } = tracking;
-      achievement = getNewProgressAchievement(
+      earned = getLevelRewards({
         totalStars,
-        progress.starsByModule[moduleId][level] ?? 0,
-        stars,
-        progress.completed[moduleId],
+        previousStars: progress.starsByModule[moduleId][level] ?? 0,
+        earnedStars: stars,
+        completedInWorld: progress.completed[moduleId],
         level,
-      );
+      });
       recordLevelComplete(moduleId, level, stars);
     }
     setStarsEarned(stars);
+    setRewards(earned);
     audio.playPlace();
-    audio.playCorrectAnswer(achievement);
+    audio.playCorrectAnswer(earned?.achievement);
     winTimer.current = setTimeout(() => setShowWin(true), delay);
     return stars;
   };
@@ -59,6 +61,7 @@ export function useLevelAttempt(tracking?: {
     setMistakeCount(0);
     setWinDismissed(false);
     setStarsEarned(null);
+    setRewards(undefined);
     setShowWin(false);
   };
 
@@ -66,6 +69,7 @@ export function useLevelAttempt(tracking?: {
     /** Mistakes so far, or 0 once the level is solved. */
     mistakes: starsEarned === null ? mistakeCount : 0,
     starsEarned,
+    rewards,
     showWin,
     canReopenWin: winDismissed && !showWin,
     recordMistake,

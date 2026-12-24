@@ -365,6 +365,7 @@ export function BalanceGameRunner({ worldTitle }: { worldTitle: string }) {
         open={attempt.showWin}
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
+        rewards={attempt.rewards}
         title={nextLevel ? "Hebat! Timbangan Seimbang!" : "Semua Level Selesai!"}
         message={`Level ${level.id} selesai. Kamu meraih ${attempt.starsEarned} bintang.`}
         nextLevelLabel={nextLevel ? `Lanjut ke Level ${nextLevel.id}` : "Pilih Dunia Lain"}

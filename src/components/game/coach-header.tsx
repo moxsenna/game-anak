@@ -6,7 +6,8 @@ import type { CoachHints } from "@/lib/coach-hints";
 import { GameAssetIcon, GameAssetText } from "./assets";
 import { useGameAudio } from "./game-audio-provider";
 import styles from "./game-stage-card.module.css";
-import { KikoMascot, type KikoPose } from "./kiko-mascot";
+import { DressedKiko } from "./dressed-kiko";
+import type { KikoPose } from "./kiko-mascot";
 import { NarrationButton, ROUND_BUTTON, useAutoNarration } from "./narration";
 
 /** Kiko starts helping at this many mistakes and says a little more after each one that follows. */
@@ -36,7 +37,7 @@ export function CoachHeader({ levelTag, hint, mascotPose, narration, autoPlay, h
 
   return (
     <header className={styles.coach}>
-      <KikoMascot pose={mascotPose} size={58} className="size-[58px] shrink-0 object-contain drop-shadow-[0_4px_4px_rgba(43,31,22,0.22)]" />
+      <DressedKiko pose={mascotPose} size={58} className="drop-shadow-[0_4px_4px_rgba(43,31,22,0.22)]" />
       <div className={styles.bubble}>
         <p className={styles.tag}>{step ? `Bantuan Kiko ${step}/${hints.length}` : `Kiko · ${levelTag}`}</p>
         <div role="status" aria-atomic="true">

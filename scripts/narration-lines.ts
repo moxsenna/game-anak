@@ -1,10 +1,11 @@
+import { CHAPTER_STORIES } from "../src/data/chapter-stories";
 import { CHALLENGE_WORLDS } from "../src/data/challenge-worlds";
 import { BEGINNER_WALKTHROUGHS, KIKO_WALKTHROUGHS } from "../src/data/kiko-walkthroughs";
 import { BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS, PATTERN_LEVELS, TARGET_BEGINNER_LEVELS, TARGET_LEVELS } from "../src/data/levels";
 import { LOGIC_WORLDS } from "../src/data/logic-levels";
 import type { GameModuleId } from "../src/lib/game-types";
 import { FREE_LEVELS_PER_WORLD } from "../src/lib/level-access";
-import { AGE_QUESTION_NARRATION, getLevelNarration, getWalkthroughNarration } from "../src/lib/narration";
+import { AGE_QUESTION_NARRATION, getChapterNarration, getLevelNarration, getWalkthroughNarration } from "../src/lib/narration";
 
 /** Hints that trail off on screen need a complete question when spoken. */
 const SPOKEN_HINTS: Record<string, string> = {
@@ -104,6 +105,10 @@ export function getNarrationLines(): Record<string, string> {
   const lines: Record<string, string> = {
     [AGE_QUESTION_NARRATION]: "Umurmu berapa tahun? Ketuk angka yang cocok, ya!",
   };
+  CHAPTER_STORIES.forEach(({ opening, ending }, index) => {
+    lines[getChapterNarration(index + 1, "opening")] = opening;
+    lines[getChapterNarration(index + 1, "ending")] = ending;
+  });
   for (const [id, levels] of Object.entries(WORLD_LEVELS)) {
     const world = id as GameModuleId;
     levels.forEach((level, index) => {

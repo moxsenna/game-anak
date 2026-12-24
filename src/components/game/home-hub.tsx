@@ -22,11 +22,12 @@ import { AGE_GROUP_LABELS, findNextLevelIndex } from "@/lib/age-group";
 import { CHALLENGE_WORLD_IDS, type GameModuleId } from "@/lib/game-types";
 import { WORLD_ORDER } from "@/lib/world-presentation";
 import { saveNarrationOffline } from "@/lib/narration";
-import { getProgressBadges } from "@/lib/progress-badges";
+import { getStickerAlbum } from "@/lib/progress-badges";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
 import { GameAssetIcon } from "./assets";
-import { KikoMascot } from "./kiko-mascot";
+import { DressedKiko } from "./dressed-kiko";
+import { KikoHouse } from "./kiko-house";
 import { ProgressAlbum } from "./progress-album";
 
 const CTA_WORLD_NAMES: Record<GameModuleId, string> = {
@@ -49,6 +50,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showProfilesModal, setShowProfilesModal] = useState(false);
   const [showAuthForProfiles, setShowAuthForProfiles] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
+  const [showHouse, setShowHouse] = useState(false);
   const [showParent, setShowParent] = useState(false);
   useEffect(() => {
     if (isPaidUnlocked) saveNarrationOffline();
@@ -57,8 +59,6 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   // The service worker serves the same cached hub HTML for every query string.
   const ready = useGameInputReady();
   const selectedTab = ready && searchParams.get("dunia") === "tantangan" ? 1 : 0;
-  const badges = getProgressBadges(totalStars, progress.completed);
-  const unlockedStickers = badges.filter(({ unlocked }) => unlocked).length;
 
   const worlds = catalog.map((world) => {
     const completedIds = new Set(progress.completed[world.id]);
@@ -72,6 +72,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
     };
   });
   const displayWorlds = worlds.toSorted((a, b) => WORLD_ORDER.indexOf(a.id) - WORLD_ORDER.indexOf(b.id));
+  const album = getStickerAlbum(totalStars, progress.completed, displayWorlds);
   const mainWorlds = displayWorlds.filter((world) => !challengeIds.has(world.id));
   const challenges = displayWorlds.filter((world) => challengeIds.has(world.id));
   const tabs = [
@@ -119,8 +120,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
           onPlayerClick={openProfiles}
           isMuted={audio.isMuted}
           onToggleMute={audio.toggleMute}
-          stickerCount={unlockedStickers}
-          stickerTotal={badges.length}
+          stickerCount={album.unlockedCount}
           onOpenAlbum={() => {
             audio.playTap();
             setShowAlbum(true);
@@ -145,12 +145,26 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
                 {worlds.length > 0 ? `Pilih salah satu dari ${worlds.length} dunia Logiko!` : "Ayo pecahkan teka-teki bersama Kiko!"}
               </p>
             </div>
-            <KikoMascot
-              pose="menyapa"
-              alt="Kiko si Kancil"
-              size={106}
-              className="-mt-1.5 -mr-1 -mb-2 size-[106px] shrink-0 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.3)] motion-safe:animate-float-slow"
-            />
+            <button
+              type="button"
+              aria-label="Buka Rumah Kiko"
+              aria-haspopup="dialog"
+              onClick={() => {
+                audio.playTap();
+                setShowHouse(true);
+              }}
+              className="relative -mt-1.5 -mr-1 shrink-0 cursor-pointer rounded-3xl pb-4 focus-visible:outline-2 focus-visible:outline-amber-100"
+            >
+              <DressedKiko
+                pose="menyapa"
+                alt="Kiko si Kancil"
+                size={102}
+                className="drop-shadow-[0_6px_8px_rgba(0,0,0,0.3)] motion-safe:animate-float-slow"
+              />
+              <span aria-hidden="true" className="toy-face toy-cream font-display absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[11px] leading-none font-bold whitespace-nowrap text-forest">
+                <GameAssetIcon token="🏡" className="size-3.5" /> Rumah Kiko
+              </span>
+            </button>
           </div>
           {ready && (changingAge || (!ageGroup && !hasProgress)) ? (
             <div className="mt-2.5">
@@ -301,7 +315,8 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
       </ModalDialog>
 
       <InstallGuideModal open={showInstallModal} onClose={() => setShowInstallModal(false)} />
-      {showAlbum ? <ProgressAlbum open onClose={() => setShowAlbum(false)} badges={badges} playerLabel={childProfiles.activeProfile?.nickname} /> : null}
+      {showAlbum ? <ProgressAlbum open onClose={() => setShowAlbum(false)} album={album} playerLabel={childProfiles.activeProfile?.nickname} /> : null}
+      {showHouse ? <KikoHouse totalStars={totalStars} onClose={() => setShowHouse(false)} /> : null}
       <PaidUnlockFlow
         open={showUnlockFlow}
         authenticated={authenticated}
