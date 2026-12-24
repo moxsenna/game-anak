@@ -2,7 +2,7 @@ import { GameAssetIcon } from "@/components/game/assets";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
-import { getGameCatalog } from "@/lib/game-catalog";
+import { getAdminGameCatalog } from "@/lib/game-catalog";
 import { saveGame } from "../../actions";
 import { AdminForm } from "../../admin-form";
 import { Panel, Status } from "../../panel";
@@ -11,7 +11,7 @@ import styles from "../../admin.module.css";
 export default async function GamePage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
   const { id } = await params;
-  const game = (await getGameCatalog()).find((item) => item.id === id);
+  const game = (await getAdminGameCatalog()).find((item) => item.id === id);
   if (!game) notFound();
 
   return (

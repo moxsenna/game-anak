@@ -4,7 +4,7 @@ import { and, count, countDistinct, desc, eq, gt, isNull, or, sql } from "drizzl
 import { getDb } from "@/db";
 import { entitlements, paymentOrders, user } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin-auth";
-import { getGameCatalog } from "@/lib/game-catalog";
+import { getAdminGameCatalog } from "@/lib/game-catalog";
 import { formatRupiah } from "@/lib/pricing-plans";
 import { Panel } from "./panel";
 import styles from "./admin.module.css";
@@ -17,7 +17,7 @@ export default async function AdminPage() {
     db.select({ total: count() }).from(user),
     db.select({ id: user.id, name: user.name, email: user.email }).from(user)
       .orderBy(desc(user.createdAt), desc(user.id)).limit(4),
-    getGameCatalog(),
+    getAdminGameCatalog(),
     db.select({ paidAccounts: countDistinct(entitlements.userId) }).from(entitlements)
       .where(and(eq(entitlements.status, "active"), or(isNull(entitlements.validUntil), gt(entitlements.validUntil, now)))),
     db.select({

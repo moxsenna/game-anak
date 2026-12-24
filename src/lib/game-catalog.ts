@@ -56,16 +56,16 @@ export function isGameLevel(module: GameModuleId, levelNumber: number): boolean 
   return GAME_LEVEL_IDS[module]?.includes(levelNumber) ?? false;
 }
 
-export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
-  let rows: (typeof gameSettings.$inferSelect)[] = [];
-  if (process.env.DATABASE_URL) {
-    try {
-      rows = await getDb().select().from(gameSettings);
-    } catch {
-      logServerFailure("game_catalog_unavailable", { route: "/play" });
-      throw new Error("Katalog permainan belum bisa dimuat.");
-    }
-  }
+type GameSettings = typeof gameSettings.$inferSelect;
+let lastKnownSettings: GameSettings[] = [];
+
+async function readGameSettings(): Promise<GameSettings[]> {
+  if (!process.env.DATABASE_URL) return [];
+  lastKnownSettings = await getDb().select().from(gameSettings);
+  return lastKnownSettings;
+}
+
+function buildCatalog(rows: GameSettings[]): CatalogGame[] {
   const settingsByModule = new Map(rows.map((setting) => [setting.module, setting]));
 
   return defaultGames.map((world) => {
@@ -77,6 +77,26 @@ export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
       published: settings?.published ?? true,
     };
   });
+}
+
+/** Children can keep playing during a database outage: fall back to the last known settings, then the built-in worlds. */
+export const getGameCatalog = cache(async (): Promise<CatalogGame[]> => {
+  try {
+    return buildCatalog(await readGameSettings());
+  } catch {
+    logServerFailure("game_catalog_unavailable", { route: "/play" });
+    return buildCatalog(lastKnownSettings);
+  }
+});
+
+/** Admin forms save what they show, so they must never be filled with fallback values. */
+export const getAdminGameCatalog = cache(async (): Promise<CatalogGame[]> => {
+  try {
+    return buildCatalog(await readGameSettings());
+  } catch {
+    logServerFailure("game_catalog_unavailable", { route: "/admin/games" });
+    throw new Error("Katalog permainan belum bisa dimuat.");
+  }
 });
 
 export async function getPublishedGame(id: GameModuleId) {

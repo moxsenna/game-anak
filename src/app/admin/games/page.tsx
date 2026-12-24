@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { WorldIcon } from "@/components/game/world-icon";
 import { requireAdmin } from "@/lib/admin-auth";
-import { getGameCatalog } from "@/lib/game-catalog";
+import { getAdminGameCatalog } from "@/lib/game-catalog";
 import { Panel, Status } from "../panel";
 import styles from "../admin.module.css";
 
 export default async function GamesPage() {
   const admin = await requireAdmin();
-  const games = await getGameCatalog();
+  const games = await getAdminGameCatalog();
 
   return (
     <Panel active="games" admin={admin} title="Game" description="Atur informasi dan publikasi dunia permainan Logiko.">
