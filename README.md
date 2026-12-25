@@ -30,6 +30,13 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Main offline untuk akses berbayar
+
+- Halaman, skrip, dan aset inti disimpan oleh [public/sw.js](public/sw.js) untuk semua pemain. Suara dan gambar lainnya diunduh oleh [src/lib/offline-pack.ts](src/lib/offline-pack.ts) setelah orang tua memilih "Unduh semua".
+- `public/offline-pack.json` berisi daftar berkas beserta sidik isinya. `pnpm build` memperbaruinya. Setelah mengubah suara atau gambar cerita, jalankan `pnpm generate:offline` dan simpan hasilnya di Git. Perangkat hanya mengunduh berkas yang berubah.
+- Perangkat dengan akses penuh membuka halaman permainan dari penyimpanannya dan memeriksa versi baru paling sering sekali sehari. Naikkan `CACHE_NAME` di `public/sw.js` pada rilis yang harus segera sampai ke semua pemain.
+- Akses selamanya tidak kedaluwarsa selama perangkat offline. Pencabutan akses, perubahan publikasi, dan perubahan judul bisa baru terlihat setelah 24 jam di perangkat yang online.
+
 ## Panel admin Logiko
 
 1. Terapkan migrasi Drizzle hingga `0005_garden_world` pada basis data lingkungan tujuan. Jika konfigurasi lokal tersimpan di `.env`, jalankan `node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate`.

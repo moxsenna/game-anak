@@ -4,8 +4,10 @@ import { GameAssetIcon } from "@/components/game/assets";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { OfflinePackPanel } from "@/components/game/offline-pack-panel";
 import { ParentAuthModal } from "@/components/game/parent-auth-modal";
 import { parentButton } from "@/components/marketing/parent-page";
+import { useOfflinePack } from "@/hooks/use-offline-pack";
 
 type Order = { status: "pending" | "paid" | "failed" | "expired"; checkoutUrl: string | null };
 type Check = { kind: "checking" | "sign-in" | "missing" }
@@ -84,6 +86,7 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
 
   const order = check.kind === "order" ? check.order : null;
   const paid = order?.status === "paid";
+  const offlinePack = useOfflinePack(paid || undefined);
   const unsuccessful = order?.status === "failed" || order?.status === "expired";
   const paused = check.kind === "paused" || check.kind === "unavailable";
   const checkoutUrl = paused ? check.checkoutUrl
@@ -118,6 +121,7 @@ function OrderStatus({ orderId }: { orderId: string | null }) {
         <p className="text-sm font-bold text-[var(--muted)]">{message}</p>
       </div>
       {orderId ? <p className="text-sm wrap-anywhere">Referensi pesanan <strong>{orderId}</strong></p> : null}
+      {paid ? <OfflinePackPanel pack={offlinePack} /> : null}
       <div className="flex flex-wrap justify-center gap-2">
         {paid ? <Link href="/play" className={parentButton}>Mulai Bermain Sekarang <GameAssetIcon token="▶" /></Link> : null}
         {check.kind === "sign-in" ? <button className={parentButton} type="button" onClick={() => setShowSignIn(true)}>Masuk ke akun orang tua</button> : null}

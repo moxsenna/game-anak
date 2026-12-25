@@ -18,15 +18,17 @@ import { getChildAvatarIcon, useChildProfiles } from "@/hooks/use-child-profiles
 import { useAgeGroup } from "@/hooks/use-age-group";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { useLocalProgress } from "@/hooks/use-local-progress";
+import { useOfflinePack } from "@/hooks/use-offline-pack";
 import { AGE_GROUP_LABELS, findNextLevelIndex } from "@/lib/age-group";
 import { CHALLENGE_WORLD_IDS, type GameModuleId } from "@/lib/game-types";
 import { WORLD_ORDER } from "@/lib/world-presentation";
-import { saveNarrationOffline } from "@/lib/narration";
+import { savedPercent } from "@/lib/offline-pack";
 import { getStickerAlbum } from "@/lib/progress-badges";
 import type { CatalogGame } from "@/lib/game-catalog";
 import { useGameAudio } from "./game-audio-provider";
 import { GameAssetIcon } from "./assets";
 import { KikoHouse } from "./kiko-house";
+import { OfflinePackPanel } from "./offline-pack-panel";
 import { ProgressAlbum } from "./progress-album";
 
 const CTA_WORLD_NAMES: Record<GameModuleId, string> = {
@@ -34,6 +36,9 @@ const CTA_WORLD_NAMES: Record<GameModuleId, string> = {
   sorting: "Bentuk", story: "Cerita", detective: "Detektif", shapes: "Bengkel",
   machine: "Mesin", trains: "Gerbong", garden: "Kebun Air", stars: "Bintang",
 };
+
+/** Opening the profile list always asks the server. */
+const PROFILE_RECHECK_MS = 24 * 60 * 60 * 1000;
 
 /** Remembers the world a child opened, so that coming home shows it again. */
 const LAST_VISIT = "logika_dunia_terakhir";
@@ -48,7 +53,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const ageGroup = useAgeGroup();
   const [changingAge, setChangingAge] = useState(false);
   const { authenticated, isLoading, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
-  const childProfiles = useChildProfiles(authenticated);
+  const childProfiles = useChildProfiles(authenticated, PROFILE_RECHECK_MS);
   const { progress, totalStars } = useLocalProgress();
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [showUnlockFlow, setShowUnlockFlow] = useState(false);
@@ -57,9 +62,11 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
   const [showAlbum, setShowAlbum] = useState(false);
   const [showHouse, setShowHouse] = useState(false);
   const [showParent, setShowParent] = useState(false);
-  useEffect(() => {
-    if (isPaidUnlocked) saveNarrationOffline();
-  }, [isPaidUnlocked]);
+  const offlinePack = useOfflinePack(isPaidUnlocked || (!isLoading && !isUnavailable) ? isPaidUnlocked : undefined);
+  const offlineOffer = !isPaidUnlocked ? undefined
+    : offlinePack.status === "saving" ? `Mengunduh permainan… ${savedPercent(offlinePack)}%`
+      : offlinePack.status === "failed" ? "Unduhan terhenti · Lanjutkan"
+        : offlinePack.status === "idle" ? "Unduh untuk main tanpa internet" : undefined;
   const searchParams = useSearchParams();
   // The service worker serves the same cached hub HTML for every query string.
   const ready = useGameInputReady();
@@ -173,6 +180,12 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
                 Mau main ke mana hari ini?
               </p>
             ) : null}
+            {!asksAge && offlineOffer ? (
+              <button type="button" aria-haspopup="dialog" className={chrome.offline} onClick={() => {
+                audio.playTap();
+                setShowParent(true);
+              }}><span>{offlineOffer}</span></button>
+            ) : null}
           </div>
         </div>
 
@@ -247,6 +260,7 @@ export function HomeHub({ catalog }: { catalog: readonly CatalogGame[] }) {
               Akses Penuh Aktif
             </p>
           )}
+          {isPaidUnlocked ? <OfflinePackPanel pack={offlinePack} /> : null}
           <TactileButton variant="surface" size="sm" className="min-h-11 text-sm" onClick={() => {
             audio.playTap();
             void childProfiles.refresh();

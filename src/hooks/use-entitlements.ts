@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import type { PricingPlanId } from "@/lib/game-types";
 
 const ENTITLEMENT_CACHE_KEY = "logika_entitlement_cache_v1";
-const OFFLINE_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long monthly access works without the server, and how long any access outlives an expired sign-in. */
+const OFFLINE_GRACE_MS = 30 * DAY_MS;
+/** Paid access that was confirmed this recently is not checked again on every page. */
+const RECHECK_MS = DAY_MS;
 
 export interface EntitlementState {
   authenticated: boolean;
@@ -36,7 +40,8 @@ const DEFAULT_SNAPSHOT: EntitlementSnapshot = {
   validUntil: null,
 };
 
-function readCachedEntitlement(): EntitlementSnapshot | null {
+/** Lifetime access has no deadline on a device that stays offline, unless the caller sets one. */
+function readCachedEntitlement(maxAge?: number): EntitlementSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(ENTITLEMENT_CACHE_KEY);
@@ -49,7 +54,8 @@ function readCachedEntitlement(): EntitlementSnapshot | null {
       return null;
     }
     const now = Date.now();
-    if (now - parsed.cachedAt > OFFLINE_GRACE_MS) return null;
+    const limit = maxAge ?? (parsed.planType === "lifetime_49k" ? Infinity : OFFLINE_GRACE_MS);
+    if (Math.abs(now - parsed.cachedAt) > limit) return null;
     if (parsed.validUntil) {
       const expiresAt = Date.parse(parsed.validUntil);
       if (Number.isNaN(expiresAt) || expiresAt <= now) return null;
@@ -95,9 +101,18 @@ export function useEntitlements(): EntitlementState {
       });
       if (!response.ok) throw new Error("Entitlement unavailable");
       const data = (await response.json()) as EntitlementSnapshot;
+      setIsUnavailable(false);
+      if (!data.authenticated) {
+        // The sign-in expires while a family plays offline. That does not end what they paid for.
+        const kept = readCachedEntitlement(OFFLINE_GRACE_MS);
+        if (kept) {
+          const signedOut = { ...kept, authenticated: false };
+          setState(signedOut);
+          return signedOut;
+        }
+      }
       setState(data);
       writeCachedEntitlement(data);
-      setIsUnavailable(false);
       return data;
     } catch {
       const fallback = readCachedEntitlement() ?? DEFAULT_SNAPSHOT;
@@ -113,9 +128,12 @@ export function useEntitlements(): EntitlementState {
     queueMicrotask(() => {
       const cached = readCachedEntitlement();
       if (cached) setState(cached);
-      void refresh();
+      if (readCachedEntitlement(RECHECK_MS)) setIsLoading(false);
+      else void refresh();
     });
-    const retryOnline = () => { void refresh(); };
+    const retryOnline = () => {
+      if (!readCachedEntitlement(RECHECK_MS)) void refresh();
+    };
     window.addEventListener("online", retryOnline);
     return () => window.removeEventListener("online", retryOnline);
   }, [refresh]);

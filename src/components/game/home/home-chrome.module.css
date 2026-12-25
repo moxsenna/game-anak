@@ -30,6 +30,9 @@
 .cloud:nth-of-type(3) { display: none; top: 150px; left: 8%; width: 170px; }
 .welcome { position: relative; width: min(100%, 372px); margin-top: 10px; }
 .greeting { width: fit-content; margin: 8px auto 0; padding: 9px 16px 10px; border: 2.5px solid #B5925B; border-radius: 18px; background: var(--cream); color: var(--ink-forest); font: 700 15px/1.25 var(--font-display); text-align: center; box-shadow: 0 4px 0 #B5925B; }
+.offline { display: block; min-height: 44px; margin: 6px auto 0; padding: 0 4px; border-radius: 14px; cursor: pointer; }
+.offline span { display: block; padding: 5px 13px 6px; border: 2px solid #1E6B56; border-radius: 99px; background: #F0FBF2; color: #134A3D; font: 800 13px/1.15 var(--font-sans); font-variant-numeric: tabular-nums; box-shadow: 0 2.5px 0 #1E6B56; }
+.offline:focus-visible { outline: 3px solid var(--ink-forest); outline-offset: 2px; }
 
 .worlds { position: relative; display: flex; flex-direction: column; background: linear-gradient(#EAF9E4 80px, #3A2D7C 80px); }
 .heading { position: absolute; z-index: 2; top: -30px; left: 50%; translate: -50% 0; padding: 8px 20px 9px; border: 3px solid #5B2F10; border-radius: 13px; background: linear-gradient(#C98645, #A9662C); color: #FFF8E4; font: 700 19px/1 var(--font-display); white-space: nowrap; text-shadow: 0 2px 0 #5B2F10; box-shadow: 0 5px 0 #5B2F10; scroll-margin-top: 120px; }

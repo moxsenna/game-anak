@@ -25,6 +25,8 @@ export function getChildAvatarIcon(avatarId?: string | null): string {
 }
 
 const ACTIVE_PROFILE_KEY = "logika_active_profile_v1";
+/** When the server last confirmed the active profile. */
+const PROFILE_CHECK_KEY = "logika_profile_check_v1";
 const profileListeners = new Set<() => void>();
 let cachedRawProfile: string | null = null;
 let cachedProfile: ChildProfile | null = null;
@@ -108,7 +110,25 @@ function getServerProfile(): ChildProfile | null {
   return null;
 }
 
-export function useChildProfiles(enabled = true) {
+function rememberProfileCheck() {
+  try {
+    window.localStorage.setItem(PROFILE_CHECK_KEY, JSON.stringify({ id: getActiveChildProfile()?.id ?? null, at: Date.now() }));
+  } catch {
+    // The profile is only checked again sooner.
+  }
+}
+
+function wasProfileChecked(maxAgeMs: number): boolean {
+  try {
+    const check = JSON.parse(window.localStorage.getItem(PROFILE_CHECK_KEY) ?? "null") as { id: string | null; at: number } | null;
+    return check !== null && check.id === (getActiveChildProfile()?.id ?? null) && Math.abs(Date.now() - check.at) < maxAgeMs;
+  } catch {
+    return false;
+  }
+}
+
+/** With `maxAgeMs` the list stays empty until `refresh` when the active profile was confirmed that recently. */
+export function useChildProfiles(enabled = true, maxAgeMs = 0) {
   const activeProfile = useSyncExternalStore(
     subscribeActiveProfile,
     getActiveChildProfile,
@@ -139,6 +159,7 @@ export function useChildProfiles(enabled = true) {
         setUnauthenticated(false);
         setConsentRequired(true);
         setProfiles([]);
+        rememberProfileCheck();
         return;
       }
       if (!response.ok) {
@@ -169,6 +190,7 @@ export function useChildProfiles(enabled = true) {
         const next = data.profiles[0] ?? null;
         if (current || next) setActiveChildProfile(next);
       }
+      rememberProfileCheck();
     } catch {
       if (!signal?.aborted) setError("Koneksi terputus. Profil belum bisa dimuat.");
     } finally {
@@ -177,13 +199,13 @@ export function useChildProfiles(enabled = true) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || (maxAgeMs > 0 && wasProfileChecked(maxAgeMs))) return;
     const controller = new AbortController();
     queueMicrotask(() => {
       if (!controller.signal.aborted) void refresh(controller.signal);
     });
     return () => controller.abort();
-  }, [enabled, refresh]);
+  }, [enabled, maxAgeMs, refresh]);
 
   const selectProfile = useCallback((profile: ChildProfile) => {
     setActiveChildProfile(profile);
