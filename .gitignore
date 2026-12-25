@@ -59,6 +59,9 @@ next-env.d.ts
 *.avi
 *.mpeg
 *.mpg
+# Promo projects. The few source files that Git already knows stay tracked.
+/promo-*/
+/meta-ads-square/
 /video-ads/
 /ugc-logiko/
 /promo-video/assets/
