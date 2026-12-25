@@ -20,10 +20,11 @@ async function openWithFullAccess(page: Page) {
   await page.goto("/play");
 }
 
+test.describe.configure({ timeout: 240_000 });
+
 test("pembeli mengunduh semua permainan lalu bermain tanpa internet", async ({ page, context }) => {
-  test.setTimeout(240_000);
   await openWithFullAccess(page);
-  await page.getByRole("button", { name: "Unduh untuk main tanpa internet" }).click();
+  await page.getByRole("button", { name: "Unduh untuk main tanpa internet" }).click({ timeout: 30_000 });
   const parent = page.getByRole("dialog", { name: "Pojok Orang Tua" });
   await parent.getByRole("button", { name: /^Unduh semua/ }).click();
   await expect(parent.getByRole("progressbar")).toBeVisible();
@@ -63,6 +64,39 @@ test("pembeli mengunduh semua permainan lalu bermain tanpa internet", async ({ p
   await expect(page.getByRole("heading", { name: "Pilih Dunia" })).toBeVisible();
   await page.getByRole("button", { name: "Pojok Orang Tua" }).click();
   await expect(parent.getByText("Siap dimainkan tanpa internet")).toBeVisible();
+});
+
+test("pemasangan halaman yang terputus diulang tanpa memuat ulang", async ({ page }) => {
+  // Stands in for an installation that the browser gave up on.
+  await page.addInitScript(() => {
+    const register = ServiceWorkerContainer.prototype.register;
+    let calls = 0;
+    ServiceWorkerContainer.prototype.register = function (...args) {
+      return ++calls === 1 ? Promise.reject(new TypeError("Installation failed")) : register.apply(this, args);
+    };
+  });
+  await openWithFullAccess(page);
+  await page.getByRole("button", { name: "Unduh untuk main tanpa internet" }).click({ timeout: 30_000 });
+  const parent = page.getByRole("dialog", { name: "Pojok Orang Tua" });
+  await parent.getByRole("button", { name: /^Unduh semua/ }).click();
+  await expect(parent.getByText("Siap dimainkan tanpa internet")).toBeVisible({ timeout: 150_000 });
+  expect(await page.evaluate(() => caches.match("/play/garden").then(Boolean))).toBe(true);
+});
+
+test("unduhan yang gagal saat tetap online dicoba lagi sendiri", async ({ page }) => {
+  await page.addInitScript(() => {
+    const load = window.fetch.bind(window);
+    window.fetch = (input, init) => sessionStorage.getItem("broken") && String(input).startsWith("/images/story/")
+      ? Promise.reject(new TypeError("Connection reset")) : load(input, init);
+  });
+  await openWithFullAccess(page);
+  await page.getByRole("button", { name: "Unduh untuk main tanpa internet" }).click({ timeout: 30_000 });
+  const parent = page.getByRole("dialog", { name: "Pojok Orang Tua" });
+  await page.evaluate(() => sessionStorage.setItem("broken", "1"));
+  await parent.getByRole("button", { name: /^Unduh semua/ }).click();
+  await expect(parent.getByRole("alert")).toContainText("Unduhan terhenti", { timeout: 150_000 });
+  await page.evaluate(() => sessionStorage.removeItem("broken"));
+  await expect(parent.getByRole("progressbar")).toBeVisible({ timeout: 15_000 });
 });
 
 test("pembeli yang bermain lagi hampir tidak memanggil server", async ({ page }) => {

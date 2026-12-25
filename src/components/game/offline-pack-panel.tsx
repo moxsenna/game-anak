@@ -38,7 +38,7 @@ export function OfflinePackPanel({ pack }: { pack: OfflinePackState }) {
           <p role={status === "failed" ? "alert" : undefined} className="mt-1">
             {status !== "failed" ? "Simpan semua level, suara, dan gambar di perangkat ini. Sebaiknya pakai Wi-Fi."
               : reason === "storage" ? "Ruang penyimpanan penuh. Kosongkan sedikit ruang, lalu lanjutkan."
-                : "Unduhan terhenti. Periksa internet, lalu lanjutkan. Yang sudah tersimpan tidak diunduh lagi."}
+                : "Unduhan terhenti dan akan dicoba lagi. Periksa internet jika tetap berhenti. Yang sudah tersimpan tidak diunduh lagi."}
           </p>
           <TactileButton variant="success" size="sm" fullWidth className="mt-2 min-h-11 text-sm" onClick={() => void saveOfflinePack()}>
             {status === "failed" ? "Lanjutkan unduhan" : "Unduh semua"}{remaining}

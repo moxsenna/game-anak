@@ -27,6 +27,10 @@ const PARALLEL = 6;
 const RECORD_EVERY = 40;
 const MAX_FAILURES_IN_A_ROW = 4;
 const PAGES_WAIT_MS = 60_000;
+/** A phone network can leave a request open forever. */
+const FILE_WAIT_MS = 30_000;
+const FIRST_RETRY_MS = 5_000;
+const LAST_RETRY_MS = 60_000;
 
 const UNKNOWN: OfflinePackState = { status: "unknown", savedBytes: 0, totalBytes: 0 };
 let state = UNKNOWN;
@@ -34,6 +38,8 @@ let running: Promise<void> | null = null;
 let scope: Scope = "narration";
 let stop = new AbortController();
 let listensForConnection = false;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryWait = FIRST_RETRY_MS;
 const listeners = new Set<() => void>();
 
 export const getOfflinePackState = () => state;
@@ -112,6 +118,11 @@ const isWanted = (url: string) => scope === "all" || (url.startsWith("/audio/nar
 
 /** An active worker has stored the pages and scripts of the game. Without them the downloaded files are of no use. */
 async function waitForPages() {
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration?.active && !registration?.installing && !registration?.waiting) {
+    // A lost connection ends the installation, and the browser does not repeat it on an open page.
+    await navigator.serviceWorker.register("/sw.js");
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("Game pages are not stored yet")), PAGES_WAIT_MS);
@@ -149,11 +160,20 @@ async function download(signal: AbortSignal) {
   async function saveNext() {
     for (let url = next(); url && !problem && !signal.aborted; url = next()) {
       let response: Response;
+      const file = new AbortController();
+      const cancel = () => file.abort();
+      signal.addEventListener("abort", cancel);
+      const limit = setTimeout(cancel, FILE_WAIT_MS);
+      const settle = () => {
+        clearTimeout(limit);
+        signal.removeEventListener("abort", cancel);
+      };
       try {
         // "no-cache" also tells the service worker not to answer with the stored version.
-        response = await fetch(url, { cache: "no-cache", credentials: "omit", signal });
+        response = await fetch(url, { cache: "no-cache", credentials: "omit", signal: file.signal });
         if (!response.ok) throw new Error("File unavailable");
       } catch {
+        settle();
         if (++failuresInARow >= MAX_FAILURES_IN_A_ROW || !navigator.onLine) problem ??= "connection";
         continue;
       }
@@ -163,9 +183,12 @@ async function download(signal: AbortSignal) {
         if (error instanceof DOMException && error.name === "QuotaExceededError") problem = "storage";
         else if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) problem ??= "connection";
         continue;
+      } finally {
+        settle();
       }
       if (signal.aborted) return;
       failuresInARow = 0;
+      retryWait = FIRST_RETRY_MS;
       record[url] = pack[url][0];
       progress.savedBytes += pack[url][1];
       show({ status: scope === "all" ? "saving" : "idle", ...progress });
@@ -176,7 +199,7 @@ async function download(signal: AbortSignal) {
     }
   }
 
-  if (missing.length) show({ status: scope === "all" ? "saving" : "idle", ...progress });
+  if (missing.length || state.status !== "ready") show({ status: scope === "all" ? "saving" : "idle", ...progress });
   await Promise.all(Array.from({ length: PARALLEL }, saveNext));
   if (signal.aborted) return;
   if (unrecorded) await writeJson(cache, RECORD_URL, record).catch(() => { problem = "storage"; });
@@ -209,6 +232,11 @@ function run(wanted: Scope): Promise<void> {
       if (!signal.aborted && scope === "all") show({ ...state, status: "failed", reason: "connection" });
     } finally {
       running = null;
+      if (state.status === "failed" && state.reason === "connection" && navigator.onLine && !signal.aborted) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(continueWhenOnline, retryWait);
+        retryWait = Math.min(retryWait * 2, LAST_RETRY_MS);
+      }
     }
   })();
   return running;
