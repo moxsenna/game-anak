@@ -50,6 +50,33 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 
+# Local video exports and production assets
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.avi
+*.mpeg
+*.mpg
+# Promo projects. The few source files that Git already knows stay tracked.
+/promo-*/
+/meta-ads-square/
+/video-ads/
+/ugc-logiko/
+/promo-video/assets/
+/promo-video-9x16/assets/
+/promo-v2-4x5/assets/
+/promo-v2-9x16/assets/
+/promo-video/out/
+/promo-video-9x16/out/
+/promo-v2-4x5/out/
+/promo-v2-9x16/out/
+/homepage-teaser/assets/
+/homepage-teaser/.capture/
+/homepage-teaser/logiko-teaser-poster.webp
+/public/media/logiko-teaser-poster.webp
+
 # HyperFrames local previews and caches
 /promo-video/.hyperframes/
 /promo-video/.thumbnails/

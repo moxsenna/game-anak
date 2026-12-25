@@ -44,9 +44,3 @@ export function getStoryCardNarration(text: string): string {
   for (const char of text) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
   return `${NARRATION_DIR}story-card-${(hash >>> 0).toString(16).padStart(8, "0")}.mp3`;
 }
-
-/** Asks the service worker to keep the paid clips for offline play. Free clips are stored on install. */
-export function saveNarrationOffline() {
-  if (!("serviceWorker" in navigator)) return;
-  void navigator.serviceWorker.ready.then(({ active }) => active?.postMessage({ type: "save-narration" }));
-}

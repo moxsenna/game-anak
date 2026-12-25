@@ -4,9 +4,11 @@ Durasi 24,5 detik, rasio 16:9, 30 fps. Gameplay direkam langsung dari enam dunia
 
 ## File untuk homepage
 
-- `logiko-teaser-homepage.mp4` — 1280 × 720, tanpa audio, untuk pemutaran ringan.
-- `logiko-teaser-1080p.mp4` — 1920 × 1080 dengan musik dan efek suara.
-- `logiko-teaser-poster.webp` — gambar pembuka, 1200 × 675.
+- `../video-ads/logiko-teaser-homepage.mp4` — 1280 × 720, tanpa audio, untuk pemutaran ringan.
+- `../video-ads/logiko-teaser-1080p.mp4` — 1920 × 1080 dengan musik dan efek suara.
+- `../video-ads/logiko-teaser-poster.webp` — gambar pembuka, 1200 × 675.
+
+Ekspor video dan aset produksi disimpan secara lokal dan dikecualikan dari Git.
 
 Setelah menyalin MP4 dan poster ke `public/`, gunakan pemutar dengan kontrol agar pengunjung bisa memulai dan menjeda video.
 

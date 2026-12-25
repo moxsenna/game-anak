@@ -7,9 +7,8 @@ const manifestUrl = "/icons/game/storybook/manifest.json";
 const chunkUrl = "/_next/static/game.js";
 const origin = "https://logiko.example";
 
-type NavigationRequest = { url: string; method: "GET"; mode: "navigate" };
+type NavigationRequest = { url: string; method: "GET"; mode: "navigate" | "cors"; headers?: Headers; cache?: string };
 type WorkerEvent = {
-  data?: unknown;
   request?: NavigationRequest;
   waitUntil: (work: Promise<unknown>) => void;
   respondWith: (response: Promise<Response>) => void;
@@ -17,6 +16,8 @@ type WorkerEvent = {
 
 function setupWorker(fetch: (request: string | NavigationRequest) => Promise<Response>) {
   const put = vi.fn();
+  /** What src/lib/offline-pack.ts stored: the downloaded files and the mark of full access. */
+  const media = vi.fn<(url: unknown) => Promise<Response | undefined>>(async () => undefined);
   const match = vi.fn<(url: string) => Promise<Response | undefined>>();
   const remove = vi.fn();
   const deleteCache = vi.fn();
@@ -29,20 +30,23 @@ function setupWorker(fetch: (request: string | NavigationRequest) => Promise<Res
       addEventListener: (type: string, listener: (event: WorkerEvent) => void) => listeners.set(type, listener),
       skipWaiting,
     },
-    caches: { open: async () => ({ put, match, delete: remove }), delete: deleteCache },
+    caches: {
+      open: async (name: string) => name === "logika-media-v1" ? { match: media } : { put, match, delete: remove },
+      delete: deleteCache,
+    },
     fetch,
     Response,
     URL,
   });
 
-  function dispatch(type: string, request?: NavigationRequest, data?: unknown) {
+  function dispatch(type: string, request?: NavigationRequest) {
     const waitUntil = vi.fn<WorkerEvent["waitUntil"]>();
     const respondWith = vi.fn<WorkerEvent["respondWith"]>();
-    listeners.get(type)?.({ request, data, waitUntil, respondWith });
-    return { work: waitUntil.mock.calls[0][0], response: respondWith.mock.calls[0]?.[0] };
+    listeners.get(type)?.({ request, waitUntil, respondWith });
+    return { work: waitUntil.mock.calls[0]?.[0], response: respondWith.mock.calls[0]?.[0] };
   }
 
-  return { dispatch, put, match, remove, deleteCache, skipWaiting };
+  return { dispatch, put, match, media, remove, deleteCache, skipWaiting };
 }
 
 function installWorker(loadManifest: () => Promise<Response>, unavailable?: string, unpublished?: string) {
@@ -121,7 +125,7 @@ it("honors a 404 and removes the old page instead of serving it", async () => {
   expect(match).not.toHaveBeenCalled();
 });
 
-it("precaches free instructions and saves paid ones on request", async () => {
+it("precaches free instructions and leaves paid ones to the download", async () => {
   const clip = "/audio/narration/balance-1.mp3";
   const guide = "/audio/narration/balance-panduan-2.mp3";
   const young = "/audio/narration/balance-1-usia5.mp3";
@@ -135,7 +139,67 @@ it("precaches free instructions and saves paid ones on request", async () => {
   expect(harness.put).toHaveBeenCalledWith(guide, expect.any(Response));
   expect(harness.put).toHaveBeenCalledWith(young, expect.any(Response));
   expect(harness.put).not.toHaveBeenCalledWith(paid, expect.any(Response));
+});
 
-  await harness.dispatch("message", undefined, { type: "save-narration" }).work;
-  expect(harness.put).toHaveBeenCalledWith(paid, expect.any(Response));
+const DAY = 24 * 60 * 60 * 1000;
+const savedPage = (text: string, age: number) => new Response(text, { headers: { date: new Date(Date.now() - age).toUTCString() } });
+const openPage = { url: origin + "/play/machine", mode: "navigate", method: "GET" } as const;
+
+function setupPaidWorker(fetch: Parameters<typeof setupWorker>[0]) {
+  const harness = setupWorker(fetch);
+  harness.media.mockImplementation(async (url) => url === "/offline-access" ? new Response("1") : undefined);
+  return harness;
+}
+
+it("opens a recent page without the server for families with full access", async () => {
+  const request = vi.fn(async () => new Response("New"));
+  const { dispatch, match, put } = setupPaidWorker(request);
+  match.mockResolvedValue(savedPage("Saved", DAY / 2));
+
+  const { work, response } = dispatch("fetch", openPage);
+  await work;
+  expect(await (await response)?.text()).toBe("Saved");
+  expect(request).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("shows an old page at once and stores the new one with its assets", async () => {
+  const { dispatch, match, put } = setupPaidWorker(async (url) =>
+    new Response(typeof url === "string" ? "code" : `<script src="${chunkUrl}"></script>`));
+  match.mockImplementation(async (url) => url === "/play/machine" ? savedPage("Saved", DAY * 2) : undefined);
+
+  const { work, response } = dispatch("fetch", openPage);
+  expect(await (await response)?.text()).toBe("Saved");
+  await work;
+  expect(put.mock.calls.map(([url]) => url)).toEqual([chunkUrl, "/play/machine"]);
+});
+
+it("keeps the old page when an asset of the new one is missing", async () => {
+  const { dispatch, match, put } = setupPaidWorker(async (url) => typeof url === "string"
+    ? new Response(null, { status: 503 }) : new Response(`<script src="${chunkUrl}"></script>`));
+  match.mockImplementation(async (url) => url === "/play/machine" ? savedPage("Saved", DAY * 2) : undefined);
+
+  await dispatch("fetch", openPage).work;
+  expect(put).not.toHaveBeenCalled();
+});
+
+it.each([true, false])("answers world data from the device only with full access (%s)", async (paid) => {
+  const request = vi.fn(async () => new Response("New"));
+  const { dispatch, match } = (paid ? setupPaidWorker : setupWorker)(request);
+  match.mockResolvedValue(savedPage("Saved", 0));
+
+  const { response } = dispatch("fetch", { url: origin + "/play/machine?_rsc=abc", mode: "cors", method: "GET", headers: new Headers({ rsc: "1" }) });
+  expect(await (await response)?.text()).toBe(paid ? "Saved" : "New");
+  expect(request).toHaveBeenCalledTimes(paid ? 0 : 1);
+});
+
+it("plays downloaded files from the device, except for the download itself", async () => {
+  const request = vi.fn(async () => new Response("New"));
+  const { dispatch, media } = setupWorker(request);
+  media.mockResolvedValue(new Response("Saved"));
+  const clip = { url: origin + "/audio/narration/balance-15.mp3", mode: "cors", method: "GET" } as const;
+
+  expect(await (await dispatch("fetch", clip).response)?.text()).toBe("Saved");
+  expect(dispatch("fetch", { ...clip, cache: "no-cache" }).response).toBeUndefined();
+  expect(request).not.toHaveBeenCalled();
 });

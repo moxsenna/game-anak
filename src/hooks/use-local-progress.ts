@@ -229,7 +229,63 @@ let syncRequested = false;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let retryDelay = 2_000;
 
+/** Results wait this long, so that a child who plays several levels sends them together. */
+const UPLOAD_WAIT_MS = 60_000;
+/** Without new results, progress from other devices is fetched at most this often. */
+const RECHECK_MS = 60 * 60 * 1000;
+const SYNC_KEY = "logika_progress_sync_v1";
+const PENDING_KEY = "logika_progress_pending_v1";
+let uploadTimer: ReturnType<typeof setTimeout> | undefined;
+
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function rememberSync(pending: string | null) {
+  try {
+    window.localStorage.setItem(SYNC_KEY, JSON.stringify({ id: getActiveChildProfile()?.id ?? null, at: Date.now() }));
+    // A level that was finished during the sync still has to be sent.
+    if (window.localStorage.getItem(PENDING_KEY) === pending) window.localStorage.removeItem(PENDING_KEY);
+  } catch {
+    // The next page only syncs again sooner.
+  }
+}
+
+function isRecentlySynced(): boolean {
+  if (readStorage(PENDING_KEY)) return false;
+  try {
+    const sync = JSON.parse(readStorage(SYNC_KEY) ?? "null") as { id: string | null; at: number } | null;
+    return sync !== null && sync.id === (getActiveChildProfile()?.id ?? null) && Math.abs(Date.now() - sync.at) < RECHECK_MS;
+  } catch {
+    return false;
+  }
+}
+
+function syncOnOpen() {
+  if (uploadTimer === undefined && !isRecentlySynced()) requestProgressSync();
+}
+
+function syncSoon() {
+  try {
+    window.localStorage.setItem(PENDING_KEY, `${Date.now()}-${Math.random()}`);
+  } catch {
+    // Without storage the result is still sent below.
+  }
+  // Offline, the "online" event sends the results.
+  if (navigator.onLine) uploadTimer ??= setTimeout(requestProgressSync, UPLOAD_WAIT_MS);
+}
+
+function syncWhenHidden() {
+  if (document.visibilityState === "hidden" && uploadTimer !== undefined) requestProgressSync();
+}
+
 export function requestProgressSync() {
+  clearTimeout(uploadTimer);
+  uploadTimer = undefined;
   if (!navigator.onLine) return;
   syncRequested = true;
   if (syncInFlight) return;
@@ -241,6 +297,7 @@ async function syncLocalProgress() {
   syncInFlight = true;
   syncRequested = false;
   let retry = false;
+  const pending = readStorage(PENDING_KEY);
   try {
     const activeProfileId = getActiveChildProfile()?.id;
     const migration = legacyMigration();
@@ -254,6 +311,8 @@ async function syncLocalProgress() {
       : "/api/progress/sync";
 
     const response = await fetch(syncUrl, { cache: "no-store" });
+    // Without the parent's consent there is nothing to send. Giving it starts a sync.
+    if (response.status === 403) rememberSync(pending);
     if (response.status === 401 || response.status === 403 || response.status === 404) return;
     if (!response.ok) throw new Error("Progress unavailable");
     const remote: {
@@ -317,6 +376,7 @@ async function syncLocalProgress() {
         if (fallbackProfile && !getActiveChildProfile()) setActiveChildProfile(fallbackProfile);
       }
     }
+    rememberSync(pending);
     retryDelay = 2_000;
   } catch {
     retry = true;
@@ -343,7 +403,8 @@ export function useLocalProgress() {
   );
 
   useEffect(() => {
-    requestProgressSync();
+    syncOnOpen();
+    document.addEventListener("visibilitychange", syncWhenHidden);
     window.addEventListener("online", requestProgressSync);
     window.addEventListener("logiko:progress-sync", requestProgressSync);
     const syncAfterStorageChange = (event: StorageEvent) => {
@@ -351,6 +412,7 @@ export function useLocalProgress() {
     };
     window.addEventListener("storage", syncAfterStorageChange);
     return () => {
+      document.removeEventListener("visibilitychange", syncWhenHidden);
       window.removeEventListener("online", requestProgressSync);
       window.removeEventListener("logiko:progress-sync", requestProgressSync);
       window.removeEventListener("storage", syncAfterStorageChange);
@@ -383,7 +445,7 @@ export function useLocalProgress() {
         },
       });
 
-      requestProgressSync();
+      syncSoon();
     },
     []
   );

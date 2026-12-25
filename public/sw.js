@@ -1,4 +1,9 @@
-const CACHE_NAME = "logika-anak-v13";
+const CACHE_NAME = "logika-anak-v14";
+// Written by src/lib/offline-pack.ts. It survives a new release, so families do not download everything again.
+const MEDIA_CACHE = "logika-media-v1";
+const ACCESS_URL = "/offline-access";
+// Families with full access open the game from their device. The server is asked for a newer page after this time.
+const PAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const STORYBOOK_ICON_DIR = "/icons/game/storybook/";
 const NARRATION_DIR = "/audio/narration/";
 // The story drawings are many. Each one is stored when it is first shown.
@@ -34,7 +39,7 @@ const GAME_ASSETS = [
 const GAME_ASSET_SET = new Set(GAME_ASSETS);
 const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
-// Paid clips are stored later, so free players do not download them.
+// Paid clips are stored later by src/lib/offline-pack.ts, so free players do not download them.
 const FREE_NARRATION = /(?:-(?:[1-5]|panduan-\d+)(?:-usia\d)?|\/umur)\.mp3$/;
 
 async function listNarration() {
@@ -44,26 +49,48 @@ async function listNarration() {
   return Object.keys(manifest ?? {}).filter((url) => url.startsWith(NARRATION_DIR));
 }
 
-self.addEventListener("message", (event) => {
-  if (event.data?.type !== "save-narration") return;
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // The story cards are many. Each one is stored when it is first heard.
-    const queue = (await listNarration()).filter((url) => !url.startsWith(NARRATION_DIR + "story-card-"));
-    async function saveNext() {
-      for (let url = queue.shift(); url; url = queue.shift()) {
-        try {
-          if (await cache.match(url)) continue;
-          const response = await fetch(url, { credentials: "omit" });
-          if (response.ok) await cache.put(url, response);
-        } catch {
-          // A missing clip is stored the next time the hub opens or the level is played.
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: 4 }, saveNext));
-  })());
-});
+const STATIC_ASSET = /\b(?:src|href)="(\/_next\/static\/[^"]+)"/g;
+
+/** Stores a page only after its JS and CSS, so that a stored page always works offline. */
+async function savePage(cache, pathname, response) {
+  const html = await response.clone().text();
+  await Promise.all([...html.matchAll(STATIC_ASSET)].map(async ([, url]) => {
+    if (await cache.match(url)) return;
+    const asset = await fetch(url, { credentials: "omit" });
+    if (!asset.ok) throw new Error("Unavailable static asset");
+    await cache.put(url, asset);
+  }));
+  await cache.put(pathname, response);
+}
+
+async function hasFullAccess() {
+  try {
+    return Boolean(await (await caches.open(MEDIA_CACHE)).match(ACCESS_URL));
+  } catch {
+    return false;
+  }
+}
+
+function isRecent(response) {
+  // The difference is absolute because the clock of a device can be wrong.
+  return Math.abs(Date.now() - Date.parse(response.headers.get("date") ?? "")) < PAGE_MAX_AGE_MS;
+}
+
+/** The data that Next.js loads when a child moves between the map and a world. `_rsc` in the URL tells the variants apart. */
+async function openGameData(event) {
+  const { request } = event;
+  if (!await hasFullAccess()) return fetch(request);
+  const cache = await caches.open(CACHE_NAME).catch(() => undefined);
+  const saved = await cache?.match(request).catch(() => undefined);
+  if (saved && isRecent(saved)) return saved;
+  const network = fetch(request);
+  const saving = network.then(async (response) => {
+    if (response.status === 404) await cache?.delete(request);
+    else if (response.ok && !response.redirected) await cache?.put(request, response.clone());
+  }).catch(() => undefined);
+  event.waitUntil(saving);
+  return saved ?? network;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -106,7 +133,7 @@ self.addEventListener("install", (event) => {
       if (playRoute) {
         const html = await response.clone().text();
         // First visits offline still need the JS and CSS referenced by the HTML.
-        const assets = [...html.matchAll(/\b(?:src|href)="(\/_next\/static\/[^"]+)"/g)];
+        const assets = [...html.matchAll(STATIC_ASSET)];
         const ready = await Promise.all(assets.map((match) => precacheChunk(match[1])));
         if (ready.includes(false)) throw new Error(`Unavailable offline assets for: ${url}`);
       }
@@ -135,28 +162,41 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
+  const isGamePage = PLAY_ROUTES.has(url.pathname);
   if (request.mode === "navigate") {
     const cachePromise = caches.open(CACHE_NAME).catch(() => undefined);
-    const network = fetch(request);
+    const savedPage = isGamePage
+      ? hasFullAccess().then(async (allowed) => allowed ? (await cachePromise)?.match(url.pathname) : undefined).catch(() => undefined)
+      : Promise.resolve();
+    const network = savedPage.then((page) => page && isRecent(page) ? undefined : fetch(request));
     event.waitUntil(network.then(async (response) => {
-      if (!PLAY_ROUTES.has(url.pathname)) return;
+      if (!response || !isGamePage) return;
+      const copy = response.clone();
+      const cache = await cachePromise;
       if (response.status === 404) {
-        await (await cachePromise)?.delete(url.pathname);
-      } else if (response.ok && !response.redirected) {
-        const copy = response.clone();
-        await (await cachePromise)?.put(url.pathname, copy);
+        await cache?.delete(url.pathname);
+      } else if (cache && response.ok && !response.redirected) {
+        await savePage(cache, url.pathname, copy);
       }
     }).catch(() => undefined));
     async function findOfflineResponse() {
       const cache = await cachePromise;
       return await cache?.match(url.pathname) || await cache?.match("/offline");
     }
-    event.respondWith(network.then(async (response) => {
-      if (response.status < 500 || !PLAY_ROUTES.has(url.pathname)) return response;
+    event.respondWith(savedPage.then((page) => page ?? network.then(async (response) => {
+      if (response.status < 500 || !isGamePage) return response;
       return await findOfflineResponse().catch(() => undefined) || response;
-    }, async () => await findOfflineResponse().catch(() => undefined) || Response.error()));
+    }, async () => await findOfflineResponse().catch(() => undefined) || Response.error())));
     return;
   }
+
+  if (isGamePage && request.headers.get("rsc")) {
+    event.respondWith(openGameData(event));
+    return;
+  }
+
+  // The download for offline play compares files with the server, so it must not get a stored copy.
+  if (request.cache === "no-cache") return;
 
   // Immutable content-hashed Next.js chunks and versioned game assets use cache-first without redundant refetching.
   if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname) ||
@@ -164,6 +204,10 @@ self.addEventListener("fetch", (event) => {
       (url.pathname.startsWith(STORY_ART_DIR) && url.pathname.endsWith(".webp")) ||
       (url.pathname.startsWith(STORYBOOK_ICON_DIR) && url.pathname.endsWith(".webp"))) {
     event.respondWith((async () => {
+      if (url.pathname.startsWith(NARRATION_DIR) || url.pathname.startsWith(STORY_ART_DIR)) {
+        const downloaded = await caches.open(MEDIA_CACHE).then((media) => media.match(request)).catch(() => undefined);
+        if (downloaded) return downloaded;
+      }
       const cache = await caches.open(CACHE_NAME).catch(() => undefined);
       const cached = await cache?.match(request).catch(() => undefined);
       if (cached) return cached;
