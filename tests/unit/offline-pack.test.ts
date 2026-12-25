@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(new URL("../../" + path, import.meta
 it("lists every sound and drawing with its current content", () => {
   // Out of date? Run: node scripts/generate-offline-pack.mjs
   expect(JSON.parse(read("public/offline-pack.json"))).toEqual(listOfflinePack());
-});
+}, 60_000); // Reads thousands of files, which takes long on a cold disk.
 
 it("uses the same storage in the page and in the service worker", () => {
   expect(read("public/sw.js")).toContain(`const MEDIA_CACHE = "${MEDIA_CACHE}";`);
