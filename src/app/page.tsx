@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
+import { WorldLandmark } from "@/components/game/home/world-landmarks";
 import { HomeBalanceDemo } from "@/components/marketing/home-balance-demo";
 import { HomeWorlds } from "@/components/marketing/home-worlds";
 import { MetaConsent } from "@/components/marketing/meta-consent";
@@ -10,30 +11,46 @@ import { formatRupiah, NEW_GAME_CONTENT_BENEFIT, PRICING_PLANS, SATISFACTION_GUA
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
-  title: { absolute: "Logiko — Ubah Screen Time Anak 5–10 Tahun Jadi Latihan Logika & Matematika Seru" },
+  title: { absolute: "Logiko: Game Logika & Matematika untuk Anak 5–10 Tahun, Tanpa Iklan" },
 };
 
 const { lifetime_49k: lifetime, monthly_40k: monthly } = PRICING_PLANS;
 const lifetimePrice = formatRupiah(lifetime.amount);
+const monthlyPrice = formatRupiah(monthly.amount);
 
-const concerns = [
-  ["😵‍💫", "Video Pendek Bikin Fokus Buyar", "Saat anak terbiasa berpindah dari satu video pendek ke video lain, mengajaknya duduk dan memecahkan satu soal bisa terasa sulit."],
-  ["🚫", "Game Gratis Penuh Iklan Aneh", "Baru mulai main, sudah muncul iklan pop-up, tombol palsu, atau tautan luar yang bisa tidak sengaja diklik anak."],
-  ["😩", 'Anak Menolak Kalau Bentuknya "Belajar"', "Begitu melihat buku latihan berhitung atau soal polos, anak langsung mengeluh capek padahal sebenarnya mampu."],
-  ["🤷", "Orang Tua Tidak Tahu Progresnya", "Anak main HP berjam-jam tapi Ayah & Bunda tidak tahu kemampuan logika mana yang sudah kuat dan mana yang perlu dilatih."],
+/** The same level of Timbangan Ajaib as each age group gets it. */
+const ages = [
+  { id: "5", age: "5–6 tahun", sum: "2 + 6 + ? = 10", help: "Ada titik untuk dihitung. Kiko membantu setelah satu kali salah, dan salah pertama tidak mengurangi bintang." },
+  { id: "7", age: "7–8 tahun", sum: "19 + ? = 28", help: "Angkanya lebih besar dan titiknya hilang. Kiko membantu setelah dua kali salah." },
+  { id: "9", age: "9 tahun ke atas", sum: "57 = 42 + ?", help: "Lebih banyak yang harus dijumlahkan. Kiko memberi waktu berpikir sampai tiga kali salah." },
 ];
 
-const parentFeatures = [
-  ["📊", "Dasbor Perkembangan Belajar", "Lihat total bintang, level selesai per dunia, dunia terkuat anak, serta saran latihan untuk tiap profil anak."],
-  ["🔒", "Dilindungi Gerbang Orang Tua (Parental Gate)", "Verifikasi orang tua membantu menjaga akses ke pembelian dan data anak."],
-  ["🏆", "Motivasi Sehat Tanpa Lootbox", "Anak mengumpulkan bintang dan membuka Album Stiker Kiko dari usaha berpikirnya sendiri."],
-  ["📲", "Bisa Dimainkan Offline di HP", "Buka Logiko di browser lalu simpan ke layar utama HP. Siapkan akses saat online sebelum bermain tanpa Wi-Fi."],
+const absent = [
+  ["Iklan", "Tidak ada banner atau video di sela permainan."],
+  ["Obrolan", "Tidak ada orang asing yang bisa menghubungi anak."],
+  ["Kotak undian", "Stiker didapat dari menyelesaikan soal, bukan dari keberuntungan."],
+  ["Tagihan otomatis", "Kedua paket dibayar sekali. Tidak ada yang diperpanjang diam-diam."],
 ];
 
-function PlayLink({ children, className }: { children: React.ReactNode; className: string }) {
+const parentFacts = [
+  ["1f4ca", "Tahu yang sudah bisa dan yang belum", "Laporan menunjukkan level selesai, bintang, dunia terkuat, dan dunia yang perlu dilatih."],
+  ["1f43b", "Kakak dan adik tidak berebut", "Satu akun untuk tiga anak. Umur, bintang, dan stikernya terpisah."],
+  ["1f512", "Tidak ada yang terbeli tanpa Anda", "Pembayaran hanya bisa dibuat dari akun orang tua, dengan kata sandi atau PIN Anda."],
+  ["1f4f2", "Tetap jalan tanpa internet", "Simpan ke layar utama dan siapkan selagi online. Setelah itu bisa dimainkan di mobil atau pesawat."],
+];
+
+function PlayLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   // Use a new document so the marketing pixel does not carry over to the play area.
   // eslint-disable-next-line @next/next/no-html-link-for-pages
-  return <a href="/play" className={`${styles.toyBtn} ${styles.toyGold} ${className}`}><span aria-hidden="true">▶</span> {children}</a>;
+  return <a href="/play" className={`${styles.toyBtn} ${styles.toyGold} ${className}`}>{children}</a>;
+}
+
+function Phone({ name, alt, className = "", eager }: { name: string; alt: string; className?: string; eager?: boolean }) {
+  return (
+    <div className={`${styles.phone} ${className}`}>
+      <Image src={`/images/sales/layar-${name}.webp`} alt={alt} width={520} height={1067} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} unoptimized />
+    </div>
+  );
 }
 
 export default async function HomePage() {
@@ -43,17 +60,12 @@ export default async function HomePage() {
   const freeLevelTotal = number.format(worlds.reduce((count, world) => count + world.freeLevelIds.length, 0));
   const levelTotal = number.format(worlds.reduce((count, world) => count + world.levelIds.length, 0));
   const questions: [question: string, answer: React.ReactNode][] = [
-    ["Apakah Logiko benar-benar 100% bebas iklan?", "Ya, 100% bebas iklan pihak ketiga, bebas banner, dan bebas video pop-up. Logiko didukung langsung oleh pembelian akses orang tua sehingga pengalaman bermain anak tetap bersih dan fokus."],
-    [
-      "Cocok untuk anak usia berapa?",
-      <>
-        <strong>Ideal untuk usia 5–10 tahun</strong> (TK B hingga SD kelas 4), dengan tantangan hingga <strong>usia 12 tahun</strong>. Di awal, anak memilih umurnya: 5–6, 7–8, atau 9 tahun ke atas. Soal di semua dunia dan bantuan Kiko mengikuti umur itu, dan umurnya bisa diganti kapan saja tanpa kehilangan bintang. Petunjuk Bab 1 di semua dunia bisa dibacakan Kiko, jadi anak yang belum lancar membaca tetap bisa ikut. Bab 5–8 dan Dunia Tantangan mengajak anak SD kelas atas mencoba logika <em>AND/OR/NOT</em>, aljabar ringan, strategi graf, dan teori permainan.
-      </>,
-    ],
-    ["Apakah harus download di Play Store atau App Store?", "Tidak perlu. Logiko langsung bisa dimainkan dari browser HP dan bisa disimpan ke layar utama sebagai aplikasi web (PWA). Setelah akses offline siap, anak bisa bermain tanpa internet."],
-    ["Kalau anak saya 2 atau 3 orang, apakah harus bayar dobel?", "Tidak. Satu akun orang tua mendukung hingga 3 profil anak dengan progres level, bintang, album stiker, dan laporan belajar yang terpisah untuk masing-masing anak."],
-    ["Apakah Akses Selamanya punya biaya bulanan?", `Tidak ada. Paket Akses Selamanya cukup dibayar sekali lewat QRIS dan aktif selamanya tanpa perpanjangan otomatis. Ayah & Bunda bisa mencoba ${freeLevelTotal} level gratis terlebih dahulu.`],
-    ["Bagaimana kalau anak ternyata tidak suka?", "Ajukan pengembalian dana lewat halaman Bantuan dalam 7 hari setelah pembayaran. Uang kembali penuh dan akses berbayar ditutup, tanpa perlu menjelaskan alasannya."],
+    ["Anak saya belum lancar membaca. Bisa main?", "Bisa. Petunjuk Bab 1 di semua dunia dibacakan Kiko. Di umur 5–6, angkanya juga ditemani titik yang bisa dihitung."],
+    ["Untuk umur berapa?", "Paling pas untuk 5–10 tahun, dari TK B sampai SD kelas 4. Bab-bab akhir cukup menantang untuk anak 12 tahun. Umur dipilih di awal dan bisa diganti kapan saja tanpa kehilangan bintang."],
+    ["Perlu unduh dari Play Store?", "Tidak. Logiko dibuka di browser HP, lalu bisa disimpan ke layar utama seperti aplikasi biasa."],
+    ["Anak saya tiga. Bayar tiga kali?", "Cukup sekali. Satu akun orang tua memuat sampai tiga profil anak, masing-masing dengan progres dan laporan sendiri."],
+    ["Akses Selamanya benar-benar tanpa biaya bulanan?", `Benar. ${lifetimePrice} dibayar sekali lewat QRIS. ${NEW_GAME_CONTENT_BENEFIT}`],
+    ["Kalau ternyata anak tidak suka?", <>Ajukan lewat halaman <a href="/support">Bantuan</a> dalam 7 hari setelah membayar. Uang kembali penuh, akses berbayar ditutup, dan Anda tidak perlu menjelaskan alasannya.</>],
   ];
 
   return (
@@ -64,220 +76,172 @@ export default async function HomePage() {
             <Image src="/images/logiko-logo.svg" alt="" width={110} height={30} className={styles.navLogo} loading="eager" unoptimized />
           </a>
           <div className={styles.navLinks}>
-            <a href="#keresahan">Keresahan Orang Tua</a>
-            <a href="#dunia">{worlds.length} Dunia &amp; Demo</a>
+            <a href="#dunia">Permainan</a>
+            <a href="#umur">Umur</a>
             <a href="#harga">Harga</a>
-            <a href="#faq">FAQ</a>
+            <a href="#faq">Tanya jawab</a>
           </div>
-          <PlayLink className={styles.navCta}>Coba Gratis</PlayLink>
+          <PlayLink className={styles.navCta}>Main gratis</PlayLink>
         </div>
       </nav>
 
       <main id="top">
-        <header className={styles.heroSection}>
+        <header className={styles.hero}>
+          <Clouds />
           <div className={`${styles.container} ${styles.heroGrid}`}>
-            <div>
-              <p className={styles.eyebrowPill}>🛡️ Ideal untuk Usia 5–10 Tahun (Tantangan s.d. 12 Thn) · 100% Bebas Iklan · Offline</p>
-              <h1 className={styles.heroH1}>
-                Ubah Waktu Main HP Anak Jadi <span className={styles.highlight}>Latihan Logika &amp; Matematika</span> yang Mereka Minta Sendiri.
-              </h1>
-              <p className={styles.heroLead}>
-                Waktu main di HP juga bisa jadi kesempatan untuk berlatih logika. Bersama <strong>Kiko si Kancil</strong>, anak bermain <strong>{levelTotal} teka-teki bertahap</strong>, dari pengenalan pola TK B hingga tantangan logika SD kelas atas. Tersedia hingga <strong>3 profil kakak-adik</strong> dan laporan perkembangan untuk Ayah &amp; Bunda.
+            <div className={styles.heroCopy}>
+              <h1><span>Boleh main HP. </span><span>Asal mainnya mikir.</span></h1>
+              <p className={styles.lead}>
+                Logiko berisi {levelTotal} teka-teki logika dan berhitung untuk anak 5–10 tahun. Tanpa iklan, dan soalnya mengikuti umur anak.
               </p>
-              <div className={styles.heroActions}>
-                <PlayLink className={styles.heroCtaMain}>Coba {freeLevelTotal} Level Gratis Sekarang</PlayLink>
-                <a href="#harga" className={`${styles.toyBtn} ${styles.toyCream} ${styles.heroCtaSec}`}>
-                  Lihat Paket {lifetimePrice} ↓
-                </a>
+              <div className={styles.actions}>
+                <PlayLink className={styles.big}>Coba {freeLevelTotal} level gratis</PlayLink>
+                <a href="#harga" className={styles.textLink}>Lihat harga</a>
               </div>
-              <ul className={styles.trustStrip}>
-                {["Langsung main di browser HP", "Tanpa kartu kredit", "Tanpa iklan pop-up"].map((item) => (
-                  <li key={item} className={styles.trustItem}><span aria-hidden="true">✅</span> {item}</li>
+              <p className={styles.small}>Langsung main di browser HP. Tidak perlu daftar atau unduh.</p>
+            </div>
+            <div className={styles.phones}>
+              <Phone name="jejak" className={styles.phoneLeft} alt="Jejak Kiko: menggambar jalan di pulau untuk mengambil buah dan kunci" />
+              <Phone name="timbangan" eager className={styles.phoneMain} alt="Timbangan Ajaib: mencari angka yang membuat 19 sama berat dengan 12, 12, dan 4" />
+              <Phone name="kebun" className={styles.phoneRight} alt="Kebun Air: memutar pipa supaya air sampai ke bunga" />
+            </div>
+          </div>
+          <Image src="/mascots/kiko/kiko-menyapa.webp" alt="" width={150} height={150} className={styles.heroKiko} loading="eager" unoptimized />
+          <Hills />
+          <svg viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true" className={styles.grass}><path d="M0 20Q200 2 420 18T860 16 1200 12V46H0Z" fill="#A9DE78" /></svg>
+        </header>
+
+        <div className={styles.meadow}>
+          <div className={styles.container}><HomeBalanceDemo /></div>
+        </div>
+
+        <section className={styles.map} id="dunia" aria-labelledby="judul-dunia">
+          <div className={styles.container}>
+            <div className={styles.head}>
+              <h2 className={styles.title} id="judul-dunia">{worlds.length} dunia, {worlds.length} cara berpikir</h2>
+              <p className={styles.lead}>Tiap dunia punya permainan sendiri dengan 200 level. Yang awal bisa selesai sekali coba, yang akhir bikin orang dewasa ikut berpikir. Lima level pertama di tiap dunia gratis.</p>
+            </div>
+            {worlds.length > 0 && <HomeWorlds worlds={worlds.map(({ id, href, title }) => ({ id, href, title }))} />}
+          </div>
+        </section>
+
+        <section className={styles.ages} id="umur" aria-labelledby="judul-umur">
+          <div className={styles.container}>
+            <div className={styles.head}>
+              <h2 className={styles.title} id="judul-umur">Level yang sama, soal yang berbeda</h2>
+              <p className={styles.lead}>Adik tidak kewalahan, kakak tidak bosan. Ini level 40 Timbangan Ajaib untuk tiga umur.</p>
+            </div>
+            <ul className={styles.ageList}>
+              {ages.map(({ id, age, sum, help }) => (
+                <li key={id}>
+                  <Image src={`/images/sales/umur-${id}.webp`} alt={`Timbangan untuk ${age}`} width={520} height={687} unoptimized />
+                  <div>
+                    <h3>{age}</h3>
+                    <p className={styles.sum}>{sum}</p>
+                    <p>{help}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className={styles.absent} aria-labelledby="judul-tidak-ada">
+          <div className={`${styles.container} ${styles.absentGrid}`}>
+            <h2 className={styles.title} id="judul-tidak-ada">Yang tidak akan anak temukan di sini</h2>
+            <dl>
+              {absent.map(([thing, detail]) => <div key={thing}><dt>{thing}</dt><dd>{detail}</dd></div>)}
+            </dl>
+          </div>
+        </section>
+
+        <section className={styles.parents} aria-labelledby="judul-orang-tua">
+          <div className={`${styles.container} ${styles.parentGrid}`}>
+            <Image src="/images/logiko-keluarga-hijab-1200.webp" alt="Ibu dan anak bermain Logiko bersama di tablet" width={1200} height={800} className={styles.photo} unoptimized />
+            <div>
+              <h2 className={styles.title} id="judul-orang-tua">Anak yang main, Anda yang pegang kendali</h2>
+              <ul className={styles.facts}>
+                {parentFacts.map(([icon, title, detail]) => (
+                  <li key={title}>
+                    <Image src={`/icons/game/storybook/${icon}.webp`} alt="" width={44} height={44} unoptimized />
+                    <div><h3>{title}</h3><p>{detail}</p></div>
+                  </li>
                 ))}
               </ul>
             </div>
-
-            <div className={styles.heroVisual}>
-              <div className={`${styles.floatBadge} ${styles.topLeft}`}>🧩 {levelTotal} Level · {worlds.length} Dunia</div>
-              <div className={styles.photoFrame}>
-                <Image src="/images/logiko-keluarga-hijab-640.webp" alt="Ibu dan anak bermain Logiko bersama di tablet" width={640} height={427} loading="eager" fetchPriority="high" unoptimized />
-              </div>
-              <div className={`${styles.floatBadge} ${styles.bottomRight}`}>⭐ {freeLevelTotal} Level Pertama Gratis!</div>
-            </div>
-          </div>
-        </header>
-
-        <section className={styles.section} id="keresahan" aria-labelledby="judul-keresahan">
-          <div className={styles.container}>
-            <div className={styles.sectionHead}>
-              <p className={styles.sectionKicker}>Keresahan yang Sering Dirasakan</p>
-              <h2 className={styles.sectionTitle} id="judul-keresahan">Memberi HP ke Anak Sering Bikin Was-was, tapi Melarang Total Juga Sulit?</h2>
-              <p className={styles.sectionDesc}>Ayah &amp; Bunda ingin waktu main HP anak terasa aman dan punya manfaat.</p>
-            </div>
-            <div className={styles.painGrid}>
-              {concerns.map(([icon, title, description]) => (
-                <article className={styles.painCard} key={title}>
-                  <div className={styles.painIcon} aria-hidden="true">{icon}</div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
-              ))}
-            </div>
-            <div className={styles.compareGrid}>
-              <div className={`${styles.compareCard} ${styles.bad}`}>
-                <h3>❌ Yang Sering Ditemui di Game HP Gratis</h3>
-                <ul className={styles.compareList}>
-                  <li><span aria-hidden="true">•</span> Iklan video di sela ronde dan tautan keluar yang mudah terklik.</li>
-                  <li><span aria-hidden="true">•</span> Permainan yang hanya meminta anak mengetuk layar berulang kali.</li>
-                  <li><span aria-hidden="true">•</span> Koneksi internet yang harus aktif selama bermain.</li>
-                  <li><span aria-hidden="true">•</span> Progres kakak-adik tercampur tanpa laporan belajar.</li>
-                </ul>
-              </div>
-              <div className={`${styles.compareCard} ${styles.good}`}>
-                <h3>✅ Pengalaman Bermain di Logiko</h3>
-                <ul className={styles.compareList}>
-                  <li><span aria-hidden="true">✔</span><span><strong>100% bebas iklan</strong>, dengan gerbang orang tua untuk pembelian.</span></li>
-                  <li><span aria-hidden="true">✔</span><span><strong>{levelTotal} teka-teki terstruktur</strong> melatih berhitung, pola, kemampuan spasial, &amp; strategi.</span></li>
-                  <li><span aria-hidden="true">✔</span><span><strong>Bisa dimainkan offline (PWA)</strong> setelah disiapkan saat online.</span></li>
-                  <li><span aria-hidden="true">✔</span><span><strong>Hingga 3 profil anak</strong> + dasbor bintang, dunia terkuat, &amp; saran latihan.</span></li>
-                </ul>
-              </div>
-            </div>
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.sectionWarm}`} id="dunia" aria-labelledby="judul-dunia">
-          <div className={styles.container}>
-            <div className={styles.sectionHead}>
-              <p className={styles.sectionKicker}>Kurikulum Bermain Bertahap · Usia 5–12 Tahun</p>
-              <h2 className={styles.sectionTitle} id="judul-dunia">{worlds.length} Dunia Petualangan, {levelTotal} Level Bertahap dari Mudah ke Menantang</h2>
-              <p className={styles.sectionDesc}>Setiap dunia melatih kemampuan logika yang berbeda, mulai dari level pemula untuk anak 5 tahun (TK B) hingga tantangan logika dan strategi untuk usia 10–12 tahun (SD kelas atas).</p>
-            </div>
-            {worlds.length > 0 && <HomeWorlds worlds={worlds.map(({ id, href, title, subtitle, levelIds }) => ({ id, href, title, subtitle, levelCount: levelIds.length }))} />}
-            <HomeBalanceDemo />
-          </div>
-        </section>
-
-        <section className={styles.section} aria-labelledby="judul-orang-tua">
-          <div className={`${styles.container} ${styles.splitGrid}`}>
+        <section className={styles.pricing} id="harga" aria-labelledby="judul-harga">
+          <div className={`${styles.container} ${styles.priceGrid}`}>
             <div>
-              <div className={styles.photoFrame}>
-                <Image src="/images/logiko-keluarga-640.webp" alt="Orang tua mendampingi anak belajar logika di Logiko" width={640} height={427} unoptimized />
-              </div>
-              <div className={styles.parentStats}>
-                <div><strong>3 Profil</strong><span>Adik (5 thn) &amp; kakak (s.d. 12 thn) punya progres terpisah</span></div>
-                <div><strong>Offline</strong><span>Simpan ke layar HP tanpa Play Store</span></div>
-              </div>
+              <h2 className={styles.title} id="judul-harga">{lifetimePrice}. Sekali saja, untuk selamanya.</h2>
+              <p className={styles.lead}>Semua {levelTotal} level di {worlds.length} dunia, untuk tiga anak, termasuk level baru yang kami tambahkan nanti.</p>
+              <a className={`${styles.toyBtn} ${styles.toyGreen} ${styles.big}`} href="/checkout?paket=selamanya">Pilih akses selamanya</a>
+              <p className={styles.small}>Bayar pakai QRIS dari aplikasi bank atau dompet digital.</p>
+              <p className={styles.guarantee}><strong>{SATISFACTION_GUARANTEE}</strong> <a href="/refund">Lihat caranya</a></p>
             </div>
+            <div className={styles.monthly}>
+              <h3>Belum yakin?</h3>
+              <p>Mainkan dulu {freeLevelTotal} level gratis. Kalau hanya butuh untuk liburan sekolah, ada akses 30 hari seharga <strong>{monthlyPrice}</strong>. Isinya sama lengkap dan berhenti sendiri setelah 30 hari.</p>
+              <a className={`${styles.toyBtn} ${styles.toyCream}`} href="/checkout?paket=30-hari">Ambil 30 hari</a>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.faq} id="faq" aria-labelledby="judul-faq">
+          <div className={`${styles.container} ${styles.faqGrid}`}>
+            <h2 className={styles.title} id="judul-faq">Yang sering ditanyakan orang tua</h2>
             <div>
-              <p className={styles.sectionKicker}>Dirancang untuk Ketenangan Orang Tua</p>
-              <h2 className={styles.sectionTitle} id="judul-orang-tua">Anak Senang Mainnya, Ayah &amp; Bunda Tenang Melihat Progresnya</h2>
-              <div className={styles.pillarList}>
-                {parentFeatures.map(([icon, title, description]) => (
-                  <article className={styles.pillarItem} key={title}>
-                    <div className={styles.pillarIco} aria-hidden="true">{icon}</div>
-                    <div><h3>{title}</h3><p>{description}</p></div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className={`${styles.section} ${styles.sectionWarm}`} id="harga" aria-labelledby="judul-harga">
-          <div className={styles.container}>
-            <div className={styles.sectionHead}>
-              <p className={styles.sectionKicker}>Harga Jujur &amp; Transparan</p>
-              <h2 className={styles.sectionTitle} id="judul-harga">Coba {freeLevelTotal} Level Gratis Dulu. Bayar Sekali Hanya Jika Anak Suka.</h2>
-              <p className={styles.sectionDesc}>Kedua paket dibayar satu kali, tanpa perpanjangan otomatis. {NEW_GAME_CONTENT_BENEFIT}</p>
-            </div>
-            <div className={styles.pricingGrid}>
-              <article className={`${styles.priceCard} ${styles.featured}`}>
-                <p className={styles.bestBadge}>⭐ PALING HEMAT</p>
-                <h3>Akses Selamanya (Lifetime)</h3>
-                <p className={styles.priceMain}>{lifetimePrice}</p>
-                <p className={styles.priceNote}>Bayar 1× saja · Aktif selamanya tanpa biaya bulanan</p>
-                <PriceFeatures>
-                  <span>Buka seluruh <strong>{levelTotal} level</strong> di semua {worlds.length} dunia permainan</span>
-                  <span>Hingga <strong>3 profil anak (kakak &amp; adik)</strong> dalam 1 akun orang tua</span>
-                  <span>Dasbor perkembangan belajar &amp; saran latihan tiap profil</span>
-                  <span>100% bebas iklan + bisa dimainkan offline di HP</span>
-                </PriceFeatures>
-                <a className={`${styles.toyBtn} ${styles.toyGold} ${styles.priceCta}`} href="/checkout?paket=selamanya">
-                  <span aria-hidden="true">🔓</span> Pilih Akses Selamanya — {lifetimePrice}
-                </a>
-              </article>
-              <article className={styles.priceCard}>
-                <h3>Akses 30 Hari</h3>
-                <p className={styles.priceMain}>{formatRupiah(monthly.amount)}</p>
-                <p className={styles.priceNote}>Aktif 30 hari · Berakhir otomatis, tanpa auto-debit</p>
-                <PriceFeatures>
-                  <span>Buka seluruh <strong>{levelTotal} level</strong> selama 30 hari</span>
-                  <span>Hingga <strong>3 profil anak</strong> + dasbor perkembangan</span>
-                  <span>100% bebas iklan &amp; mode offline</span>
-                  <span>Bisa diperpanjang kapan saja</span>
-                </PriceFeatures>
-                <a className={`${styles.toyBtn} ${styles.toyCream} ${styles.priceCta}`} href="/checkout?paket=30-hari">
-                  Pilih Paket 30 Hari — {formatRupiah(monthly.amount)}
-                </a>
-              </article>
-            </div>
-            <p className={styles.guaranteeStrip}>🤝 <strong>{SATISFACTION_GUARANTEE}</strong> <a href="/refund">Lihat caranya</a></p>
-            <p className={styles.qrisStrip}>💳 Pembayaran via <strong>QRIS</strong> dari aplikasi bank atau dompet digital yang mendukung.</p>
-          </div>
-        </section>
-
-        <section className={styles.section} id="faq" aria-labelledby="judul-faq">
-          <div className={styles.container}>
-            <div className={styles.sectionHead}>
-              <p className={styles.sectionKicker}>Pertanyaan Orang Tua</p>
-              <h2 className={styles.sectionTitle} id="judul-faq">Hal yang Paling Sering Ditanyakan Ayah &amp; Bunda</h2>
-            </div>
-            <div className={styles.faqList}>
               {questions.map(([question, answer], index) => (
-                <details className={styles.faqItem} key={question} open={index === 0}>
-                  <summary className={styles.faqQ}>{question}<span className={styles.faqPlus} aria-hidden="true">+</span></summary>
-                  <p className={styles.faqA}>{answer}</p>
+                <details key={question} open={index === 0}>
+                  <summary>{question}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.500 10 13.500 16 7.500" /></svg></summary>
+                  <p>{answer}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.sectionForest}`} aria-labelledby="judul-mulai">
-          <div className={`${styles.container} ${styles.finalCtaCard}`}>
-            <div className={styles.finalCopy}>
-              <h2 className={styles.sectionTitle} id="judul-mulai">Berikan Screen Time yang Bisa Ayah &amp; Bunda Banggakan Hari Ini.</h2>
-              <p className={styles.sectionDesc}>Mulai dari {freeLevelTotal} level gratis di {worlds.length} dunia petualangan, langsung dari HP Ayah &amp; Bunda.</p>
-              <PlayLink className={styles.heroCtaMain}>Mulai {freeLevelTotal} Level Gratis Sekarang</PlayLink>
+        <section className={styles.night} aria-labelledby="judul-mulai">
+          <div className={`${styles.container} ${styles.nightGrid}`}>
+            <WorldLandmark world="stars" className={styles.observatory} />
+            <div>
+              <h2 className={styles.title} id="judul-mulai">Biar anak yang menilai</h2>
+              <p className={styles.lead}>Buka Logiko, serahkan HP-nya, lihat sendiri lima menit pertama.</p>
+              <PlayLink className={styles.big}>Mulai main sekarang</PlayLink>
             </div>
-            <Image src="/mascots/kiko/kiko-merayakan.webp" alt="" width={136} height={136} className={styles.finalKiko} unoptimized />
+          </div>
+          <div className={styles.container}>
+            <MetaConsent pixelId={process.env.META_PIXEL_ID} />
+            <ParentFooter className={styles.footerLinks} />
           </div>
         </section>
-        <div className={styles.container}><MetaConsent pixelId={process.env.META_PIXEL_ID} /></div>
       </main>
 
-      <div className={styles.footer}>
-        <div className={styles.container}>
-          <p>Logiko — Petualangan Logika &amp; Matematika Anak (Ideal 5–10 Thn, Tantangan s.d. 12 Thn) · 100% Bebas Iklan &amp; Ramah Offline</p>
-          <ParentFooter className={styles.footerLinks} />
-        </div>
-      </div>
       <div className={styles.mobileStickyBar}>
-        <div>
-          <p className={styles.mobileFree}>{freeLevelTotal} Level Gratis</p>
-          <p className={styles.mobileOffer}>Atau {lifetimePrice} selamanya</p>
-        </div>
-        <PlayLink className={styles.navCta}>Coba Gratis</PlayLink>
+        <p><strong>{freeLevelTotal} level gratis</strong><span>Lalu {lifetimePrice} selamanya</span></p>
+        <PlayLink className={styles.navCta}>Main gratis</PlayLink>
       </div>
     </div>
   );
 }
 
-function PriceFeatures({ children }: { children: React.ReactNode[] }) {
+function Clouds() {
+  const cloud = "M32 58H146C160 58 170 48 170 36C170 25 161 16 149 15C143 6 132 0 119 0C104 0 91 9 86 21C81 18 75 16 68 16C52 16 39 27 37 42C24 43 14 50 14 58H32Z";
   return (
-    <ul className={styles.priceFeatures}>
-      {children.map((feature, index) => <li key={index}><span aria-hidden="true">✅</span>{feature}</li>)}
-    </ul>
+    <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true" className={styles.clouds}>
+      <circle cx="1090" cy="70" r="92" fill="#FFE27A" opacity=".55" /><circle cx="1090" cy="70" r="62" fill="#FFD447" />
+      <g fill="#fff"><path d={cloud} transform="translate(40 34) scale(.8)" opacity=".9" /><path d={cloud} transform="translate(560 18) scale(1.1)" opacity=".75" /><path d={cloud} transform="translate(940 190)" opacity=".85" /></g>
+    </svg>
+  );
+}
+
+function Hills() {
+  return (
+    <svg viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true" className={styles.hills}>
+      <path d="M0 110Q180 10 400 90T820 70 1200 60V240H0Z" fill="#7FCF8A" />
+      <path d="M0 160Q240 70 520 140T1200 110V240H0Z" fill="#A9DE78" />
+    </svg>
   );
 }
