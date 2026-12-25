@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Mengubah level atau tampilan permainan
+
+Baca [docs/panduan-adegan.md](docs/panduan-adegan.md). Isinya peta berkas tiap dunia, komponen dan aset bersama, cara menambah level, serta hal yang tidak boleh rusak.
+
 ## Aset pemasaran
 
 Git LFS menyimpan media sumber dan hasil render dalam `design/`, `homepage-teaser/`, `promo-video/`, dan `promo-video-9x16/`. Jalankan `git lfs install` lalu `git lfs pull` jika Anda perlu mengerjakan materi pemasaran. CI aplikasi dapat memakai `GIT_LFS_SKIP_SMUDGE=1` karena semua aset runtime ada di `public/`.
@@ -28,7 +32,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Panel admin Logiko
 
-1. Terapkan migrasi Drizzle hingga `0004_admin_game_catalog` pada basis data lingkungan tujuan. Jika konfigurasi lokal tersimpan di `.env`, jalankan `node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate`.
+1. Terapkan migrasi Drizzle hingga `0005_garden_world` pada basis data lingkungan tujuan. Jika konfigurasi lokal tersimpan di `.env`, jalankan `node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate`.
 2. Masuk atau buat akun Logiko yang akan Anda gunakan sebagai admin. Ambil ID akun dari tabel `"user"` dengan `SELECT id FROM "user" WHERE email = 'email-akun-anda';`.
 3. Isi `ADMIN_USER_IDS` pada lingkungan server dengan ID akun tersebut. Pisahkan beberapa ID dengan koma. Setelah server memuat konfigurasi baru, buka `/admin` dan masuk dengan akun Logiko tersebut.
 

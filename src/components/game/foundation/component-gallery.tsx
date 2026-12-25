@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChallengeBoard } from "@/components/game/boards/challenges/challenge-board";
 import { GameStageCard } from "@/components/game/game-stage-card";
 import { WinModal } from "@/components/game/win-modal";
 import { CHALLENGE_WORLDS, isChallengeWorld } from "@/data/challenge-worlds";
@@ -12,6 +11,7 @@ import { MazeExample, SortingExample, StoryExample } from "./logic-scenes";
 import { BalanceExample, BridgeExample, TargetExample } from "./number-scenes";
 import { PUZZLE_EXAMPLES } from "./puzzle-examples";
 import { PuzzleChoice, PuzzleSurface, PuzzleTray } from "./puzzle-parts";
+import { SceneAssets, ScenePreview } from "./scene-gallery";
 import styles from "./foundation.module.css";
 
 const MODES = {
@@ -120,8 +120,8 @@ function ChallengePreview({ mode }: { mode: ChallengeWorldId }) {
           <PuzzleChoice key={item.id} state={itemIndex === index ? "selected" : "default"} onPick={() => selectLevel(itemIndex)}>Level {item.id}</PuzzleChoice>
         ))}
       </PuzzleTray>
-      <GameStageCard headingAs="h2" title={level.title} hint={level.hint} world={mode} levelTag={`Level ${level.id} • ${world.title}`}>
-        <ChallengeBoard key={`${index}-${version}`} level={level} onMove={() => {}} onMistake={() => {}} onSolve={() => setSolved(true)} />
+      <GameStageCard headingAs="h2" title={level.title} hint={level.hint} world={mode} scene levelTag={`Level ${level.id} • ${world.title}`}>
+        <ScenePreview key={`${index}-${version}`} level={level} onSolved={() => setSolved(true)} />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <PuzzleChoice onPick={() => selectLevel(index)}>Ulangi level</PuzzleChoice>
           <Link href={`/play/${mode}`} className="flex min-h-11 items-center text-sm font-bold underline underline-offset-4">Buka mode permainan</Link>
@@ -158,6 +158,10 @@ export function ComponentGallery() {
           </optgroup>
         </select>
       </PuzzleSurface>
+      <details className="rounded-2xl bg-[var(--puzzle-paper)] px-3 py-2 text-[var(--puzzle-ink)]">
+        <summary className="flex min-h-11 cursor-pointer items-center font-bold">Aset adegan bersama</summary>
+        <SceneAssets />
+      </details>
       {isChallengeWorld(mode) ? <ChallengePreview key={mode} mode={mode} /> : <ChapterPreview key={mode} mode={mode} />}
     </main>
   );

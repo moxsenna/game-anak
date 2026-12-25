@@ -1,35 +1,38 @@
+import { levelsForAge } from "@/data/levels-for-age";
 import { describe, expect, it } from "vitest";
 import { canReachMazeGoal } from "../../scripts/level-solvability";
 import { CHALLENGE_WORLDS } from "@/data/challenge-worlds";
-import { BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS, PATTERN_LEVELS, TARGET_BEGINNER_LEVELS, TARGET_LEVELS } from "@/data/levels";
+import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "@/data/levels";
 import { LOGIC_WORLDS } from "@/data/logic-levels";
-import { cellKey, cellsAt, checkAssignments, colorConflicts, filledCells, rotatedPiece, swapNeighbors } from "@/lib/challenge-rules";
+import { checkAssignments } from "@/lib/detective-rules";
 import {
   balanceHints,
   challengeHints,
   mazeHints,
   patternHints,
   solveDetective,
-  solveMaze,
-  solveRainbow,
-  solveShapes,
   solveTarget,
-  solveTrains,
   sortingHints,
   storyHints,
   targetHints,
   type CoachHints,
 } from "@/lib/coach-hints";
 import { evaluateTargetSelection } from "@/lib/target-selection";
+import { AGE_GROUPS } from "@/lib/age-group";
+import { tuning as balanceTuning } from "@/lib/tuning/balance";
+import { tuning as patternTuning } from "@/lib/tuning/pattern";
+import { tuning as targetTuning } from "@/lib/tuning/target";
+
+const BALANCE_ALL = BALANCE_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => balanceTuning.forAge(level, age)));
+const TARGET_ALL = TARGET_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => targetTuning.forAge(level, age)));
+const PATTERN_ALL = PATTERN_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => patternTuning.forAge(level, age)));
 
 const allHints: [string, readonly { id: number }[], (level: never) => CoachHints][] = [
-  ["balance", BALANCE_LEVELS, balanceHints],
-  ["balance 5–6", BALANCE_BEGINNER_LEVELS, balanceHints],
-  ["target", TARGET_LEVELS, targetHints],
-  ["target 5–6", TARGET_BEGINNER_LEVELS, targetHints],
-  ["pattern", PATTERN_LEVELS, patternHints],
-  ["maze", LOGIC_WORLDS.maze.levels, mazeHints],
-  ["sorting", LOGIC_WORLDS.sorting.levels, sortingHints],
+  ["balance", BALANCE_ALL, balanceHints],
+  ["target", TARGET_ALL, targetHints],
+  ["pattern", PATTERN_ALL, patternHints],
+  ["maze", AGE_GROUPS.flatMap((age) => levelsForAge("maze", age)), mazeHints],
+  ["sorting", AGE_GROUPS.flatMap((age) => levelsForAge("sorting", age)), sortingHints],
   ["story", LOGIC_WORLDS.story.levels, storyHints],
   ...Object.entries(CHALLENGE_WORLDS).map(([id, { levels }]) =>
     [id, levels, challengeHints] as [string, readonly { id: number }[], (level: never) => CoachHints]),
@@ -49,7 +52,7 @@ it.each(allHints)("gives three complete, different hints for every %s level", (_
 
 describe("answers Kiko gives away", () => {
   it("balances each scale", () => {
-    for (const level of [...BALANCE_LEVELS, ...BALANCE_BEGINNER_LEVELS]) {
+    for (const level of BALANCE_ALL) {
       const answer = balanceHints(level)[2];
       const [left, right] = [level.left, level.rightFixed].map((side) => side.reduce((sum, value) => sum + value, 0));
       const numbers = answer.match(/\d+/g)!.map(Number);
@@ -66,14 +69,15 @@ describe("answers Kiko gives away", () => {
         expect(left + change * (numbers[1] - numbers[0])).toBe(right);
       } else if (level.mode === "mystery") {
         expect(numbers).toEqual([level.mysteryValue]);
-        expect(left + numbers[0]).toBe(right);
+        const [here, there] = level.mysteryCount ?? [1, 0];
+        expect(left + here * numbers[0]).toBe(right + there * numbers[0]);
       } else if (level.slotCount === 2) {
         const [a, b] = numbers;
         expect(level.choices).toEqual(expect.arrayContaining([a, b]));
         if (level.slotSide === "both") expect(left + a).toBe(right + b);
         else expect(level.slotSide === "left" ? left + a + b : left).toBe(level.slotSide === "left" ? right : right + a + b);
       } else {
-        const full = left + (level.mode === "two-scales" ? level.mysteryValue! : 0);
+        const full = left + (level.mode === "two-scales" ? level.mysteryValue! * (level.mysteryCount?.[0] ?? 1) : 0);
         expect(level.choices).toContain(numbers[0]);
         expect(level.slotSide === "left" ? full + numbers[0] : full).toBe(level.slotSide === "left" ? right : right + numbers[0]);
       }
@@ -81,7 +85,7 @@ describe("answers Kiko gives away", () => {
   });
 
   it("reaches each target with cards that are still free", () => {
-    for (const level of [...TARGET_LEVELS, ...TARGET_BEGINNER_LEVELS]) {
+    for (const level of TARGET_ALL) {
       const answers = solveTarget(level);
       expect(answers.length, `level ${level.id}`).toBeGreaterThanOrEqual(level.distinctCombos ?? 1);
       for (const answer of answers) expect(evaluateTargetSelection(level, answer.indices, answer).isSolved).toBe(true);
@@ -94,48 +98,16 @@ describe("answers Kiko gives away", () => {
     }
   });
 
-  it("walks every maze to the flag", () => {
-    const step = { atas: [0, -1], bawah: [0, 1], kiri: [-1, 0], kanan: [1, 0] } as Record<string, number[]>;
-    for (const { id, rows } of LOGIC_WORLDS.maze.levels) {
-      expect(canReachMazeGoal({ rows } as never)).toBe(true);
-      const path = solveMaze({ rows });
-      let y = rows.findIndex((row) => row.includes("S"));
-      let x = rows[y].indexOf("S");
-      for (const name of path) {
-        const [dx, dy] = step[name];
-        do {
-          x += dx;
-          y += dy;
-          expect(rows[y]?.[x] ?? "X", `level ${id}`).not.toBe("X");
-        } while (rows[y][x] === "I" && rows[y + dy]?.[x + dx] && rows[y + dy][x + dx] !== "X");
-      }
-      expect(rows[y][x], `level ${id}`).toBe("G");
+  it("walks every maze to the chest", () => {
+    for (const level of LOGIC_WORLDS.maze.levels) {
+      expect(canReachMazeGoal(level), `level ${level.id}`).toBe(true);
+      expect(mazeHints(level)[2]).toMatch(/^Jalan lengkap dari titik mulai: ((atas|bawah|kiri|kanan)( \d+ kali)?(, |\.$))+$/);
     }
   });
 
   it("solves every challenge world", () => {
     for (const level of CHALLENGE_WORLDS.detective.levels) {
-      if (level.kind === "detective") expect(checkAssignments(level, solveDetective(level))).toBe("correct");
-    }
-    for (const level of CHALLENGE_WORLDS.shapes.levels) {
-      if (level.kind !== "shapes") continue;
-      const covered = solveShapes(level).flatMap(({ piece, turns, anchor }) =>
-        cellsAt(rotatedPiece(level.pieces[piece].grid, turns), anchor).map(cellKey));
-      expect(covered.toSorted()).toEqual(filledCells(level.target).map(cellKey).toSorted());
-    }
-    for (const level of CHALLENGE_WORLDS.trains.levels) {
-      if (level.kind !== "trains") continue;
-      const swaps = solveTrains(level);
-      const end = swaps.reduce<string[]>((order, [a, b]) =>
-        swapNeighbors(order, order.indexOf(a), order.indexOf(b))!, level.cars.map(({ id }) => id));
-      expect(end).toEqual(level.target);
-      expect(swaps.length).toBeLessThanOrEqual(level.moveLimit);
-    }
-    for (const level of CHALLENGE_WORLDS.rainbow.levels) {
-      if (level.kind !== "rainbow") continue;
-      const colors = Object.fromEntries([...level.regions.map(({ id, fixed }) => [id, fixed]), ...solveRainbow(level)]);
-      expect(Object.values(colors).every(Boolean)).toBe(true);
-      expect(colorConflicts(level.regions, colors).size).toBe(0);
+      expect(checkAssignments(level, solveDetective(level))).toBe("correct");
     }
   });
 });

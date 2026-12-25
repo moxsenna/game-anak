@@ -1,3 +1,5 @@
+/** Every world has this many levels; the level files are checked against it in tests/unit/levels.test.ts. */
+export const LEVELS_PER_WORLD = 200;
 export const FREE_LEVELS_PER_WORLD = 5;
 
 type LevelAccess = { id: number; free?: boolean };

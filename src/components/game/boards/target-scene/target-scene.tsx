@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { ScenePhase } from "@/hooks/use-scene-phase";
 import type { LevelStars, TargetLevelConfig } from "@/lib/game-types";
 import { buildTower, type Brick, type CardSign, type TowerSelection } from "@/lib/target-tower";
 import { GameAssetIcon } from "../../assets";
 import { CountDots } from "../../count-dots";
-import { DressedKiko } from "../../dressed-kiko";
-import type { KikoPose } from "../../kiko-mascot";
-import { PuzzleDragArea } from "../challenges/puzzle-drag-area";
-import { SceneChip, SceneInfo, SceneResult, SceneStatus, SceneTray } from "../scene/scene-parts";
+import { SceneChip, SceneFrame, SceneKiko, SceneTextButton, SceneTray, toneAt, toneClass, TreasureChest } from "../scene";
 import styles from "./target-scene.module.css";
 
-const POSES: Record<ScenePhase, KikoPose> = { playing: "berpikir", wrong: "kaget", solved: "merayakan", arrived: "merayakan" };
 /** Up to this height the bricks show one line per number, so they can be counted. */
 const COUNTABLE = 20;
 
@@ -37,37 +33,6 @@ export interface TargetSceneProps {
   onRestart: () => void;
 }
 
-const cardColor = (index: number) => styles[`color${index % 7}`];
-
-function Canyon() {
-  return (
-    <svg className={styles.canyon} viewBox="0 0 390 330" preserveAspectRatio="none" aria-hidden="true">
-      <circle cx="78" cy="96" r="40" fill="#FFF1B8" opacity=".9" />
-      <path d="M0 150 36 92 78 96 98 146 150 132 176 74 236 70 262 138 318 120 342 60 390 64V330H0Z" fill="#F6C49A" opacity=".75" />
-      <path d="M0 214 52 178 96 186 130 226 210 206 250 168 306 172 336 210 390 196V330H0Z" fill="#E99E6E" opacity=".85" />
-      <path d="M0 286Q96 262 200 280T390 270V330H0Z" fill="#C9713F" />
-    </svg>
-  );
-}
-
-function Chest({ open }: { open: boolean }) {
-  return (
-    <svg className={styles.chest} viewBox="0 0 100 92" aria-hidden="true" stroke="#4E2707" strokeWidth="4" strokeLinejoin="round">
-      {open ? (
-        <>
-          <path d="M14 48V26Q14 6 34 6H66Q86 6 86 26V48Z" fill="#7C4312" />
-          <path d="M12 50Q26 28 40 40 50 24 62 38 78 28 88 50Z" fill="#FFD447" />
-        </>
-      ) : <path d="M10 48V38Q10 16 32 16H68Q90 16 90 38V48Z" fill="#C67A35" />}
-      <path d="M10 48H90V82Q90 88 84 88H16Q10 88 10 82Z" fill="#B0652A" />
-      <path d="M24 48V88M76 48V88" stroke="#F0B43A" strokeWidth="7" />
-      <path d="M10 48H90" />
-      <path d="M41 42H59V58Q59 66 50 66 41 66 41 58Z" fill="#FFD447" />
-      {open ? null : <path d="M50 50V57" />}
-    </svg>
-  );
-}
-
 /** Every card is a brick as tall as its number. Kiko reaches the chest when the tower is exactly the target. */
 export function TargetScene({
   level, selection, phase, starsEarned, chest, usedCards, foundCombos, chestOpens, note,
@@ -76,10 +41,6 @@ export function TargetScene({
   const { pool, fixedCards = [], requiredCount, allowSubtract, blankCard, blankChoices = [], secondTarget, distinctCombos = 1, bonusMinCards, beginner } = level;
   const [sign, setSign] = useState<CardSign>(1);
   const [dragged, setDragged] = useState<string | null>(null);
-
-  useEffect(() => {
-    for (const pose of ["kaget", "merayakan"]) new Image().src = `/mascots/kiko/kiko-${pose}.webp`;
-  }, []);
 
   const playing = phase === "playing";
   const isWrong = phase === "wrong";
@@ -114,7 +75,7 @@ export function TargetScene({
 
   function renderBrick({ kind, index, value, from, to, isMinus }: Brick) {
     const isLast = selection.last === (kind === "blank" ? "blank" : index) && kind !== "fixed";
-    const className = `${styles.brick} ${kind === "card" ? cardColor(index) : kind === "blank" ? styles.magic : styles.stone}`;
+    const className = `${styles.brick} ${toneClass(kind === "card" ? toneAt(index) : kind === "blank" ? "berry" : "stone")}`;
     const shared = {
       className,
       "data-minus": isMinus ? "" : undefined,
@@ -131,23 +92,26 @@ export function TargetScene({
   }
 
   return (
-    <PuzzleDragArea
+    <SceneFrame
+      world="target"
+      state={{ phase, starsEarned, onNext }}
       className={styles.scene}
-      ghostClassName={styles.ghost}
-      onDragPreview={setDragged}
-      onDrop={(item, place) => {
-        if (place !== "tower" || !playing) return;
-        const [kind, number] = item.split(":");
-        if (kind === "blank") onFillBlank(Number(number));
-        else add(Number(number));
+      stage={{ className: styles.stage, "data-puzzle-drop": playing ? "tower" : undefined }}
+      drag={{
+        onDragPreview: setDragged,
+        onDrop: (item, place) => {
+          if (place !== "tower" || !playing) return;
+          const [kind, number] = item.split(":");
+          if (kind === "blank") onFillBlank(Number(number));
+          else add(Number(number));
+        },
+        preview: (item) => {
+          const [kind, number] = item.split(":");
+          return kind === "blank" ? number : pool[Number(number)];
+        },
       }}
-      preview={(item) => {
-        const [kind, number] = item.split(":");
-        return kind === "blank" ? number : pool[Number(number)];
-      }}
-    >
-      {requiredCount !== undefined || distinctCombos > 1 || bonusMinCards !== undefined || secondTarget !== undefined ? (
-        <SceneInfo>
+      info={requiredCount !== undefined || distinctCombos > 1 || bonusMinCards !== undefined || secondTarget !== undefined ? (
+        <>
           {secondTarget !== undefined ? <SceneChip icon="🎯">{chest === 1 ? `Peti 1 dari 2. Berikutnya ${secondTarget}` : `Peti 2 dari 2. Peti ${level.target} sudah terbuka`}</SceneChip> : null}
           {distinctCombos > 1 ? (
             <SceneChip icon="🔎">
@@ -157,98 +121,89 @@ export function TargetScene({
           ) : null}
           {requiredCount !== undefined ? <SceneChip icon="🎯">Pakai tepat {requiredCount} kartu ({count}/{requiredCount})</SceneChip> : null}
           {bonusMinCards !== undefined ? <SceneChip icon="💎">Bonus hemat: paling banyak {bonusMinCards} kartu</SceneChip> : null}
-        </SceneInfo>
+        </>
       ) : null}
-
-      <div className={styles.stage} data-puzzle-drop={playing ? "tower" : undefined}>
-        <Canyon />
-        <div className={styles.climb} data-tower>
-          <div className={styles.line} style={{ bottom: percent(target) }} aria-hidden="true" />
-          <div className={styles.cliff} style={{ height: percent(target) }}>
-            <Chest open={isOpen} />
-            {isOpen ? <span className={styles.gems} aria-hidden="true">{[0, 1, 2, 3, 4].map((gem) => <i key={gem}><GameAssetIcon token="💎" className="size-6" /></i>)}</span> : null}
-            <span className={styles.sign} data-kiko-clue="number-goal"><span className="sr-only">Target </span>{target}</span>
-          </div>
-          <div className={styles.kiko} data-state={isDone ? "happy" : phase} style={{ bottom: percent(sum) }} aria-hidden="true">
-            <DressedKiko pose={POSES[phase]} size={92} className="size-full!" />
-          </div>
-          <div className={styles.tower}>{bricks.map(renderBrick)}</div>
-          <span className={styles.height} data-state={isDone ? "right" : phase} style={{ bottom: percent(sum) }}><span className="sr-only">Tinggi menara </span>{sum}</span>
-        </div>
-      </div>
-
-      <div className={styles.counter}>
-        <div className={styles.hand}>
-          {phase === "arrived" && starsEarned !== null ? <div className={styles.result}><SceneResult stars={starsEarned} onNext={onNext} /></div> : null}
-          <div className={styles.controls} data-hidden={phase === "arrived" ? "" : undefined}>
-            {allowSubtract ? (
-              <div className={styles.signs} role="group" aria-label="Kartu berikutnya">
-                {([[1, "+ Naik"], [-1, "− Turun"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={sign === value} onClick={() => {
-                    onTap();
-                    setSign(value);
-                  }}>{label}</button>
-                ))}
-              </div>
-            ) : null}
-            {blankCard ? (
-              <div className={styles.blank} role="group" aria-label="Isi kartu kosong">
-                <span>Kartu kosong</span>
-                {blankChoices.map((value) => {
-                  const isChosen = selection.blankValue === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`${styles.card} ${styles.magic}`}
-                      data-puzzle-drag={playing && !isChosen ? `blank:${value}` : undefined}
-                      data-dragged={dragged === `blank:${value}` ? "" : undefined}
-                      aria-label={isChosen ? `Kosongkan kartu dari ${value}` : `Isi kartu kosong dengan ${value}`}
-                      aria-pressed={isChosen}
-                      aria-disabled={!playing}
-                      onClick={() => {
-                        if (playing) onFillBlank(isChosen ? null : value);
-                      }}
-                    >
-                      {value}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-            <SceneTray>
-              {pool.map((value, index) => {
-                const isPlaced = selection.indices.includes(index);
-                const isUsed = usedCards.includes(index);
+      controls={
+        <>
+          {allowSubtract ? (
+            <div className={styles.signs} role="group" aria-label="Kartu berikutnya">
+              {([[1, "+ Naik"], [-1, "− Turun"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={sign === value} onClick={() => {
+                  onTap();
+                  setSign(value);
+                }}>{label}</button>
+              ))}
+            </div>
+          ) : null}
+          {blankCard ? (
+            <div className={styles.blank} role="group" aria-label="Isi kartu kosong">
+              <span>Kartu kosong</span>
+              {blankChoices.map((value) => {
+                const isChosen = selection.blankValue === value;
                 return (
                   <button
-                    key={index}
+                    key={value}
                     type="button"
-                    className={`${styles.card} ${cardColor(index)}`}
-                    data-kiko-target={`card-${index}`}
-                    data-puzzle-drag={playing && !isPlaced && !isUsed ? `card:${index}` : undefined}
-                    data-dragged={dragged === `card:${index}` ? "" : undefined}
-                    data-used={isUsed ? "" : undefined}
-                    aria-label={isUsed ? `Kartu angka ${value} sudah dipakai` : `${isPlaced ? "Lepas" : "Pilih"} kartu angka ${value}`}
-                    aria-pressed={isPlaced}
-                    aria-disabled={!playing || isUsed}
+                    className={`${styles.card} ${toneClass("berry")}`}
+                    data-puzzle-drag={playing && !isChosen ? `blank:${value}` : undefined}
+                    data-dragged={dragged === `blank:${value}` ? "" : undefined}
+                    aria-label={isChosen ? `Kosongkan kartu dari ${value}` : `Isi kartu kosong dengan ${value}`}
+                    aria-pressed={isChosen}
+                    aria-disabled={!playing}
                     onClick={() => {
-                      if (!playing || isUsed) return;
-                      if (isPlaced) onRemove(index);
-                      else add(index);
+                      if (playing) onFillBlank(isChosen ? null : value);
                     }}
                   >
-                    {isPlaced && allowSubtract ? (selection.signs[index] === -1 ? "−" : "+") : ""}{value}
-                    {beginner ? <CountDots value={value} /> : null}
+                    {value}
                   </button>
                 );
               })}
-            </SceneTray>
-          </div>
+            </div>
+          ) : null}
+          <SceneTray className={styles.cards}>
+            {pool.map((value, index) => {
+              const isPlaced = selection.indices.includes(index);
+              const isUsed = usedCards.includes(index);
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  className={`${styles.card} ${toneClass(toneAt(index))}`}
+                  data-kiko-target={`card-${index}`}
+                  data-puzzle-drag={playing && !isPlaced && !isUsed ? `card:${index}` : undefined}
+                  data-dragged={dragged === `card:${index}` ? "" : undefined}
+                  data-used={isUsed ? "" : undefined}
+                  aria-label={isUsed ? `Kartu angka ${value} sudah dipakai` : `${isPlaced ? "Lepas" : "Pilih"} kartu angka ${value}`}
+                  aria-pressed={isPlaced}
+                  aria-disabled={!playing || isUsed}
+                  onClick={() => {
+                    if (!playing || isUsed) return;
+                    if (isPlaced) onRemove(index);
+                    else add(index);
+                  }}
+                >
+                  {isPlaced && allowSubtract ? (selection.signs[index] === -1 ? "−" : "+") : ""}{value}
+                  {beginner ? <CountDots value={value} /> : null}
+                </button>
+              );
+            })}
+          </SceneTray>
+        </>
+      }
+      status={describe()}
+      footer={secondTarget !== undefined ? <SceneTextButton away={chest !== 2 || !playing} onClick={onRestart}>Ulangi dari Peti 1</SceneTextButton> : null}
+    >
+      <div className={styles.climb} data-tower>
+        <div className={styles.line} style={{ bottom: percent(target) }} aria-hidden="true" />
+        <div className={styles.cliff} style={{ height: percent(target) }}>
+          <TreasureChest open={isOpen} className={styles.chest} />
+          {isOpen ? <span className={styles.gems} aria-hidden="true">{[0, 1, 2, 3, 4].map((gem) => <i key={gem}><GameAssetIcon token="💎" className="size-6" /></i>)}</span> : null}
+          <span className={styles.sign} data-kiko-clue="number-goal"><span className="sr-only">Target </span>{target}</span>
         </div>
-        <SceneStatus wrong={isWrong}>{describe()}</SceneStatus>
-        {secondTarget !== undefined ? <button type="button" className={styles.restart} data-hidden={chest === 2 && playing ? undefined : ""} onClick={onRestart}>Ulangi dari Peti 1</button> : null}
+        <SceneKiko phase={phase} size={92} className={`${styles.kiko} ${isDone ? styles.atChest : ""}`} style={{ bottom: percent(sum) }} />
+        <div className={styles.tower}>{bricks.map(renderBrick)}</div>
+        <span className={styles.height} data-state={isDone ? "right" : phase} style={{ bottom: percent(sum) }}><span className="sr-only">Tinggi menara </span>{sum}</span>
       </div>
-    </PuzzleDragArea>
+    </SceneFrame>
   );
 }

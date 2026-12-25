@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { TARGET_BEGINNER_LEVELS } from "../../src/data/levels/beginner";
 
 async function openWith(page: Page, path: string, progress: object, { paid = false, age = "7-8" as string | null } = {}) {
   await page.route("**/api/entitlements/me", (route) => route.fulfill({
@@ -17,22 +16,48 @@ async function openWith(page: Page, path: string, progress: object, { paid = fal
 const levels = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 const threeStars = (count: number) => Object.fromEntries(levels(count).map((level) => [level, 3]));
 
-test("anak 5–6 tahun mendapat level pemula setelah memilih umur", async ({ page }) => {
-  await openWith(page, "/play", {}, { age: null });
-  await page.getByRole("button", { name: "Umur 5–6 tahun" }).click();
-  await expect(page.getByRole("button", { name: /Umur 5–6 · Ganti/ })).toBeVisible();
-  await page.getByRole("link", { name: "Mulai Main", exact: true }).click();
-  await expect(page.getByRole("heading", { name: TARGET_BEGINNER_LEVELS[0].title })).toBeVisible();
-  await page.goto("/play");
-  await expect(page.getByRole("button", { name: /Umur 5–6 · Ganti/ })).toBeVisible();
+/** The puzzle on screen, without anything that is the same for every age. */
+const numberCards = (page: Page) => page.locator('button[data-kiko-target^="card-"]').allInnerTexts();
+
+test("umur yang dipilih mengubah soal, dan menggantinya tidak menghapus bintang", async ({ page }) => {
+  await openWith(page, "/play", { completed: { target: [1, 2] }, starsByModule: { target: { 1: 3, 2: 2 } } }, { age: null });
+  const young = page.getByRole("button", { name: "Umur 5–6 tahun" });
+  await expect(young).toHaveAccessibleDescription(/Santai.*lebih mudah/);
+  await young.click();
+  expect(await page.evaluate(() => localStorage.getItem("logika_age_group_v1"))).toBe("5-6");
+
+  const boards: string[] = [];
+  for (const age of ["5-6", "7-8", "9+"]) {
+    await page.evaluate((group) => localStorage.setItem("logika_age_group_v1", group), age);
+    await page.goto("/play/target");
+    await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 3");
+    await expect(page.locator('button[data-kiko-target^="card-"]').first()).toBeVisible();
+    boards.push((await numberCards(page)).join(" "));
+  }
+  expect(new Set(boards).size).toBe(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("logika_anak_progress_v1")!).starsByModule.target)).toEqual({ 1: 3, 2: 2 });
+});
+
+test("Kiko lebih cepat membantu anak 5–6 tahun", async ({ page }) => {
+  await openWith(page, "/play/sorting", {}, { age: "5-6" });
+  await page.getByRole("button", { name: "Lewati panduan" }).click();
+  await expect(page.getByText(/Bantuan Kiko/)).toHaveCount(0);
+  await page.locator('[data-kiko-target="no"]').click();
+  await expect(page.getByText("Bantuan Kiko 1/3")).toBeVisible();
 });
 
 test("Kiko memberi bantuan bertahap setelah dua kali salah", async ({ page }) => {
   await openWith(page, "/play/story", { completed: { story: [1] } });
-  const wrong = page.getByRole("button", { name: "Minum airnya", exact: true });
-  await wrong.click();
+  async function answerWrong(cards: number[], pages: number[]) {
+    for (const [index, card] of cards.entries()) {
+      await page.locator(`[data-kiko-target="story-${card}"]`).click();
+      await page.locator(`[data-kiko-target="slot-${pages[index]}"]`).click();
+    }
+    await page.getByRole("button", { name: "Periksa", exact: true }).click();
+  }
+  await answerWrong([1, 2, 0], [0, 1, 2]);
   await expect(page.getByText(/Bantuan Kiko/)).toHaveCount(0);
-  await wrong.click();
+  await answerWrong([1, 2, 0], [0, 1, 2]);
   await expect(page.getByText("Bantuan Kiko 1/3")).toBeVisible();
   await page.getByRole("button", { name: "Bantu lagi, Kiko" }).click();
   await page.getByRole("button", { name: "Bantu lagi, Kiko" }).click();
@@ -42,8 +67,9 @@ test("Kiko memberi bantuan bertahap setelah dua kali salah", async ({ page }) =>
 
 test("kartu cerita bergambar dan nama tombolnya tetap teks kartu", async ({ page }) => {
   await openWith(page, "/play/story", { completed: { story: [1] } });
-  const card = page.getByRole("button", { name: "Tuang air ke gelas", exact: true });
-  await expect(card.locator("[data-story-picture] > *")).toHaveCount(2);
+  const card = page.getByRole("button", { name: "Tekan sakelar lampu di dinding", exact: true });
+  const drawing = card.locator("[data-story-picture] img");
+  await expect.poll(() => drawing.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   const sprite = await page.request.get("/icons/game/story.svg");
   expect(sprite.ok()).toBe(true);
   expect(sprite.headers()["content-type"]).toContain("svg");
@@ -63,7 +89,12 @@ test("kostum dari Rumah Kiko tetap dipakai dan yang terkunci tidak bisa dipilih"
 test("menamatkan bab memberi stiker, akhir cerita, dan mengisi album", async ({ page }) => {
   const done = levels(25).filter((level) => level !== 5);
   await openWith(page, "/play/story", { completed: { story: done } }, { paid: true });
-  for (const step of [0, 1, 2]) await page.locator(`[data-kiko-target="story-${step}"]`).click();
+  for (const step of [0, 1, 2]) {
+    await page.locator(`[data-kiko-target="story-${step}"]`).click();
+    await page.locator(`[data-kiko-target="slot-${step}"]`).click();
+  }
+  await page.getByRole("button", { name: "Periksa", exact: true }).click();
+  await page.getByRole("button", { name: "Lewati cerita" }).click();
   const win = page.getByRole("dialog");
   await expect(win).toContainText("Stiker baru: Penjelajah Dunia, Bab 1");
   await expect(win.getByRole("button", { name: "Dengar akhir cerita" })).toBeVisible();

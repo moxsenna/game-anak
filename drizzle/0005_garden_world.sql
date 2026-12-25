@@ -1,0 +1,1 @@
+ALTER TYPE "public"."game_module" ADD VALUE 'garden' BEFORE 'stars';

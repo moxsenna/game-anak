@@ -1,28 +1,24 @@
 import { lookupGameAsset } from "@/components/game/assets/game-asset-registry";
-import type { MazeLevel, ShapeCard, SortingLevel, StoryLevel } from "@/data/logic-levels";
+import { solveMaze } from "@/lib/maze-rules";
+import type { MazeLevel, ShapeCard, SortingLevel, SortingRule, StoryLevel } from "@/data/logic-levels";
 import {
-  cellKey,
-  cellsAt,
-  checkAssignments,
-  filledCells,
-  machineResult,
-  nextRainbowTurn,
-  rotatedPiece,
-  sameSignals,
-  winningStarMoves,
-  type Cell,
   type ChallengePuzzle,
-  type DetectiveLevel,
-  type MachineLevel,
-  type MachineSignal,
-  type MapColor,
-  type RainbowLevel,
+  type ShapePose,
   type ShapesLevel,
-  type StarsLevel,
   type TrainsLevel,
 } from "./challenge-rules";
+import { clueText, deduce, hatKey, type Assignments, type DetectiveLevel, type DetectivePuzzle } from "./detective-rules";
+import { waterRoutes, type GardenLevel } from "./garden-rules";
+import { changeToy, machineResult, proofCards, ruleFits, runChanges, sameSignals, solvePrograms, toyPasses, type MachineLevel } from "./machine-rules";
+import { describeChange, describeSignals, describeToy, describeTraits as machineCard, describeWhen } from "./machine-words";
+import { canWinStars, goodStarsMoves, startStars, type StarsLevel, type StarsMove } from "./stars-rules";
 import type { BalanceLevelConfig, PatternLevelConfig, PatternToken, TargetLevelConfig } from "./game-types";
-import { comboSignature, evaluateTargetSelection } from "./target-selection";
+import { bestShapeSolution, cellName } from "./shapes-rules";
+import { cardName, crateFor, describeRule as describeSorting, isAccepted, secondBins, traitsOf } from "./sorting-rules";
+import { storyPuzzle } from "./story-rules";
+import { solveTrains, solveYard, startYard, type YardMove } from "./trains-rules";
+import { completeRow, findRule, writeSteps, type PatternRule } from "./pattern-rules";
+import { solveTarget, type TargetAnswer } from "./target-solver";
 
 /**
  * Three hints that get more direct: how to think, where to look, and one answer that works.
@@ -42,7 +38,7 @@ const join = (items: readonly (string | number)[], last = "dan") =>
 const SIDE = { left: "kiri", right: "kanan" } as const;
 
 export function balanceHints(level: BalanceLevelConfig): CoachHints {
-  const { left, rightFixed: right, choices, mode = "fill", slotSide = "right", mysteryValue = 0 } = level;
+  const { left, rightFixed: right, choices, mode = "fill", slotSide = "right", mysteryValue = 0, mysteryCount: [here, there] = [1, 0], clueScale } = level;
   const [l, r] = [sum(left), sum(right)];
   const label = lower(assetLabel(level.mysteryLabel ?? "🎁"));
   const heavier = l > r ? "left" : "right";
@@ -50,17 +46,21 @@ export function balanceHints(level: BalanceLevelConfig): CoachHints {
   const compare = `Hitung dulu kedua sisi. Kiri ${l}, kanan ${r}. Sisi ${SIDE[heavier]} lebih berat ${gap}.`;
 
   if (mode === "mystery") {
+    const some = here - there;
     return [
-      "Timbangannya sudah seimbang. Artinya jumlah kiri dan kanan sama.",
-      left.length ? `Sisi kanan ${r}. Di kiri sudah ada ${l}. Sisanya adalah berat ${label}.` : `Sisi kanan berjumlah ${r}.`,
-      `Berat ${label} adalah ${mysteryValue}.`,
+      there ? `Ada ${label} di kedua sisi. Coret yang sama banyak, timbangannya tetap seimbang.` : "Timbangannya sudah seimbang. Artinya jumlah kiri dan kanan sama.",
+      some > 1 ? `Sisi kanan ${r} dan kiri ${l}. Bedanya ${r - l}, yaitu berat ${some} ${label}. Bagi sama rata.`
+        : left.length ? `Balok di kanan berjumlah ${r}. Balok di kiri ${l}. Bedanya adalah berat ${label}.` : `Sisi kanan berjumlah ${r}.`,
+      `Berat ${some > 1 || there ? "satu " : ""}${label} adalah ${mysteryValue}.`,
     ];
   }
   if (mode === "two-scales") {
-    const answer = slotSide === "left" ? r - l - mysteryValue : l + mysteryValue - r;
+    const onLeft = l + here * mysteryValue;
+    const answer = slotSide === "left" ? r - onLeft : onLeft - r;
+    const inClue = clueScale?.left.filter((token) => typeof token === "string").length ?? 1;
     return [
-      `Pakai timbangan petunjuk di atas untuk mencari berat ${label}.`,
-      `Berat ${label} adalah ${mysteryValue}. Sekarang samakan timbangan yang besar.`,
+      `Pakai timbangan petunjuk di atas untuk mencari berat ${label}.${inClue > 1 ? ` Di sana ada ${inClue} yang sama berat.` : ""}`,
+      `Berat satu ${label} adalah ${mysteryValue}. Jadi sisi kiri timbangan besar berjumlah ${onLeft}, dan kanan baru ${r}.`,
       `Pilih ${answer}.`,
     ];
   }
@@ -116,37 +116,7 @@ export function balanceHints(level: BalanceLevelConfig): CoachHints {
 
 // --- Target Angka ---
 
-export interface TargetAnswer {
-  indices: number[];
-  signs: Record<number, 1 | -1>;
-  blankValue: number | null;
-}
-
-/** All ways to reach `activeTarget`, shortest first and without repeated number combinations. */
-export function solveTarget(level: TargetLevelConfig, activeTarget = level.target, excluded: readonly number[] = []): TargetAnswer[] {
-  let answers: TargetAnswer[] = [{ indices: [], signs: {}, blankValue: null }];
-  level.pool.forEach((_, index) => {
-    if (excluded.includes(index)) return;
-    answers = answers.flatMap((answer) => {
-      const indices = [...answer.indices, index];
-      return [
-        answer,
-        { ...answer, indices },
-        ...(level.allowSubtract ? [{ ...answer, indices, signs: { ...answer.signs, [index]: -1 as const } }] : []),
-      ];
-    });
-  });
-  const blanks = level.blankCard ? level.blankChoices ?? [] : [null];
-  const seen = new Set<string>();
-  return answers
-    .flatMap((answer) => blanks.map((blankValue) => ({ ...answer, blankValue })))
-    .filter((answer) => evaluateTargetSelection(level, answer.indices, { ...answer, activeTarget }).isSolved)
-    .sort((a, b) => a.indices.length - b.indices.length)
-    .filter((answer) => {
-      const signature = `${comboSignature(level.pool, answer.indices, answer.signs)}|${answer.blankValue}`;
-      return !seen.has(signature) && Boolean(seen.add(signature));
-    });
-}
+export { solveTarget, type TargetAnswer };
 
 export function targetHints(level: TargetLevelConfig): CoachHints {
   const { pool, target, fixedCards = [], secondTarget } = level;
@@ -210,6 +180,19 @@ function tokenName(token: PatternToken): string {
   return lower(assetLabel(token));
 }
 
+/** Number rules in words. Rows of pictures are better shown by the wrong choice, so they have none. */
+function describeRule(rule: PatternRule): string | undefined {
+  switch (rule.kind) {
+    case "steps": return `Setiap langkah berubah ${writeSteps(rule.steps)}${rule.steps.length > 1 ? ", lalu berulang" : ""}.`;
+    case "double": return "Setiap angka adalah dua kali angka sebelumnya.";
+    case "widening": return `Lompatannya bertambah ${rule.change} setiap kali: ${writeSteps(rule.steps)}.`;
+    case "interleaved": return `Ada dua barisan yang bergiliran. Yang pertama ${writeSteps([rule.steps[0]])}, yang kedua ${writeSteps([rule.steps[1]])}.`;
+    case "add-previous": return "Setiap angka adalah jumlah dari dua angka sebelumnya.";
+    case "growing": return `Kelompok ${tokenName(rule.many)} bertambah satu setiap kali.`;
+    default: return undefined;
+  }
+}
+
 export function patternHints(level: PatternLevelConfig): CoachHints {
   const { mode, sequence, answer } = level;
   const name = tokenName(answer);
@@ -231,8 +214,9 @@ export function patternHints(level: PatternLevelConfig): CoachHints {
   }
   const answers = level.answers ?? [answer];
   const wrong = level.choices.find((choice) => !answers.includes(choice));
+  const rule = mode === "mirror" ? undefined : findRule(completeRow(level));
   const idea = mode === "mirror"
-    ? "Cari bagian tengahnya. Sisi kanan adalah bayangan cermin dari sisi kiri."
+    ? `Cari bagian tengahnya. Sisi kanan adalah bayangan cermin dari sisi kiri${level.mirrorAdd ? `, ditambah ${level.mirrorAdd}` : ""}.`
     : mode === "dual-trait"
       ? "Lihat warnanya dulu saja. Setelah itu, lihat bentuknya saja."
       : typeof answer === "number"
@@ -240,56 +224,13 @@ export function patternHints(level: PatternLevelConfig): CoachHints {
         : "Sebutkan kepingnya dari kiri dengan suara keras. Cari bagian yang berulang.";
   return [
     idea,
-    level.stepClue ? `Setiap langkah berubah ${level.stepClue}.`
+    rule && describeRule(rule) ? describeRule(rule)!
       : wrong === undefined ? `Keping pertama yang hilang adalah ${tokenName(answers[0])}.` : `Jawabannya bukan ${tokenName(wrong)}.`,
     answers.length > 1 ? `Isi berurutan dari kiri: ${join(answers.map(tokenName), "lalu")}.` : `Pilih ${name}.`,
   ];
 }
 
 // --- Jejak Kiko ---
-
-const DIRECTIONS = [
-  { dx: 0, dy: -1, arrow: "^", opposite: "v", name: "atas" },
-  { dx: 0, dy: 1, arrow: "v", opposite: "^", name: "bawah" },
-  { dx: -1, dy: 0, arrow: "<", opposite: ">", name: "kiri" },
-  { dx: 1, dy: 0, arrow: ">", opposite: "<", name: "kanan" },
-] as const;
-
-/** Shortest list of arrow presses from start to flag, following every tile rule. */
-export function solveMaze({ rows }: Pick<MazeLevel, "rows">): string[] {
-  const flat = rows.join("");
-  const required = flat.includes("2") ? 2 : flat.includes("1") ? 1 : 0;
-  const needsKey = flat.includes("K");
-  const startY = rows.findIndex((row) => row.includes("S"));
-  const queue = [{ x: rows[startY].indexOf("S"), y: startY, key: false, door: false, stage: 0, bridges: [] as string[], path: [] as string[] }];
-  const seen = new Set<string>();
-  for (const state of queue) {
-    const tile = rows[state.y][state.x];
-    if (tile === "G") return state.path;
-    const signature = [state.x, state.y, state.key, state.door, state.stage, [...state.bridges].sort().join(";")].join("|");
-    if (seen.has(signature)) continue;
-    seen.add(signature);
-    const bridges = tile === "=" ? [...state.bridges, cellKey(state)] : state.bridges;
-    for (const { dx, dy, arrow, opposite, name } of DIRECTIONS) {
-      if ("^v<>".includes(tile) && tile !== arrow) continue;
-      let { x, y } = state;
-      let landing: string | undefined;
-      do {
-        const next = rows[y + dy]?.[x + dx];
-        if (!next || next === "X" || next === opposite || bridges.includes(cellKey({ x: x + dx, y: y + dy }))
-          || (next === "D" && !state.door) || (next === "G" && ((needsKey && !state.key) || state.stage < required))) break;
-        x += dx;
-        y += dy;
-        landing = next;
-      } while (landing === "I");
-      if (landing === undefined) continue;
-      const stage = landing === "1" ? Math.max(1, state.stage)
-        : landing === "2" && (state.stage > 0 || !flat.includes("1")) ? 2 : state.stage;
-      queue.push({ x, y, key: state.key || landing === "K", door: state.door || landing === "B", stage, bridges, path: [...state.path, name] });
-    }
-  }
-  return [];
-}
 
 function describePath(path: readonly string[]): string {
   const runs: { name: string; count: number }[] = [];
@@ -304,242 +245,261 @@ function describePath(path: readonly string[]): string {
 export function mazeHints(level: Pick<MazeLevel, "rows">): CoachHints {
   const flat = level.rows.join("");
   const path = solveMaze(level);
-  const idea = flat.includes("1") || flat.includes("2") ? "Kunjungi pos bernomor secara berurutan dulu, baru ke bendera."
-    : flat.includes("K") ? "Cari jalan ke kunci dulu, baru ke bendera."
-      : flat.includes("B") ? "Injak tombol dulu supaya pintunya terbuka."
-        : "Coba telusuri jalan dari bendera mundur ke Kiko dengan jarimu.";
+  const idea = /[HU]/.test(flat) ? "Ular hanya bergerak kalau Kiko melangkah. Jejak putih menunjukkan tujuannya."
+    : flat.includes("1") ? "Nyalakan lentera sesuai nomornya, dan ambil semua buah."
+      : /[=^v<>]/.test(flat) ? "Ada jalan yang cuma bisa dilewati sekali atau satu arah. Ambil buah di dekatnya sebelum lewat."
+        : flat.includes("B") ? "Injak tombol merah dulu supaya pagarnya terbuka."
+          : flat.includes("K") ? "Peti baru terbuka kalau kunci dan semua buah sudah diambil."
+            : "Kunjungi buah yang paling dekat dulu, lalu lanjut ke peti.";
   const part = path.slice(0, Math.max(1, Math.ceil(path.length / 3)));
   return [
     idea,
-    `Dari titik mulai: ${describePath(part)}. Kalau tersesat, ketuk Ulangi Peta.`,
+    `Dari titik mulai: ${describePath(part)}. Kalau tersesat, ketuk Ulangi.`,
     `Jalan lengkap dari titik mulai: ${describePath(path)}.`,
   ];
 }
 
 // --- Gudang Bentuk ---
 
-const cardName = ({ shape, color, size }: Partial<ShapeCard>) => [shape, color, size].filter(Boolean).join(" ");
-const matches = (card: ShapeCard, rule: Partial<ShapeCard>) =>
-  (!rule.shape || card.shape === rule.shape) && (!rule.color || card.color === rule.color) && (!rule.size || card.size === rule.size);
-
 export function sortingHints(level: SortingLevel): CoachHints {
-  const { mode, rule, excludeRule, cards, bins, stageTwoBins } = level;
-  if (mode === "fix-wrong" && bins && level.preSorted) {
-    const wrong = level.preSorted.filter(({ card, binIndex }) => !matches(card, bins[binIndex].rule));
-    const home = (card: ShapeCard) => bins.find((bin) => matches(card, bin.rule))!.label;
+  const { cards, bins, preSorted, changes = [] } = level;
+  if (preSorted && bins) {
+    const home = (card: ShapeCard) => bins[crateFor(bins, card)].label;
+    const wrong = preSorted.filter(({ card, binIndex }) => crateFor(bins, card) !== binIndex);
     return [
       "Periksa satu kotak sampai selesai, baru pindah ke kotak berikutnya.",
       `Ada ${wrong.length} kartu yang salah tempat. Lihat kotak ${bins[wrong[0].binIndex].label}.`,
       `${wrong.map(({ card, binIndex }) => `Pindahkan ${cardName(card)} dari ${bins[binIndex].label} ke ${home(card)}`).join(". ")}.`,
     ];
   }
-  if (bins?.length) {
-    const place = (card: ShapeCard) => [bins, stageTwoBins]
-      .flatMap((stage) => stage?.length ? [stage.find((bin) => matches(card, bin.rule))!.label] : []).join(", lalu ");
-    return [
-      stageTwoBins?.length ? "Kerjakan satu tahap dulu. Jangan pikirkan tahap kedua sebelum tahap pertama selesai." : "Lihat nama setiap kotak. Cari satu ciri kartu yang sama dengan nama kotak.",
-      `Contohnya, kartu ${cardName(cards[0])} masuk ke ${place(cards[0])}.`,
-      `${[...new Map(cards.map((card) => [cardName(card), `${upper(cardName(card))} ke ${place(card)}`])).values()].join(". ")}.`,
-    ];
-  }
-  const accepted = (card: ShapeCard) => mode === "or"
-    ? card.shape === rule.shape || card.color === rule.color || (rule.size !== undefined && card.size === rule.size)
-    : matches(card, rule) && !(mode === "not" && excludeRule && matches(card, excludeRule));
-  const yes = [...new Set(cards.filter(accepted).map(cardName))];
-  const idea = mode === "or" ? "Cukup satu ciri yang cocok, jawabannya sudah Ya."
-    : mode === "not" ? "Ada dua pertanyaan. Apakah kartunya cocok? Apakah kartunya termasuk yang dilarang?"
-      : mode === "and" ? "Semua ciri harus cocok. Kalau satu saja beda, jawab Tidak."
-        : mode === "infer" ? "Lihat kartu yang boleh masuk. Ciri apa yang sama pada semuanya?"
-          : "Lihat satu ciri saja. Abaikan ciri yang lain.";
-  const joiner = mode === "or" ? "atau" : "dan";
-  const clue = `Yang dicari: ${join(Object.values(rule), joiner)}${mode === "not" && excludeRule ? `, tapi bukan ${join(Object.values(excludeRule))}` : ""}.`;
-  return [
-    idea,
-    clue,
-    yes.length ? `Ketuk Ya untuk ${join(yes)}. Yang lain Tidak.` : "Tidak ada kartu yang cocok. Ketuk Tidak untuk semuanya.",
-  ];
+
+  const turns = [{ ...level, from: 0 }, ...changes].map((rule, index) => ({ rule, cards: cards.slice(rule.from, changes[index]?.from) }));
+  const place = (rule: SortingRule, card: ShapeCard) => {
+    const first = crateFor(rule.bins!, card);
+    const second = secondBins(rule, first);
+    return [rule.bins![first].label, ...(second ? [second[crateFor(second, card)].label] : [])].join(", lalu ");
+  };
+  const idea = ({ mode, bins: crates, stageTwoBins, branchBins, rule, excludeRule, either }: SortingRule) =>
+    branchBins ? "Pilih kotak pertama dulu. Pilihan kedua bergantung pada kotak itu."
+      : stageTwoBins ? "Kerjakan satu tahap dulu. Jangan pikirkan tahap kedua sebelum tahap pertama selesai."
+        : crates ? (crates.some((bin) => !traitsOf(bin.rule).length) ? "Cocokkan dengan kotak yang bernama dulu. Kalau tidak ada yang cocok, pilih Lainnya." : "Lihat nama setiap kotak. Cari ciri kartu yang sama dengan nama kotak.")
+          : mode === "infer" ? (either ? "Lihat kartu yang boleh masuk. Mungkin ada dua alasan berbeda." : excludeRule ? "Cari kartu yang mirip, tapi ditolak. Apa bedanya?" : "Lihat kartu yang boleh masuk. Ciri apa yang sama pada semuanya?")
+            : mode === "or" ? "Cukup satu ciri yang cocok, jawabannya sudah Ya."
+              : excludeRule ? "Cari dulu ciri yang dilarang. Setelah itu, lihat ciri yang lain."
+                : traitsOf(rule).length > 1 ? "Semua ciri harus cocok. Kalau satu saja beda, jawab Tidak." : "Lihat satu ciri saja. Abaikan ciri yang lain.";
+  const clue = (turn: SortingRule, some: readonly ShapeCard[]) => {
+    if (turn.bins) return `${upper(cardName(some[0]))} masuk ke ${place(turn, some[0])}`;
+    const { rule, excludeRule, mode, either } = turn;
+    const welcome = traitsOf(rule).length ? describeSorting(rule, mode === "or" || either ? " atau " : " dan ") : "semua";
+    return `Yang boleh: ${welcome}${excludeRule ? `, kecuali yang ${describeSorting(excludeRule)}` : ""}`;
+  };
+  const answers = (rule: SortingRule, some: readonly ShapeCard[]) => {
+    if (rule.bins) return [...new Set(some.map((card) => `${upper(cardName(card))} ke ${place(rule, card)}`))].join(". ");
+    const yes = [...new Set(some.filter((card) => isAccepted(rule, card)).map(cardName))];
+    return yes.length ? `Ketuk Ya untuk ${join(yes)}. Yang lain Tidak` : "Ketuk Tidak untuk semuanya";
+  };
+  const each = (line: (rule: SortingRule, some: readonly ShapeCard[]) => string) =>
+    `${turns.map(({ rule, cards: some }, index) => `${index ? "Setelah aturannya berganti: " : ""}${line(rule, some)}`).join(". ")}.`;
+  return [idea(level), each(clue), each(answers)];
 }
 
 // --- Urutan Cerita ---
 
 export function storyHints(level: StoryLevel): CoachHints {
-  const { steps, distractors = [] } = level;
-  const quote = (text: string) => `“${text}”`;
-  const mode = level.mode ?? (level.missingIndex !== undefined ? "missing" : "order");
-  if ((mode === "missing" && level.missingIndex !== undefined) || mode === "cause-effect") {
-    const answer = mode === "cause-effect" ? steps[0] : steps[level.missingIndex!];
+  const { choices, orders, pages, needed } = storyPuzzle(level);
+  const quote = (id: string) => `“${choices.find((choice) => choice.id === id)!.text}”`;
+  const order = orders[0];
+  const open = pages.flatMap(({ text }, index) => text === undefined ? [index] : []);
+  const outsider = choices.find(({ id }) => !orders.some((other) => other.includes(id)));
+  const pageName = (slot: number) => pages[open[slot]].basket ? "keranjang" : `halaman ${open[slot] + 1}`;
+
+  if (level.mode === "cause-effect") {
+    // Causes and effects lie in pairs, so page 0 and 1 are the first pair.
+    const pair = ([slot, page]: readonly number[]) => page % 2
+      ? `${quote(order[slot])} terjadi karena “${level.steps[page - 1]}”.`
+      : `${quote(order[slot])} membuat “${level.steps[page + 1]}”.`;
     return [
-      mode === "cause-effect" ? "Tanyakan: kejadian mana yang bisa membuat akibat ini terjadi?" : "Baca kejadian sebelum dan sesudah tempat kosong. Apa yang terjadi di antaranya?",
-      distractors.length ? `Jawabannya bukan ${quote(distractors[0])}.` : "Baca lagi semua pilihannya pelan-pelan.",
-      `Pilih ${quote(answer)}.`,
+      "Baca satu akibat. Tanyakan: kejadian mana yang bisa membuatnya terjadi?",
+      outsider ? `${quote(outsider.id)} tidak punya pasangan.` : "Baca lagi semua kartunya pelan-pelan.",
+      open.map((page, slot) => pair([slot, page])).join(" "),
     ];
   }
-  if (mode === "odd-one-out" && level.oddIndex !== undefined) {
+  if (level.mode === "odd-one-out") {
     return [
       "Bayangkan ceritanya. Kejadian mana yang tidak diperlukan?",
-      `${quote(steps.find((_, index) => index !== level.oddIndex)!)} masih bagian dari cerita.`,
-      `Ketuk ${quote(steps[level.oddIndex])}.`,
+      `“${level.steps[0]}” masih bagian dari cerita.`,
+      `Geser ${quote(order[needed - 1])} ke keranjang.${needed > 1 ? ` Lalu urutkan: ${order.slice(0, -1).map(quote).join(", ")}.` : ""}`,
     ];
   }
-  const order = level.validOrders?.[0] ?? steps.map((_, index) => index);
+  const answer = needed < level.steps.length || level.mode === "missing"
+    ? `${order.map((id, slot) => `${quote(id)} untuk ${pageName(slot)}`).join(", lalu ")}.`
+    : `Urutannya: ${order.map(quote).join(", lalu ")}.`;
   return [
-    mode === "merge" ? "Ikuti satu tokoh sampai selesai. Setelah itu, ikuti tokoh yang lain." : "Bayangkan kamu yang melakukannya. Apa yang harus terjadi paling dulu?",
-    `Mulai dari ${quote(steps[order[0]])}.`,
-    `Urutannya: ${order.map((index) => quote(steps[index])).join(", lalu ")}.`,
+    level.mode === "missing" ? "Baca kejadian sebelum dan sesudah tempat kosong. Apa yang terjadi di antaranya?"
+      : level.mode === "merge" ? "Ikuti satu tokoh sampai selesai. Setelah itu, ikuti tokoh yang lain."
+        : "Bayangkan kamu yang melakukannya. Apa yang harus terjadi paling dulu?",
+    outsider ? `${quote(outsider.id)} bukan bagian dari cerita ini.` : `Mulai dari ${quote(order[0])}.`,
+    answer,
   ];
 }
 
 // --- Dunia Tantangan ---
 
-export function solveDetective(level: DetectiveLevel): Record<string, string> {
-  function assign(position: number, chosen: Record<string, string>): Record<string, string> | null {
-    if (position === level.animals.length) return checkAssignments(level, chosen) === "correct" ? chosen : null;
-    for (const { id } of level.gifts) {
-      if (Object.values(chosen).includes(id)) continue;
-      const found = assign(position + 1, { ...chosen, [level.animals[position].id]: id });
-      if (found) return found;
-    }
-    return null;
-  }
-  return assign(0, {}) ?? {};
-}
+export const solveDetective = (level: DetectivePuzzle): Assignments => deduce(level)?.answer ?? {};
 
 function detectiveHints(level: DetectiveLevel): CoachHints {
-  const answer = solveDetective(level);
+  const { steps, answer, lie } = deduce(level)!;
   const animal = (id: string) => level.animals.find((item) => item.id === id)!.label;
-  const gift = (id: string) => lower(level.gifts.find((item) => item.id === answer[id])!.label);
-  const direct = level.clues.find(({ excludes }) => !excludes);
-  const count = (id: string) => level.clues.filter((clue) => clue.animal === id).length;
-  const first = direct?.animal ?? level.animals.map(({ id }) => id).sort((a, b) => count(b) - count(a))[0];
+  const gets = (id: string) => `${animal(id)} mendapat ${lower(level.gifts.find((item) => item.id === answer[id])!.label)}`;
+  const wears = (id: string) => `memakai ${lower(level.hats!.find((item) => item.id === answer[hatKey(id)])!.label)}`;
+  const settled = steps.find((step) => step.settled.length)!.settled[0];
+  const isAnimal = level.animals.some(({ id }) => id === settled);
+  const owner = level.animals.find(({ id }) => hatKey(id) === settled);
+  const clue = steps.find((step) => step.clue)?.clue ?? level.clues[0];
   return [
-    direct ? `Mulai dari ${animal(first)}. Petunjuknya langsung menyebut hadiahnya.` : `Mulai dari ${animal(first)}. Petunjuknya paling banyak.`,
-    `${animal(first)} mendapat ${gift(first)}. Hadiah itu tidak bisa dipakai hewan lain.`,
-    `${level.animals.map(({ id }) => `${animal(id)} mendapat ${gift(id)}`).join(". ")}.`,
+    lie ? "Satu petunjuk keliru. Cari dua petunjuk yang tidak bisa benar bersama." : `Mulai dari petunjuk ini: ${clueText(level, clue)}.`,
+    lie ? `Petunjuk yang keliru: ${clueText(level, lie)}. Abaikan yang itu.` : `${isAnimal ? gets(settled) : `${owner!.label} ${wears(owner!.id)}`}. Itu sudah pasti.`,
+    `${level.animals.map(({ id }) => level.hats ? `${gets(id)} dan ${wears(id)}` : gets(id)).join(". ")}.`,
   ];
-}
-
-export interface ShapePlacement {
-  piece: number;
-  turns: number;
-  anchor: Cell;
-}
-
-export function solveShapes(level: ShapesLevel): ShapePlacement[] {
-  const target = filledCells(level.target);
-  const keys = new Set(target.map(cellKey));
-  function place(piece: number, occupied: ReadonlySet<string>): ShapePlacement[] | null {
-    if (piece === level.pieces.length) return occupied.size === keys.size ? [] : null;
-    for (let turns = 0; turns < 4; turns++) {
-      const cells = rotatedPiece(level.pieces[piece].grid, turns);
-      for (const anchor of target) {
-        const covered = cellsAt(cells, anchor).map(cellKey);
-        if (covered.some((key) => !keys.has(key) || occupied.has(key))) continue;
-        const rest = place(piece + 1, new Set([...occupied, ...covered]));
-        if (rest) return [{ piece, turns, anchor }, ...rest];
-      }
-    }
-    return null;
-  }
-  return place(0, new Set()) ?? [];
 }
 
 function shapesHints(level: ShapesLevel): CoachHints {
-  const placements = solveShapes(level);
-  const describe = ({ piece, turns, anchor }: ShapePlacement) =>
-    `${level.pieces[piece].label}: ${turns ? `putar ${turns} kali dari awal, ` : "tidak perlu diputar, "}titiknya di baris ${anchor.y + 1} kolom ${anchor.x + 1}`;
-  return [
-    level.pieces.length > 1 ? "Mulai dari pojok atau bagian yang sempit. Biasanya cuma satu keping yang muat." : "Putar kepingnya sampai bentuknya sama dengan cetakan.",
-    `${describe(placements[0])}.`,
-    `${placements.map(describe).join(". ")}.`,
-  ];
+  const poses = bestShapeSolution(level);
+  const loose = level.pieces.length - (level.glued?.length ?? 0);
+  const describe = ({ piece, turns, flipped, anchor }: ShapePose) => {
+    const steps = [flipped ? "balik" : "", turns ? `putar ${turns} kali` : ""].filter(Boolean);
+    return `${level.pieces[piece].label}: ${steps.length ? `${steps.join(", lalu ")} dari awal` : "langsung pasang"}, titiknya di ${lower(cellName(level, anchor))}`;
+  };
+  const idea = level.fromTop ? "Isi bagian paling bawah dulu. Keping yang di atas menutup jalan."
+    : loose > poses.length ? "Tidak semua keping dipakai. Cari dulu keping yang cocok di bagian sempit."
+    : loose > 1 ? "Mulai dari pojok atau bagian yang sempit. Biasanya cuma satu keping yang muat."
+    : "Putar kepingnya sampai bentuknya sama dengan cetakan.";
+  return [idea, `${describe(poses[0])}.`, `${poses.map(describe).join(". ")}.`];
 }
-
-const SIGNALS: Record<MachineSignal, string> = { lampu: "lampu menyala", bel: "bel berbunyi" };
-const describeSignals = (signals: readonly MachineSignal[]) =>
-  signals.length ? join(signals.map((signal) => SIGNALS[signal])) : "tidak ada reaksi";
 
 function machineHints(level: MachineLevel): CoachHints {
   const { rules, task } = level;
-  if (task.direction === "predict") {
-    const matching = rules.flatMap((rule, index) => machineResult([rule], task.card).length ? [index + 1] : []);
-    return [
-      `Kartunya bergambar ${join(task.card.traits)}. Cocokkan dengan setiap aturan.`,
-      matching.length ? `Aturan nomor ${join(matching)} cocok dengan kartu ini.` : "Tidak ada satu pun aturan yang cocok dengan kartu ini.",
-      `Jawabannya ${describeSignals(machineResult(rules, task.card))}.`,
-    ];
-  }
-  const right = task.options.find((card) => sameSignals(machineResult(rules, card), task.result))!;
-  const wrong = task.options.find((card) => card !== right)!;
-  return [
-    "Coba masukkan tiap kartu ke semua aturan. Reaksinya harus sama persis dengan hasil contoh.",
-    `Kartu ${join(wrong.traits)} salah, karena hasilnya ${describeSignals(machineResult(rules, wrong))}.`,
-    `Pilih kartu yang bergambar ${join(right.traits)}${right.traits.length === 1 ? " saja" : ""}.`,
-  ];
-}
-
-/** Neighbour swaps, from the starting order, that reach the target in the fewest moves. */
-export function solveTrains(level: TrainsLevel): [string, string][] {
-  const order = level.cars.map(({ id }) => id);
-  const swaps: [string, string][] = [];
-  level.target.forEach((id, position) => {
-    for (let index = order.indexOf(id); index > position; index--) {
-      swaps.push([order[index - 1], order[index]]);
-      [order[index - 1], order[index]] = [order[index], order[index - 1]];
+  switch (task.direction) {
+    case "predict": {
+      const matching = rules.flatMap((rule, index) => ruleFits(rule, task.card) ? [index + 1] : []);
+      return [
+        `Kartunya bergambar ${machineCard(task.card.traits)}. Cocokkan dengan setiap aturan.`,
+        matching.length ? `Aturan nomor ${join(matching)} cocok dengan kartu ini.` : "Tidak ada satu pun aturan yang cocok dengan kartu ini.",
+        `Jawabannya ${describeSignals(machineResult(rules, task.card))}.`,
+      ];
     }
-  });
-  return swaps;
+    case "reverse": {
+      const right = task.options.find((card) => sameSignals(machineResult(rules, card), task.result))!;
+      const wrong = task.options.find((card) => card !== right)!;
+      return [
+        "Coba masukkan tiap kartu ke semua aturan. Reaksinya harus sama persis dengan hasil contoh.",
+        `Kartu ${machineCard(wrong.traits)} salah, karena hasilnya ${describeSignals(machineResult(rules, wrong))}.`,
+        `Pilih kartu yang bergambar ${machineCard(right.traits)}${right.traits.length === 1 ? " saja" : ""}.`,
+      ];
+    }
+    case "change": {
+      const { toy, steps } = task;
+      const [first] = steps;
+      const toys = runChanges(toy, steps);
+      return [
+        `Yang masuk ${describeToy(toy)}. Ikuti mesinnya dari nomor 1.`,
+        toyPasses(toy, first.only)
+          ? `Mesin 1: ${describeChange(first)}. Sekarang ada ${describeToy(changeToy(toy, first))}.`
+          : `Mesin 1 tidak mengubah apa pun, karena ${describeToy(toy)} tidak cocok dengan syaratnya.`,
+        `Hasil akhirnya ${describeToy(toys.at(-1)!)}.`,
+      ];
+    }
+    case "secret": {
+      const proof = proofCards(task)!;
+      const secret = task.guesses[task.secret];
+      return [
+        "Coba kartu yang bisa membedakan dugaan. Dugaan yang tidak cocok dengan lampunya pasti salah.",
+        `Coba kartu ${join(proof.map((card) => machineCard(task.tests[card].traits)), "lalu")}. Itu sudah cukup sebagai bukti.`,
+        `Aturannya: lampu menyala kalau ${describeWhen(secret)}.`,
+      ];
+    }
+    case "program": {
+      const [order] = solvePrograms(task);
+      const steps = order.map((block) => describeChange(task.blocks[block]));
+      return [
+        `Yang masuk ${describeToy(task.toy)}, dan harus jadi ${describeToy(task.goal)}. Cari dulu apa yang berubah.`,
+        steps.length > 1 ? `Blok terakhir yang pas: ${steps.at(-1)}.` : "Cukup satu blok. Pilih yang membuat perubahan itu.",
+        `Susun begini: ${steps.map((step, index) => `${index + 1}. ${step}`).join("; ")}.`,
+      ];
+    }
+  }
 }
 
 function trainsHints(level: TrainsLevel): CoachHints {
   const name = (id: string) => level.cars.find((car) => car.id === id)!.label;
-  const swaps = solveTrains(level);
-  // Each passenger moves left in one go, so a long list of swaps becomes a few short steps.
-  const shifts = new Map<string, number>();
-  for (const [, moving] of swaps) shifts.set(moving, (shifts.get(moving) ?? 0) + 1);
-  const [front, moving] = swaps[0];
+  const { clues } = level;
+  const order = `Urutannya ${join(level.target.map(name))}`;
+  if (level.move === "siding") {
+    const steps = solveYard(level, startYard(level)) ?? [];
+    const track = (to: number) => level.sidings!.length > 1 ? `rel simpan ${to + 1}` : "rel simpan";
+    const describe = ({ car, to }: YardMove) => to === "train" ? `${name(car)} berangkat` : `${name(car)} ke ${track(to)}`;
+    return [
+      clues ? "Susun dulu urutannya dari petunjuk. Setelah itu baru pindahkan gerbongnya." : `Yang berangkat paling dulu ${name(level.target[0])}. Gerbong yang menghalangi bisa menunggu di rel simpan.`,
+      `${clues ? `Yang paling depan ${name(level.target[0])}. ` : ""}Dari awal: ${describe(steps[0])}.`,
+      `${clues ? `${order}. ` : ""}Dari awal: ${steps.map(describe).join(", lalu ")}.`,
+    ];
+  }
+  const describe = ([first, second]: readonly [string, string]) => level.move === "turn" ? `putar dari ${name(first)} sampai ${name(second)}` : `tukar ${name(first)} dengan ${name(second)}`;
+  const steps = solveTrains(level);
   return [
-    `Lihat contohnya. Urus dulu gerbong paling depan, yaitu ${name(level.target[0])}.`,
-    `Dari susunan awal, tukar ${name(front)} dengan ${name(moving)} dulu.`,
-    `Ulangi susunan. Geser ${[...shifts].map(([id, count]) => `${name(id)} ke kiri ${count} kali`).join(", lalu ")}.`,
+    clues ? "Susun dulu urutannya dari petunjuk. Setelah itu baru pindahkan gerbongnya."
+      : level.move === "turn" ? "Bandingkan keretamu dengan contoh. Cari rombongan yang urutannya terbalik."
+      : `Lihat contohnya. Urus dulu gerbong paling depan, yaitu ${name(level.target[0])}.`,
+    `${clues ? `Yang paling depan ${name(level.target[0])}. ` : ""}Dari susunan awal, ${describe(steps[0])} dulu.`,
+    `${clues ? `${order}. ` : ""}Dari susunan awal, ${steps.map(describe).join(", lalu ")}.`,
   ];
 }
 
-const COLORS: Record<MapColor, string> = { red: "merah", yellow: "kuning", blue: "biru" };
+const DIRECTION = ["ke atas", "ke kanan", "ke bawah", "ke kiri"];
 
-export function solveRainbow(level: RainbowLevel): [region: string, color: MapColor][] {
-  function paint(painting: Partial<Record<string, MapColor>>): [string, MapColor][] | null {
-    const turn = nextRainbowTurn(level, painting);
-    if (!turn) return [];
-    for (const color of level.colors) {
-      if (turn.usedColors.has(color)) continue;
-      const rest = paint({ ...painting, [turn.region.id]: color });
-      if (rest) return [[turn.region.id, color], ...rest];
-    }
-    return null;
-  }
-  return paint(Object.fromEntries(level.regions.map(({ id, fixed }) => [id, fixed]))) ?? [];
-}
-
-function rainbowHints(level: RainbowLevel): CoachHints {
-  const colors = join(level.colors.map((color) => COLORS[color]));
+function gardenHints(level: GardenLevel): CoachHints {
+  const routes = waterRoutes(level);
+  const manyColors = new Set(routes.map(({ color }) => color)).size > 1;
+  const isPurple = level.map.some((row) => row.includes("m"));
+  const water = (color: (typeof routes)[number]["color"]) => manyColors ? color === "blue" ? "air biru" : "air merah muda" : "air";
+  const way = ({ sides }: (typeof routes)[number]) =>
+    sides.filter((side, index) => side !== sides[index - 1]).map((side) => DIRECTION[side]).join(", ");
+  const ways = routes.map((route) => `${manyColors ? `${water(route.color)} ` : ""}${way(route)}`);
   return [
-    "Lihat semua petak yang sisinya menempel pada petak yang disorot. Sebutkan warnanya.",
-    `Warna yang ada: ${colors}. Coret warna tetangganya, lalu pakai yang tersisa.`,
-    `Salah satu caranya: ${solveRainbow(level).map(([id, color]) => `${id} ${COLORS[color]}`).join(", ")}.`,
+    isPurple ? "Bunga ungu butuh kedua warna air. Cari tempat keduanya bertemu."
+      : manyColors ? "Setiap warna air punya jalannya sendiri. Kerjakan satu warna dulu."
+      : "Mulai dari mata air. Pipa di sebelahnya harus menghadap ke mata air.",
+    `Dari mata air, ${water(routes[0].color)} mengalir ${DIRECTION[routes[0].sides[0]]} dulu.`,
+    `Jalan airnya: ${ways.join("; lalu ")}.`,
   ];
 }
 
 function starsHints(level: StarsLevel): CoachHints {
-  const { total, lastLoses } = level;
-  // Leaving one of these amounts means Kiko cannot win.
-  const safe = Array.from({ length: total - 1 }, (_, index) => index + 1)
-    .filter((left) => winningStarMoves(level, left).length === 0);
-  const [move] = winningStarMoves(level, total);
-  const rule = lastLoses ? "Kamu ingin Kiko yang mengambil bintang terakhir." : "Kamu ingin mengambil bintang terakhir.";
+  const start = startStars(level);
+  const { game, total, lastLoses } = level;
+  const tell = ({ amount, at }: StarsMove) => {
+    if (game === "piles") return `ambil ${amount} dari awan ${at + 1}`;
+    if (game === "row") return `ambil bintang ${join(Array.from({ length: amount }, (_, index) => at + index + 1))} dari depan`;
+    return `${game === "path" ? "terbang" : "ambil"} ${amount}`;
+  };
+  // With these amounts left, whoever has to move cannot win.
+  const safe = game === "piles" || game === "row" ? [] : Array.from({ length: total - 1 }, (_, index) => index + 1)
+    .filter((left) => !(game === "path" && level.special!.includes(left)) && !(game === "magic" && level.special!.includes(left + 1)))
+    .filter((left) => !canWinStars(level, [left]));
+  const good = goodStarsMoves(level, start);
+  const [move] = good;
+  const goal = game === "path" ? "Kamu ingin mendaratkan roket di bulan." : lastLoses ? "Kamu ingin Kiko yang mengambil bintang terakhir." : "Kamu ingin mengambil bintang terakhir.";
+  const middle = safe.length ? game === "path"
+    ? `Pijakan yang bagus untukmu: ${join(safe, "atau")} langkah sebelum bulan.`
+    : `Setelah giliranmu, sisakan ${join(safe, "atau")} bintang untuk Kiko.`
+    : game === "piles" ? "Dua awan yang isinya sama itu bagus untukmu. Apa pun langkah Kiko, tiru di awan satunya."
+    : game === "row" ? "Dua potongan yang sama panjang itu bagus untukmu. Apa pun langkah Kiko, tiru di potongan satunya."
+    : "Kamu bisa langsung menyelesaikannya.";
+  const first = move ? `Di giliran pertama, ${tell(move)}.` : "Biarkan Kiko mulai dulu. Pemain pertama tidak punya langkah yang pasti menang di sini.";
   return [
-    `${rule} Pikirkan dari akhir permainan, lalu mundur.`,
-    safe.length ? `Setelah giliranmu, sisakan ${join(safe, "atau")} bintang untuk Kiko.` : `Kamu bisa langsung mengambil semua bintang.`,
-    `Di giliran pertama, ambil ${move}.${total - move > 0 ? ` Setelah itu, sisakan ${join(safe, "atau")} bintang di setiap giliran.` : ""}`,
+    `${goal} Pikirkan dari akhir permainan, lalu mundur.`,
+    middle,
+    `${level.choosesFirst && move ? "Pilih kamu yang mulai. " : ""}${first}${safe.length && move ? ` Setelah itu, sisakan ${join(safe, "atau")} di setiap giliran.` : ""}`,
   ];
 }
 
@@ -549,7 +509,7 @@ export function challengeHints(level: ChallengePuzzle): CoachHints {
     case "shapes": return shapesHints(level);
     case "machine": return machineHints(level);
     case "trains": return trainsHints(level);
-    case "rainbow": return rainbowHints(level);
+    case "garden": return gardenHints(level);
     case "stars": return starsHints(level);
   }
 }

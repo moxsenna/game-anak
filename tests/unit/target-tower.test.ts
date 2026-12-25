@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { TARGET_LEVELS } from "@/data/levels";
 import { solveTarget } from "@/lib/coach-hints";
+import { AGE_GROUPS } from "@/lib/age-group";
+import { tuning } from "@/lib/tuning/target";
 import { addCard, buildTower, EMPTY_TOWER, removeCard } from "@/lib/target-tower";
 
 const level = { id: 1, free: true, target: 9, pool: [4, 7, 15], hint: "" };
@@ -29,7 +31,7 @@ describe("target tower", () => {
   });
 
   it("reaches the chest with the answer of every level", () => {
-    for (const item of TARGET_LEVELS) {
+    for (const item of TARGET_LEVELS.flatMap((stored) => AGE_GROUPS.map((age) => tuning.forAge(stored, age)))) {
       const [{ indices, signs, blankValue }] = solveTarget(item);
       expect(buildTower(item, { indices, signs, blankValue, last: null }).sum, `level ${item.id}`).toBe(item.target);
     }

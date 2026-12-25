@@ -1,6 +1,8 @@
-import type { MazeLevel, ShapeCard, SortingLevel, StoryLevel } from "../src/data/logic-levels";
-import { cellKey, cellsAt, filledCells, rotatedPiece, type ShapesLevel } from "../src/lib/challenge-rules";
+import type { MazeLevel, SortingLevel, StoryLevel } from "../src/data/logic-levels";
+import { crateFor, ruleAt, secondBins } from "../src/lib/sorting-rules";
+import { findSpot, MAZE_STEPS, solveMaze, startMaze, stepMaze } from "../src/lib/maze-rules";
 import type { BalanceLevelConfig, PatternLevelConfig, TargetLevelConfig } from "../src/lib/game-types";
+import { storyPuzzle } from "../src/lib/story-rules";
 import { comboSignature, evaluateTargetSelection } from "../src/lib/target-selection";
 
 export function canBalance(level: BalanceLevelConfig): boolean {
@@ -16,9 +18,12 @@ export function canBalance(level: BalanceLevelConfig): boolean {
     case "move": return canMove();
     case "replace": return canReplace();
     case "either": return canMove() || canReplace();
-    case "mystery": return level.mysteryValue !== undefined && level.choices.includes(level.mysteryValue);
+    case "mystery": {
+      const [here, there] = level.mysteryCount ?? [1, 0];
+      return level.mysteryValue !== undefined && level.choices.includes(level.mysteryValue) && delta + (here - there) * level.mysteryValue === 0;
+    }
     case "two-scales": {
-      const difference = delta + (level.mysteryValue ?? 0);
+      const difference = delta + (level.mysteryValue ?? 0) * (level.mysteryCount?.[0] ?? 1);
       return level.choices.includes(side === "left" ? -difference : difference);
     }
     default:
@@ -74,111 +79,37 @@ export function canHitTargets(level: TargetLevelConfig): boolean {
   });
 }
 
-const MAZE_DIRECTIONS = [
-  { dx: 0, dy: -1, arrow: "^", opposite: "v" },
-  { dx: 0, dy: 1, arrow: "v", opposite: "^" },
-  { dx: -1, dy: 0, arrow: "<", opposite: ">" },
-  { dx: 1, dy: 0, arrow: ">", opposite: "<" },
-] as const;
-
-export function canReachMazeGoal({ rows }: MazeLevel): boolean {
-  const flat = rows.join("");
-  const startY = rows.findIndex((row) => row.includes("S"));
-  if (startY < 0) return false;
-  const requiredCheckpoint = flat.includes("2") ? 2 : flat.includes("1") ? 1 : 0;
-  const requiresKey = flat.includes("K");
-  const queue = [{ x: rows[startY].indexOf("S"), y: startY, key: false, door: false, checkpoint: 0, bridges: new Set<string>() }];
-  const seen = new Set<string>();
-  for (const state of queue) {
-    const tile = rows[state.y][state.x];
-    if (tile === "G") return true;
-    const signature = JSON.stringify([state.x, state.y, state.key, state.door, state.checkpoint, [...state.bridges].sort()]);
-    if (seen.has(signature)) continue;
-    seen.add(signature);
-    const bridges = new Set(state.bridges);
-    if (tile === "=") bridges.add(cellKey(state));
-    for (const { dx, dy, arrow, opposite } of MAZE_DIRECTIONS) {
-      if ("^v<>".includes(tile) && tile !== arrow) continue;
-      let { x, y } = state;
-      let landing;
-      do {
-        const nx = x + dx;
-        const ny = y + dy;
-        const nextTile = rows[ny]?.[nx];
-        if (!nextTile || nextTile === "X" || nextTile === opposite ||
-          bridges.has(cellKey({ x: nx, y: ny })) || (nextTile === "D" && !state.door) ||
-          (nextTile === "G" && ((requiresKey && !state.key) || state.checkpoint < requiredCheckpoint))
-        ) break;
-        x = nx;
-        y = ny;
-        landing = nextTile;
-      } while (landing === "I");
-      if (x === state.x && y === state.y) continue;
-      let checkpoint = state.checkpoint;
-      if (landing === "1") checkpoint = Math.max(1, checkpoint);
-      if (landing === "2" && (checkpoint > 0 || !flat.includes("1"))) checkpoint = 2;
-      queue.push({ x, y, key: state.key || landing === "K", door: state.door || landing === "B", checkpoint, bridges });
-    }
+/** Walks the way that the solver found by the rules of the game. */
+export function canReachMazeGoal({ rows, energy = Infinity }: Pick<MazeLevel, "rows" | "energy">): boolean {
+  if (!findSpot(rows, "S") || !findSpot(rows, "G")) return false;
+  let state = startMaze(rows);
+  for (const name of solveMaze({ rows })) {
+    const move = stepMaze(rows, state, MAZE_STEPS.find((step) => step.name === name)!);
+    if (move.blocked !== undefined || move.bitten) return false;
+    if (move.atGoal) return move.state.steps <= energy;
+    state = move.state;
   }
   return false;
 }
 
 export function canSortCards(level: SortingLevel): boolean {
-  const matches = (card: ShapeCard, rule: Partial<ShapeCard>) =>
-    (!rule.shape || rule.shape === card.shape) &&
-    (!rule.color || rule.color === card.color) &&
-    (!rule.size || rule.size === card.size);
-  const stages = [level.bins, level.stageTwoBins];
+  const { bins, preSorted, cards } = level;
   if (level.mode === "fix-wrong") {
-    const bins = level.bins;
-    const items = level.preSorted;
-    return Boolean(bins && items?.length && items.every(({ card, binIndex }) =>
-      bins[binIndex] && bins.some(({ rule }) => matches(card, rule))
-    ) && items.some(({ card, binIndex }) => !matches(card, bins[binIndex].rule)));
+    return Boolean(bins?.length && preSorted?.length && preSorted.every(({ card, binIndex }) => bins[binIndex] && crateFor(bins, card) >= 0)
+      && preSorted.some(({ card, binIndex }) => crateFor(bins, card) !== binIndex));
   }
-  if (level.mode === "two-stage" && stages.some((bins) => !bins?.length)) return false;
-  return stages.every((bins) => !bins?.length || level.cards.every((card) =>
-    bins.some(({ rule }) => matches(card, rule))
-  ));
+  return cards.length > 0 && cards.every((card, index) => {
+    const rule = ruleAt(level, index);
+    if (!rule.bins) return rule.mode !== "two-stage" && rule.mode !== "three-bins";
+    const first = crateFor(rule.bins, card);
+    const second = secondBins(rule, first);
+    return first >= 0 && (second ? crateFor(second, card) >= 0 : rule.mode !== "two-stage");
+  });
 }
 
 export function canCompleteStory(level: StoryLevel): boolean {
-  const validIndex = (index: number | undefined) => index !== undefined &&
-    Number.isInteger(index) && index >= 0 && index < level.steps.length;
-  const validOrder = (order: readonly number[]) => order.length === level.steps.length &&
-    new Set(order).size === level.steps.length && order.every(validIndex);
-  if (!level.steps.every((step) => step.trim().length > 0)) return false;
-  switch (level.mode) {
-    case "missing": return validIndex(level.missingIndex);
-    case "cause-effect": return level.steps.length >= 2;
-    case "odd-one-out": return validIndex(level.oddIndex) && validOrder(level.displayOrder);
-    case "multi-valid": return validOrder(level.displayOrder) && Boolean(level.validOrders?.some(validOrder));
-    case "merge":
-      return validOrder(level.displayOrder) && Boolean(level.branches?.length &&
-        level.branches.every((branch) => branch.steps.every((step) => level.steps.includes(step))));
-    default: return validOrder(level.displayOrder);
-  }
-}
-
-export function canTileShape(level: ShapesLevel): boolean {
-  const target = filledCells(level.target);
-  const targetKeys = new Set(target.map(cellKey));
-  const placements = level.pieces.map((piece) => {
-    const fits: string[][] = [];
-    for (let turns = 0; turns < 4; turns += 1) {
-      const cells = rotatedPiece(piece.grid, turns);
-      if (cells.length === 0) continue;
-      for (const anchor of target) {
-        const keys = cellsAt(cells, anchor).map(cellKey);
-        if (keys.every((key) => targetKeys.has(key))) fits.push(keys);
-      }
-    }
-    return fits;
-  });
-  function place(index: number, occupied: ReadonlySet<string>): boolean {
-    if (index === placements.length) return occupied.size === targetKeys.size;
-    return placements[index].some((keys) => keys.every((key) => !occupied.has(key)) &&
-      place(index + 1, new Set([...occupied, ...keys])));
-  }
-  return place(0, new Set());
+  if (!level.steps.length || !level.steps.every((step) => step.trim().length > 0)) return false;
+  const { orders, choices, needed } = storyPuzzle(level);
+  return needed > 0 && orders.length > 0 &&
+    orders.every((order) => order.length === needed && order.every((id) => choices.some((choice) => choice.id === id)));
 }

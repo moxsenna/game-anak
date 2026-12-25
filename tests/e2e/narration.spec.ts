@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getWalkthrough } from "../../src/data/kiko-walkthroughs";
 
 test.use({ hasTouch: true, viewport: { width: 360, height: 740 }, serviceWorkers: "block" });
 
@@ -60,7 +61,7 @@ test("instruksi tidak berbunyi saat suara dimatikan", async ({ page }) => {
   await page.goto("/play/story");
   await expect(page.getByRole("button", { name: "Dengar lagi kata Kiko" })).toBeDisabled();
   await page.getByRole("button", { name: "Lanjut", exact: true }).tap();
-  await expect(page.getByRole("status").filter({ hasText: "Tanam benih" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: getWalkthrough("story", "7-8")[1].message })).toBeVisible();
   expect(await played()).toEqual([]);
 });
 

@@ -19,8 +19,9 @@ export function createProfileChoice<T extends string>(baseKey: string, isValid: 
         return null;
       }
     },
-    save(value: T) {
-      const key = storageKey(getActiveChildProfile()?.id);
+    /** Saves for the active profile, for another one, or with null for the signed-out player. */
+    save(value: T, profileId: string | null | undefined = getActiveChildProfile()?.id) {
+      const key = storageKey(profileId ?? undefined);
       try {
         window.localStorage.setItem(key, value);
         unsaved.delete(key);

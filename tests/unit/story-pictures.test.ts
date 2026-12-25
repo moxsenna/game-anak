@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lookupGameAsset } from "@/components/game/assets/game-asset-registry";
-import { STORY_LEVELS } from "@/data/levels/story";
+import { levelsForAge } from "@/data/levels-for-age";
+import { AGE_GROUPS } from "@/lib/age-group";
 import { STORY_PICTURE_IDS, storyPictures } from "@/lib/story-pictures";
 
 describe("gambar kartu Urutan Cerita", () => {
-  it("memberi setiap kartu gambar yang berbeda dari kartu lain di level yang sama", () => {
-    for (const level of STORY_LEVELS) {
+  it.each(AGE_GROUPS)("memberi setiap kartu gambar yang berbeda dari kartu lain di level yang sama untuk umur %s", (age) => {
+    for (const level of levelsForAge("story", age)) {
       const cards = [...new Set([...level.steps, ...(level.distractors ?? [])])];
       const pictures = cards.map((card) => storyPictures(card).join("+"));
       expect(pictures.every(Boolean), `Level ${level.id}: ${cards[pictures.indexOf("")]}`).toBe(true);

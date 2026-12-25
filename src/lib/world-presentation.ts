@@ -11,7 +11,7 @@ export const WORLD_PRESENTATION = {
   shapes: { art: "#CBEFE9", border: "#2F8E82", icon: "🧩", subtitle: "Pasang keping puzzle" },
   machine: { art: "#FBE5C4", border: "#C48A3B", icon: "⚙️", subtitle: "Tebak aturan mesin" },
   trains: { art: "#FFE1D6", border: "#C45433", icon: "🚂", subtitle: "Urutkan gerbong kereta" },
-  rainbow: { art: "#D7F3C8", border: "#3B8B46", icon: "🌈", subtitle: "Warnai wilayah beda" },
+  garden: { art: "#D7F3C8", border: "#3B8B46", icon: "🌻", subtitle: "Alirkan air ke bunga" },
   stars: { art: "#FCE7B8", border: "#C2871E", icon: "✨", subtitle: "Strategi lawan Kiko" },
 } as const satisfies Record<GameModuleId, { art: string; border: string; icon: string; subtitle: string }>;
 

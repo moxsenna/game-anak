@@ -12,15 +12,14 @@ import {
 } from "@/components/game";
 import { TargetScene } from "@/components/game/boards/target-scene/target-scene";
 import { useGameAudio } from "@/components/game/game-audio-provider";
-import { useAgeGroup } from "@/hooks/use-age-group";
-import { useEntitlements } from "@/hooks/use-entitlements";
+import { TARGET_LEVELS } from "@/data/levels/target";
+import { usePlayingAge } from "@/hooks/use-age-group";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
-import { useLocalProgress } from "@/hooks/use-local-progress";
 import { useScenePhase } from "@/hooks/use-scene-phase";
+import { useWorldLevels } from "@/hooks/use-world-levels";
+import type { AgeGroup } from "@/lib/age-group";
 import { solveTarget, targetHints } from "@/lib/coach-hints";
-import { findNextLevelIndex } from "@/lib/age-group";
-import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
-import type { TargetLevelConfig } from "@/lib/game-types";
+import { tuning } from "@/lib/tuning/target";
 import { comboSignature, evaluateTargetSelection } from "@/lib/target-selection";
 import { addCard, EMPTY_TOWER, removeCard, type TowerSelection } from "@/lib/target-tower";
 
@@ -31,24 +30,19 @@ const OPEN_MS = 1700;
 /** One of two combinations, or the first of two chests. */
 const HALFWAY_MS = 2000;
 
-export interface TargetGameRunnerProps {
-  levels: TargetLevelConfig[];
-  /** Replaces `levels` for ages 5–6. */
-  beginnerLevels: TargetLevelConfig[];
-  worldTitle: string;
+export function TargetGameRunner({ worldTitle }: { worldTitle: string }) {
+  const age = usePlayingAge();
+  // Another age is another puzzle, so the board starts over.
+  return <TargetGame key={age} age={age} worldTitle={worldTitle} />;
 }
 
-export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldTitle }: TargetGameRunnerProps) {
-  const ageGroup = useAgeGroup();
-  const levels = ageGroup === "5-6" ? beginnerLevels : regularLevels;
+function TargetGame({ age, worldTitle }: { age: AgeGroup; worldTitle: string }) {
   const router = useRouter();
   const audio = useGameAudio();
-  const { progress, totalStars, recordLevelComplete } = useLocalProgress();
-  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
+  const world = useWorldLevels({ world: "target", levels: TARGET_LEVELS, tuning, age });
+  const { access, tracking, level, currentIndex, nextIndex, nextLevel, setLockedLevelIndex } = world;
 
-  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [attemptNumber, setAttemptNumber] = useState(0);
-  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
   const [selection, setSelection] = useState<TowerSelection>(EMPTY_TOWER);
   /** Cards spent on the first of two chests. */
   const [usedCards, setUsedCards] = useState<number[]>([]);
@@ -56,17 +50,9 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
   const [foundCombos, setFoundCombos] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
 
-  const attempt = useLevelAttempt({ moduleId: "target", progress, totalStars, recordLevelComplete });
+  const attempt = useLevelAttempt({ moduleId: "target", age, ...tracking });
   const scene = useScenePhase(attempt);
 
-  const completed = progress.completed.target;
-  const firstUnfinished = findNextLevelIndex(levels.map(({ id }) => id), completed, ageGroup, isPaidUnlocked);
-  const currentIndex = getPlayableLevelIndex(levels, firstUnfinished, chosenLevel, isPaidUnlocked);
-  const level = levels[currentIndex];
-  const nextIndex = currentIndex + 1 < levels.length
-    ? currentIndex + 1
-    : levels.findIndex(({ id }, index) => index < currentIndex && !completed.includes(id));
-  const nextLevel = levels[nextIndex];
   const wantedCombos = level.distinctCombos ?? 1;
 
   function clearBoard() {
@@ -81,7 +67,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
     attempt.reset();
     scene.reset();
     setAttemptNumber((number) => number + 1);
-    setChosenLevel(index);
+    world.choose(index);
     clearBoard();
     setFoundCombos([]);
   }
@@ -98,7 +84,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
       ...next,
       activeTarget: chest === 2 ? level.secondTarget : level.target,
     });
-    setChosenLevel(currentIndex);
+    world.stay();
     setSelection(next);
     setNote(null);
 
@@ -148,8 +134,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
     }
 
     celebrate();
-    const canMoveOn = nextLevel && (isFreeLevel(nextLevel) || isPaidUnlocked);
-    scene.win(OPEN_MS, level.id, canMoveOn ? () => changeLevel(nextIndex) : undefined);
+    scene.win(OPEN_MS, level.id, world.canMoveOn ? () => changeLevel(nextIndex) : undefined);
   }
 
   return (
@@ -159,22 +144,17 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
           renderHud={(levelControl) => (
             <GameHud
               levelControl={levelControl}
-              stars={totalStars}
+              stars={tracking.totalStars}
               isMuted={audio.isMuted}
               onToggleMute={audio.toggleMute}
             />
           )}
           onOpenMap={audio.playTap}
-          levels={levels.map((item) => ({
-            levelNumber: item.id,
-            isFree: isFreeLevel(item),
-            isCompleted: completed.includes(item.id),
-            stars: progress.starsByModule.target[item.id],
-          }))}
+          levels={world.steps}
           currentLevel={level.id}
-          isPaidUnlocked={isPaidUnlocked}
-          onSelectLevel={(levelNumber, isLocked) => {
-            const index = levels.findIndex((item) => item.id === levelNumber);
+          isPaidUnlocked={access.isPaidUnlocked}
+          onSelectLevel={(id, isLocked) => {
+            const index = world.indexOf(id);
             if (index < 0) return;
             if (isLocked) {
               audio.playTap();
@@ -194,7 +174,7 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
           scene
           levelId={level.id}
           help={{ hints: () => targetHints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
-          beginner={level.beginner}
+          age={age}
         >
           <TargetScene
             key={`${level.id}-${attemptNumber}`}
@@ -231,9 +211,9 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
         title={nextLevel ? "Hebat! Tepat Sasaran!" : "Semua Level Selesai!"}
         message={nextLevel
           ? `Level ${level.id} selesai! Kamu meraih ${attempt.starsEarned} Bintang.`
-          : `Luar biasa! Kamu menamatkan semua ${levels.length} level Target Angka!`}
+          : `Luar biasa! Kamu menamatkan semua ${TARGET_LEVELS.length} level Target Angka!`}
         onNextLevel={() => {
-          if (nextLevel && !isFreeLevel(nextLevel) && !isPaidUnlocked) {
+          if (nextLevel && !world.canMoveOn) {
             audio.playTap();
             attempt.closeWin();
             setLockedLevelIndex(nextIndex);
@@ -250,13 +230,13 @@ export function TargetGameRunner({ levels: regularLevels, beginnerLevels, worldT
       />
 
       <PaidUnlockFlow
-        open={lockedLevelIndex !== null}
-        authenticated={authenticated}
-        accessUnavailable={isUnavailable}
-        levelLabel={lockedLevelIndex === null ? undefined : `Level ${levels[lockedLevelIndex].id}`}
-        onRefreshEntitlements={refresh}
+        open={world.lockedLevelIndex !== null}
+        authenticated={access.authenticated}
+        accessUnavailable={access.isUnavailable}
+        levelLabel={world.lockedLabel}
+        onRefreshEntitlements={access.refresh}
         onUnlocked={() => {
-          if (lockedLevelIndex !== null) changeLevel(lockedLevelIndex);
+          if (world.lockedLevelIndex !== null) changeLevel(world.lockedLevelIndex);
         }}
         onClose={() => setLockedLevelIndex(null)}
       />

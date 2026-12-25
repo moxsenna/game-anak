@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { TARGET_LEVELS } from "../../src/data/levels";
 import { GAME_MODULE_IDS } from "../../src/lib/game-types";
 
 async function openLevelMap(page: Page) {
@@ -47,7 +48,7 @@ test("main level gratis, verifikasi orang tua, masuk, bayar, dan buka level 6", 
   await page.getByRole("link", { name: /Target Angka/ }).click();
 
   await page.getByRole("button", { name: "Lewati panduan" }).click();
-  for (const [index, cards] of [[4, 6], [4, 8], [4, 5, 6], [5, 9], [7, 9]].entries()) {
+  for (const [index, cards] of [[4, 6], [2, 10], [4, 8], [5, 8], [2, 12]].entries()) {
     await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText(`Lv ${index + 1}`);
     for (const value of cards) await page.getByRole("button", { name: "Pilih kartu angka " + value, exact: true }).click();
     await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
@@ -65,7 +66,7 @@ test("main level gratis, verifikasi orang tua, masuk, bayar, dan buka level 6", 
   const worlds = page.getByRole("region", { name: "Pilih Dunia" });
   await expect(worlds.getByRole("link", { name: /Target Angka/ })).toContainText("Ulangi level gratis");
   await expect(worlds.getByRole("link", { name: /Jembatan Pola/ })).toContainText("5 level gratis tersisa");
-  await expect(page.getByRole("link", { name: "Coba Dunia Lain", exact: true })).toHaveAttribute("href", "/play/pattern");
+  await expect(page.getByRole("link", { name: "Coba Dunia Lain", exact: true })).toHaveAttribute("href", "/play/maze");
   await worlds.getByRole("link", { name: /Jembatan Pola/ }).click();
   await expect(page).toHaveURL(/\/play\/pattern$/);
   const patternMap = await openLevelMap(page);
@@ -86,7 +87,7 @@ test("main level gratis, verifikasi orang tua, masuk, bayar, dan buka level 6", 
   await page.getByText("Mulai Bermain Sekarang", { exact: false }).click();
   await expect(page.getByRole("link", { name: "Lanjut Main", exact: true })).toHaveAttribute("href", "/play/target");
   await page.getByRole("link", { name: /Target Angka/ }).click();
-  await expect(page.getByText("Kombinasi Tujuh Belas")).toBeVisible();
+  await expect(page.getByRole("heading", { name: TARGET_LEVELS[5].title!, exact: true })).toBeVisible();
 });
 
 test("setelah semua level gratis selesai, pemain bisa memilih dunia untuk bermain ulang", async ({ page }) => {
@@ -106,7 +107,7 @@ test("setelah semua level gratis selesai, pemain bisa memilih dunia untuk bermai
   await expect(target).toContainText("Ulangi level gratis");
   await target.click();
   await (await openLevelMap(page)).getByRole("button", { name: "Pilih Level 5", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Susun Angka 16" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sampai di Puncak" })).toBeVisible();
 });
 
 test("Peta Petualangan menampilkan progres, berpindah bab, dan memilih level", async ({ page }) => {
@@ -138,7 +139,7 @@ test("Peta Petualangan menampilkan progres, berpindah bab, dan memilih level", a
   await map.getByRole("button", { name: "Pilih Level 5", exact: true }).click();
   await expect(map).toBeHidden();
   await expect(pill).toHaveText(/Bab 1 · Lv 5/);
-  await expect(page.getByRole("heading", { name: "Susun Angka 16" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sampai di Puncak" })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Progres Bab 1" })).toHaveAttribute("aria-valuenow", "25");
 
   await pill.click();
@@ -229,7 +230,7 @@ test("akun dengan akses aktif kembali ke level yang dibuka tanpa checkout", asyn
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Status akses belum bisa diperiksa. Coba lagi.");
   await page.getByRole("button", { name: "Periksa lagi" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("Kombinasi Tujuh Belas")).toBeVisible();
+  await expect(page.getByRole("heading", { name: TARGET_LEVELS[5].title!, exact: true })).toBeVisible();
   expect(checkoutRequests).toBe(0);
 });
 
@@ -306,7 +307,7 @@ test("Meta hanya aktif setelah persetujuan di halaman orang tua", async ({ page 
   await page.getByRole("link", { name: "Mulai bermain" }).click();
   await expect(page).toHaveURL(/\/play$/);
   await page.getByRole("link", { name: /Target Angka/ }).click();
-  await expect(page.getByText("Pasangan Angka 10")).toBeVisible();
+  await expect(page.getByRole("heading", { name: TARGET_LEVELS[0].title!, exact: true })).toBeVisible();
   expect(await page.evaluate(() => "fbq" in window)).toBe(false);
   expect(pixelRequests).toBe(1);
 });
@@ -339,7 +340,7 @@ test("keenam dunia yang belum pernah dibuka tersedia offline", async ({ page, co
       await page.getByRole("button", { name: "Pilih kartu angka 4", exact: true }).click();
       await page.getByRole("button", { name: "Pilih kartu angka 6", exact: true }).click();
       await expect(page.getByRole("img", { name: "Mendapatkan 3 bintang" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Rahasia Angka 12" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Tangga Pertama" })).toBeVisible();
     }
     expect(await page.evaluate((clip) => fetch(clip).then((response) => response.ok, () => false), `/audio/narration/${slug}-1.mp3`)).toBe(true);
     await page.getByRole("link", { name: "Kembali ke Menu" }).click();

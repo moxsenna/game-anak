@@ -1,0 +1,55 @@
+.scene { --tile-min: 52px; }
+.large { --tile-min: 44px; }
+/* A tile never gets too small for a finger. */
+.stage { min-height: calc(var(--garden-rows) * var(--tile-min) + 106px); padding: 8px 4px 52px; }
+
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.board { position: relative; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); margin: 22px; }
+.tile { position: relative; min-width: 0; aspect-ratio: 1; }
+.tile[data-type="flower"] { z-index: 2; }
+.tile[data-type="grass"] { padding: 14%; }
+.tile[data-type="rock"] { padding: 6%; }
+
+.pipe { display: block; width: 100%; height: 100%; padding: 0; border-radius: 16px; font-size: 40px; cursor: pointer; }
+.pipe[aria-disabled="true"] { cursor: default; }
+.pipe:focus-visible { position: relative; z-index: 3; outline: 4px solid #FFFDF5; outline-offset: 0; box-shadow: 0 0 0 8px var(--ink-forest); }
+
+.flower { position: relative; width: 100%; height: 100%; }
+.butterfly { position: absolute; top: -34%; right: -30%; width: 52%; height: 52%; }
+.leak { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+
+.kiko { position: absolute; z-index: 3; bottom: -8px; left: 6px; width: 70px; height: 70px; }
+.frog { position: absolute; z-index: 3; right: 14px; bottom: -6px; width: 58px; height: 58px; }
+
+.valve { display: flex; min-width: 210px; align-items: center; justify-content: center; gap: 12px; padding: 6px 22px 6px 12px; font-size: 21px; }
+.reset { min-width: 62px; padding: 6px; }
+.reset[data-needed] { border-color: #A3260F; box-shadow: 0 0 0 4px #FFB7A6; }
+.reset svg { width: 32px; height: 32px; }
+.wheel { width: 48px; height: 48px; flex: none; }
+.valve[data-ready] { border-color: #12693B; background: linear-gradient(#D5FBDF, #6EDB97); box-shadow: 0 5px 0 #12693B; }
+
+@media (max-height: 700px) {
+  .scene { --tile-min: 44px; }
+  .stage { min-height: calc(var(--garden-rows) * var(--tile-min) + 82px); padding-block: 4px 32px; }
+  .kiko { width: 52px; height: 52px; }
+  .frog { width: 40px; height: 40px; }
+  .wheel { width: 38px; height: 38px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pipe:not([aria-disabled="true"]):active { transform: scale(.93); }
+  .pipe[data-stuck] { animation: stuck 320ms ease-in-out; }
+  .flower[data-shake] { animation: stuck 320ms ease-in-out 2; }
+  .butterfly { animation: visit 700ms ease-out backwards; }
+  .leak { animation: visit-in 200ms ease-out backwards; }
+  .wheel { transition: rotate 1500ms cubic-bezier(.3, 0, .2, 1); }
+  .valve[data-open] .wheel { rotate: 720deg; }
+  .board[data-done] .flower { transform-origin: 50% 75%; animation: dance 420ms ease-in-out var(--sway) 4 alternate; }
+  .frog { animation: hop 520ms cubic-bezier(.3, 1.5, .5, 1) 500ms backwards; }
+}
+
+@keyframes stuck { 25% { transform: rotate(-7deg); } 60% { transform: rotate(6deg); } }
+@keyframes visit { from { transform: translate(70px, -80px) rotate(30deg); opacity: 0; } }
+@keyframes visit-in { from { opacity: 0; } }
+@keyframes dance { from { transform: rotate(-7deg); } to { transform: rotate(7deg) scale(1.07); } }
+@keyframes hop { from { transform: translateY(70px); opacity: 0; } }

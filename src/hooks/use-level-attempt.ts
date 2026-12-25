@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import type { LocalProgressSnapshot } from "@/hooks/use-local-progress";
+import type { AgeGroup } from "@/lib/age-group";
+import { starsFor } from "@/lib/age-support";
 import type { GameModuleId, LevelStars } from "@/lib/game-types";
 import { getLevelRewards, type LevelRewards } from "@/lib/progress-badges";
 
 export function useLevelAttempt(tracking?: {
   moduleId: GameModuleId;
+  age: AgeGroup;
   progress: LocalProgressSnapshot;
   totalStars: number;
   recordLevelComplete: (moduleId: GameModuleId, level: number, stars: LevelStars) => void;
@@ -33,7 +36,7 @@ export function useLevelAttempt(tracking?: {
 
   /** With `onArrive`, the praise waits for `delay` and the board decides what comes next instead of the win dialog. */
   const finish = (delay: number, level?: number, onArrive?: (rewards?: LevelRewards) => void): LevelStars => {
-    const stars = mistakes.current === 0 ? 3 : mistakes.current === 1 ? 2 : 1;
+    const stars = starsFor(mistakes.current, tracking?.age);
     let earned: LevelRewards | undefined;
     if (tracking && level !== undefined) {
       if (winTimer.current !== null) return stars;

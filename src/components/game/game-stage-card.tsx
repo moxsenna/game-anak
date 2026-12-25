@@ -1,4 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { AgeGroup } from "@/lib/age-group";
+import { AGE_SUPPORT } from "@/lib/age-support";
+import { DEFAULT_AGE_GROUP } from "@/lib/level-tuning";
 import { WORLD_PRESENTATION } from "@/lib/world-presentation";
 import type { GameModuleId } from "@/lib/game-types";
 import { CoachHeader, type CoachHelp } from "./coach-header";
@@ -14,8 +17,8 @@ export interface GameStageCardProps {
   world?: GameModuleId;
   /** Enables spoken instructions on levels that have a recording. */
   levelId?: number;
-  /** Level written for ages 5–6, with its own recordings. */
-  beginner?: boolean;
+  /** Decides how much Kiko helps and which recordings are used. */
+  age?: AgeGroup;
   headingAs?: "h1" | "h2";
   hint?: string;
   mascotPose?: KikoPose;
@@ -25,7 +28,7 @@ export interface GameStageCardProps {
   tray?: ReactNode;
   walkthrough?: { mode: GameModuleId; attempt: number };
   /** Extra hints after repeated mistakes. `attempt` starts them over for a new try. */
-  help?: CoachHelp & { attempt: number };
+  help?: Omit<CoachHelp, "after"> & { attempt: number };
 }
 
 export function GameStageCard({
@@ -35,7 +38,7 @@ export function GameStageCard({
   hint,
   world,
   levelId,
-  beginner = false,
+  age = DEFAULT_AGE_GROUP,
   mascotPose = "berpikir",
   scene = false,
   children,
@@ -45,7 +48,8 @@ export function GameStageCard({
 }: GameStageCardProps) {
   const presentation = world ? WORLD_PRESENTATION[world] : undefined;
   const level = levelTag.split(" • ")[0];
-  const narration = world && levelId !== undefined ? getLevelNarration(world, levelId, beginner) : undefined;
+  const narration = world && levelId !== undefined ? getLevelNarration(world, levelId, age) : undefined;
+  const support = AGE_SUPPORT[age];
 
   return (
     <section className={`${styles.stage} ${scene ? styles.sceneStage : ""}`}>
@@ -56,8 +60,8 @@ export function GameStageCard({
         mascotPose={mascotPose}
         narration={narration}
         // The Level 1 guide speaks for itself, so the hint only plays on request there.
-        autoPlay={!walkthrough}
-        help={help}
+        autoPlay={support.readAloud && !walkthrough}
+        help={help ? { ...help, after: support.helpAfter } : undefined}
       />
 
       <div
@@ -71,7 +75,7 @@ export function GameStageCard({
           {scene ? null : <span aria-hidden="true" className="font-display shrink-0 rounded-full border-2 border-[var(--gold-deep)] bg-[#FEF3C7] px-2.5 py-0.5 text-xs leading-tight font-bold text-[#78350F]">{level}</span>}
         </div>
         {walkthrough ? (
-          <KikoWalkthrough key={`${walkthrough.attempt}-${beginner}`} mode={walkthrough.mode} beginner={beginner} fill={scene}>{children}</KikoWalkthrough>
+          <KikoWalkthrough key={`${walkthrough.attempt}-${age}`} mode={walkthrough.mode} age={age} fill={scene}>{children}</KikoWalkthrough>
         ) : children}
         {tray ? <div className="mt-3 border-t border-current/20 pt-3 text-center">{tray}</div> : null}
       </div>

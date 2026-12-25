@@ -1,0 +1,88 @@
+.scene { --block: 17px; --gap: 4px; }
+.stage { padding: 6px 12px 22px; }
+.rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.mold {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--gap);
+  padding: 14px;
+}
+
+/* The block of wood around one mould. */
+.panel {
+  margin: -14px;
+  border: 4px solid #6B4423;
+  border-radius: 20px;
+  background: repeating-linear-gradient(4deg, transparent 0 13px, rgb(107 68 35 / 16%) 13px 15px), #D9A867;
+  box-shadow: 0 7px 0 #6B4423;
+}
+/* Open at the top, where the pieces come in. */
+.panel[data-top] { border-top: 5px dashed #12693B; border-top-left-radius: 6px; border-top-right-radius: 6px; }
+
+.hole, .wood { position: relative; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border-radius: 11px; }
+.hole { display: grid; place-items: center; border: 3px solid #8E6533; background: #7A5227; box-shadow: inset 0 5px 0 #5C3A18; cursor: pointer; container-type: inline-size; }
+.hole[aria-disabled="true"] { cursor: default; }
+.sign { color: #FFF0CC; font: 700 17px/1 var(--font-body, sans-serif); }
+.hole .sign { font-size: 56cqw; }
+.filled .sign, .block .sign { color: #2B1F16; }
+.filled { border-color: var(--edge); background: linear-gradient(var(--light), var(--fill)); box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--edge) 35%, transparent); }
+/* Screwed down. */
+.filled[data-fixed] { background: radial-gradient(circle, #5B5F6B 0 9%, #D7DCE5 10% 17%, transparent 18%), linear-gradient(#F0EBE2, #BDB2A2); border-color: #5B5044; }
+.hole[data-dragged] { opacity: .45; }
+.hole:focus-visible { outline: 3px solid var(--ink-forest); outline-offset: 2px; }
+.mold [data-fit="fits"] { border: 3px solid #12693B; background: #A9F2C2; box-shadow: none; }
+.mold [data-fit="fits"] .sign { color: #12693B; }
+.mold [data-fit="blocked"] { border: 3px solid #9E2413; background: #F7A596; box-shadow: none; }
+.mold [data-puzzle-over] { outline: none; }
+
+/* Two eyes and a smile. The finished figure wakes up. */
+.face { z-index: 2; display: flex; align-items: center; justify-content: space-around; pointer-events: none; container-type: inline-size; }
+.face i { width: 24px; height: 28px; border: 3px solid #2B1F16; border-radius: 50%; background: radial-gradient(circle at 50% 62%, #2B1F16 0 34%, #FFFDF5 38%); }
+.face b { width: 20px; height: 11px; align-self: end; margin: 0 -14px 6px; border: solid #2B1F16; border-width: 0 0 4px; border-radius: 0 0 50% 50%; }
+.face[data-narrow] { justify-content: center; gap: 2px; }
+.face[data-narrow] i { width: 17px; height: 21px; border-width: 2px; }
+.face[data-narrow] b { display: none; }
+
+.kiko { position: absolute; bottom: -6px; left: 4px; width: 74px; height: 74px; }
+
+.shelf { display: grid; width: 100%; justify-items: center; border-radius: 18px; }
+.shelf[data-puzzle-over] { outline: 3px dashed #FFFDF5; outline-offset: 4px; }
+.tray { gap: 9px; }
+.choice { min-width: 62px; }
+.small { --block: 13px; min-width: 54px; min-height: 54px; padding: 4px 6px; }
+.small .sign { font-size: 11px; }
+.piece { display: grid; grid-auto-columns: var(--block); grid-auto-rows: var(--block); gap: 2px; }
+.block { position: relative; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: calc(var(--block) * .28); background: linear-gradient(var(--light), var(--fill)); color: #2B1F16; }
+.block .sign { font-size: calc(var(--block) * .72); }
+.block[data-dot]:not(:has(.sign))::before { width: 6px; height: 6px; border-radius: 50%; background: #2B1F16; content: ""; }
+.block[data-dot]:has(.sign) { outline: 2px solid #2B1F16; outline-offset: -1px; }
+.tools { display: flex; justify-content: center; gap: 10px; }
+.turn { min-height: 48px; padding-inline: 18px; }
+.turn[aria-disabled="true"] { opacity: .55; }
+
+/* The dot of the dragged piece stays under the finger. */
+.ghost.ghost { min-inline-size: 0; min-block-size: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: .8; transform: none; }
+.ghost .piece { gap: var(--gap); transform: translate(calc(-1 * (var(--block) / 2 + var(--anchor) * (var(--block) + var(--gap)))), calc(var(--block) / -2)); }
+.ghost .block { border-width: 3px; border-radius: 11px; }
+
+@media (max-height: 700px) {
+  .scene { --block: 14px; }
+  .small { --block: 10px; min-width: 44px; min-height: 44px; }
+  .kiko { width: 54px; height: 54px; }
+  .choice { min-width: 48px; }
+  .tray { gap: 7px; }
+  .turn { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .filled { animation: snap 200ms ease-out; }
+  .mold[data-full] { animation: alive 460ms ease-in-out 3; }
+  .face i { animation: wake 300ms cubic-bezier(.34, 1.56, .64, 1), blink 1500ms ease-in-out 500ms infinite; }
+}
+
+@keyframes snap { from { transform: scale(1.18); } }
+@keyframes alive { 30% { transform: translateY(-14px) scale(.98, 1.03); } 60% { transform: translateY(0) scale(1.03, .97); } }
+@keyframes wake { from { transform: scale(0); } }
+@keyframes blink { 0%, 88%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }

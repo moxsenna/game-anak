@@ -4,6 +4,8 @@ import { DELETE, GET as listProfiles, POST } from "@/app/api/profiles/route";
 import { GET as getReport } from "@/app/api/profiles/progress/route";
 import { GET as getSyncProgress, POST as syncProgress } from "@/app/api/progress/sync/route";
 import { childProfiles } from "@/db/schema";
+import { GAME_LEVEL_IDS } from "@/lib/game-catalog";
+import { MAX_PROGRESS_SYNC_ENTRIES } from "@/lib/game-types";
 
 const { session, consent, db, orderBy, selectWhere, reportWhere, deleteWhere, returning } = vi.hoisted(() => ({
   session: vi.fn(),
@@ -121,7 +123,7 @@ describe("profile limits", () => {
 describe("level progress validation", () => {
   const syncUrl = "https://logiko.example/api/progress/sync";
 
-  it.each([["trains", 26], ["target", 201], ["target", 1.5]])("rejects nonexistent %s level %s", async (module, levelNumber) => {
+  it.each([["trains", 201], ["rainbow", 1], ["target", 1.5]])("rejects nonexistent %s level %s", async (module, levelNumber) => {
     const response = await syncProgress(new Request(syncUrl, {
       method: "POST",
       body: JSON.stringify({ profileId: "one", entries: [{ module, levelNumber, stars: 3 }] }),
@@ -130,32 +132,34 @@ describe("level progress validation", () => {
     expect(db.insert).not.toHaveBeenCalled();
   });
 
-  it("accepts the last level in worlds of different lengths", async () => {
+  it("accepts a finished game and refuses anything larger", async () => {
     selectWhere.mockReturnValue({ limit: async () => [{ id: "one" }] });
     const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
     db.insert.mockReturnValue({ values: () => ({ onConflictDoUpdate }) });
-    const response = await syncProgress(new Request(syncUrl, {
+    const entries = Object.entries(GAME_LEVEL_IDS).flatMap(([module, ids]) =>
+      ids.map((levelNumber) => ({ module, levelNumber, stars: 3 })));
+    const send = (sent: typeof entries) => syncProgress(new Request(syncUrl, {
       method: "POST",
-      body: JSON.stringify({ profileId: "one", entries: [
-        { module: "trains", levelNumber: 25, stars: 3 },
-        { module: "target", levelNumber: 200, stars: 2 },
-      ] }),
+      body: JSON.stringify({ profileId: "one", entries: sent }),
     }));
+    expect(entries).toHaveLength(MAX_PROGRESS_SYNC_ENTRIES);
+    const response = await send(entries);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ synced: 2 });
+    expect(await response.json()).toMatchObject({ synced: 2400 });
+    expect((await send([...entries, entries[0]])).status).toBe(400);
   });
 
   it("omits nonexistent levels previously written to the database", async () => {
     selectWhere
       .mockReturnValueOnce({ limit: async () => [{ id: "one" }] })
       .mockResolvedValueOnce([
-        { module: "trains", levelNumber: 25, stars: 3 },
-        { module: "trains", levelNumber: 26, stars: 2 },
+        { module: "trains", levelNumber: 200, stars: 3 },
+        { module: "trains", levelNumber: 201, stars: 2 },
       ]);
     const response = await getSyncProgress(new Request(syncUrl + "?profileId=one"));
     const { completed, starsByModule } = await response.json();
-    expect(completed.trains).toEqual([25]);
-    expect(starsByModule.trains).toEqual({ 25: 3 });
+    expect(completed.trains).toEqual([200]);
+    expect(starsByModule.trains).toEqual({ 200: 3 });
   });
 });
 

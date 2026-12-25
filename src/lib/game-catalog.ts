@@ -2,33 +2,13 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { gameSettings } from "@/db/schema";
-import { CHALLENGE_WORLDS } from "@/data/challenge-worlds";
-import { BALANCE_LEVELS, PATTERN_LEVELS, TARGET_LEVELS } from "@/data/levels";
-import { LOGIC_WORLD_IDS, LOGIC_WORLDS } from "@/data/logic-levels";
-import { CHALLENGE_WORLD_IDS, type GameModuleId } from "./game-types";
-import { WORLD_PRESENTATION } from "./world-presentation";
+import { GAME_MODULE_IDS, type GameModuleId } from "./game-types";
+import { WORLD_TITLES } from "./world-info";
+import { WORLD_ORDER, WORLD_PRESENTATION } from "./world-presentation";
 import { logServerFailure } from "./production-log";
-import { isFreeLevel } from "./level-access";
+import { isFreeLevel, LEVELS_PER_WORLD } from "./level-access";
 
-const worlds = [
-  {
-    id: "target",
-    title: "Target Angka",
-    levels: TARGET_LEVELS,
-  },
-  {
-    id: "pattern",
-    title: "Jembatan Pola",
-    levels: PATTERN_LEVELS,
-  },
-  {
-    id: "balance",
-    title: "Timbangan Ajaib",
-    levels: BALANCE_LEVELS,
-  },
-  ...LOGIC_WORLD_IDS.map((id) => ({ id, ...LOGIC_WORLDS[id] })),
-  ...CHALLENGE_WORLD_IDS.map((id) => ({ id, ...CHALLENGE_WORLDS[id] })),
-] as const;
+const LEVEL_IDS = Array.from({ length: LEVELS_PER_WORLD }, (_, index) => index + 1);
 
 export type CatalogGame = {
   id: GameModuleId;
@@ -40,20 +20,21 @@ export type CatalogGame = {
   freeLevelIds: readonly number[];
 };
 
-const defaultGames = worlds.map(({ id, title, levels }) => ({
+// The level files are checked against LEVELS_PER_WORLD in tests, so the server does not have to load them here.
+const defaultGames = WORLD_ORDER.map((id) => ({
   id,
   href: `/play/${id}`,
-  title,
+  title: WORLD_TITLES[id],
   subtitle: WORLD_PRESENTATION[id].subtitle,
-  levelIds: levels.map((level) => level.id),
-  freeLevelIds: levels.filter(isFreeLevel).map((level) => level.id),
+  levelIds: LEVEL_IDS,
+  freeLevelIds: LEVEL_IDS.filter((level) => isFreeLevel({ id: level })),
 }));
-export const GAME_LEVEL_IDS: Partial<Record<GameModuleId, readonly number[]>> = Object.fromEntries(
-  defaultGames.map(({ id, levelIds }) => [id, levelIds]),
-);
 
-export function isGameLevel(module: GameModuleId, levelNumber: number): boolean {
-  return GAME_LEVEL_IDS[module]?.includes(levelNumber) ?? false;
+export const GAME_LEVEL_IDS: Record<GameModuleId, readonly number[]> = Object.fromEntries(GAME_MODULE_IDS.map((id) => [id, LEVEL_IDS])) as Record<GameModuleId, number[]>;
+
+/** Also filters out results of worlds that were taken out of the game. */
+export function isGameLevel(module: string, levelNumber: number): module is GameModuleId {
+  return GAME_LEVEL_IDS[module as GameModuleId]?.includes(levelNumber) ?? false;
 }
 
 type GameSettings = typeof gameSettings.$inferSelect;

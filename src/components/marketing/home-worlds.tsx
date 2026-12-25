@@ -19,7 +19,7 @@ const worldCopy: Record<GameModuleId, [description: string, skill: string]> = {
   shapes: ["Pasang keping puzzle mengisi papan kayu.", "Geometri Spasial"],
   machine: ["Tebak keluaran mesin dari aturan visual.", "Berpikir Algoritmik"],
   trains: ["Urutkan gerbong kereta dengan langkah minimal.", "Pengurutan Efisien"],
-  rainbow: ["Warnai wilayah bertetangga agar tidak sama.", "Pemecahan Kendala"],
+  garden: ["Putar pipa agar air sampai ke semua bunga.", "Perencanaan & Ruang"],
   stars: ["Susun strategi bergantian melawan Kiko.", "Strategi & Prediksi"],
 };
 

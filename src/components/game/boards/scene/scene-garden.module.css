@@ -1,0 +1,93 @@
+.tile { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.tile[data-water="blue"], .tile [data-water="blue"] { --water: #2BA4F2; --water-light: #B5EBFF; --water-edge: #0D5C99; }
+.tile[data-water="pink"], .tile [data-water="pink"] { --water: #F0559A; --water-light: #FFD3E5; --water-edge: #95164F; }
+.tile[data-water="purple"], .tile [data-water="purple"] { --water: #9A5BE0; --water-light: #E9D3FF; --water-edge: #4E2391; }
+.tile[data-water="mixed"], .tile [data-water="mixed"] { --water: #8B7650; --water-light: #CDBD98; --water-edge: #4B3C1F; }
+
+/* --- Pipes: layers of one path, from the outline to the glass on top --- */
+.pipe { --metal-edge: #174A54; --metal: #58B6BC; --metal-light: #A9E7E4; --brass-edge: #6E4206; --brass: #F7BC3B; display: block; width: 100%; height: 100%; filter: drop-shadow(0 .09em 0 rgb(50 27 10 / 45%)); }
+.pipe[data-rusty] { --metal-edge: #54260F; --metal: #A9562A; --metal-light: #D58A50; --brass-edge: #45200D; --brass: #8F5A38; }
+.outline { stroke: var(--metal-edge); stroke-width: 54; }
+.metal { stroke: var(--metal); stroke-width: 46; }
+.shine { stroke: var(--metal-light); stroke-width: 37; }
+.rim { stroke: var(--metal-edge); stroke-width: 31; }
+.empty { stroke: #477883; stroke-width: 24; }
+.pipe[data-rusty] .empty { stroke: #6E5548; }
+.water { stroke: var(--water); stroke-width: 24; stroke-dasharray: 1 1; }
+.foam { stroke: var(--water-light); stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 .15; opacity: .9; }
+.tile [data-water="pink"] > g > .foam { stroke-width: 9; stroke-dasharray: 0 .125; }
+.gloss { stroke: #fff; stroke-width: 5; opacity: .3; transform: translate(-5px, -5px); }
+.collar { fill: var(--brass); stroke: var(--brass-edge); stroke-width: 4; }
+.collarShine { stroke: #fff; stroke-width: 3.5; stroke-linecap: round; opacity: .65; }
+.pipe[data-rusty] .collarShine { opacity: .2; }
+.plate rect { fill: #C47743; stroke: #54260F; stroke-width: 4; }
+.plate circle { fill: #54260F; }
+.plate path { stroke: #54260F; stroke-width: 5; stroke-linecap: round; }
+
+.arrow circle { fill: #FFF9E8; stroke: var(--metal-edge); stroke-width: 4; }
+.arrow path { fill: #E2483D; stroke: #6B1206; stroke-width: 3; }
+.pipe[data-rusty] .arrow circle { fill: #E2BC98; }
+.tile [data-water="purple"] > g > .foam { stroke-width: 8; stroke-dasharray: .12 .1 0 .1; }
+
+/* --- Spring and marks --- */
+.pool { fill: var(--water); stroke: var(--water-edge); stroke-width: 4; }
+.ripple { fill: none; stroke: var(--water-light); stroke-width: 3; }
+.mark { fill: var(--water); stroke: var(--water-edge); stroke-width: 2.5; }
+
+/* --- Flowers --- */
+.flower { --petal: #9C9A86; --petal-edge: #57543F; }
+.flower[data-mood="happy"][data-water="blue"] { --petal: #6FB8FF; --petal-edge: #1B4F91; }
+.flower[data-mood="happy"][data-water="pink"] { --petal: #FF8DB9; --petal-edge: #95164F; }
+.flower[data-mood="happy"][data-water="purple"] { --petal: #C08CFF; --petal-edge: #4E2391; }
+.basin { fill: #7A4C27; stroke: #6B2C12; stroke-width: 3; }
+.flower[data-mood="happy"] .basin { fill: var(--water); }
+.plant { transform-origin: 50px 66px; transform: rotate(16deg) scale(.88); }
+.head { transform: rotate(26deg) translateY(3px); }
+.petals { fill: var(--petal); stroke: var(--petal-edge); stroke-width: 3; transform: scale(.55); }
+.face { fill: #E3D6A4; stroke: #6E5722; stroke-width: 3; }
+.asleep, .awake { fill: none; stroke: #4A3410; stroke-width: 2.4; stroke-linecap: round; }
+.awake circle { fill: #4A3410; stroke: none; }
+.awake { opacity: 0; }
+.flower[data-mood="happy"] .plant, .flower[data-mood="happy"] .head { transform: none; }
+.flower[data-mood="happy"] .petals { transform: scale(1.12); }
+.flower[data-mood="happy"] .face { fill: #FFDD55; }
+.flower[data-mood="happy"] .awake { opacity: 1; }
+.flower[data-mood="happy"] :is(.asleep, .wish) { opacity: 0; }
+.wish > circle { fill: #fff; stroke: #4A3410; stroke-width: 3; }
+.flower[data-mood="upset"] .wish > circle { fill: #FFD9D2; stroke: #9E2413; }
+
+/* --- Leaks --- */
+.puddle { fill: var(--water); opacity: .45; }
+.drop { fill: var(--water); stroke: var(--water-light); stroke-width: 2; }
+.leak[data-burst] { scale: 1.35; }
+
+/* --- Ground --- */
+.bed { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.lawnSide { fill: color-mix(in srgb, #2F6B2A calc(var(--lush) * 100%), #8A7433); }
+.lawn { fill: color-mix(in srgb, #5DAF3F calc(var(--lush) * 100%), #C4AC55); }
+.lawnLight { fill: color-mix(in srgb, #8AD85C calc(var(--lush) * 100%), #E2CD7C); }
+.leaf { fill: #7BC657; stroke: #2F6B2A; stroke-width: 3.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pipe > svg { transition: rotate 210ms cubic-bezier(.3, 1.5, .55, 1); }
+  .water { animation: fill 150ms linear var(--fill-delay, 0ms) backwards; }
+  .foam { animation: appear 200ms ease-out calc(var(--fill-delay, 0ms) + 120ms) backwards, stream 700ms linear infinite; }
+  .ripple { transform-origin: 50px 50px; animation: ripple 2.2s ease-out infinite; }
+  .plant, .head, .petals { transition: transform 480ms cubic-bezier(.3, 1.6, .5, 1); }
+  .petals, .face, .basin { transition-property: transform, fill, stroke; transition-duration: 480ms; }
+  .awake, .asleep, .wish { transition: opacity 200ms; }
+  .flower[data-mood="happy"] * { transition-delay: var(--fill-delay, 0ms); }
+  .lawn, .lawnLight, .lawnSide { transition: fill 900ms ease; }
+  .drop { animation: drip 900ms ease-out infinite; }
+  .puddle { animation: appear 300ms ease-out backwards; }
+  .wing { transform-origin: 50px 50px; animation: flap 260ms ease-in-out infinite alternate; }
+}
+
+@keyframes fill { from { stroke-dashoffset: 1; } }
+@keyframes stream { to { stroke-dashoffset: -.25; } }
+.tile [data-water="pink"] > g > .foam { animation-duration: 200ms, 900ms; }
+@keyframes appear { from { opacity: 0; } }
+@keyframes ripple { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes drip { from { transform: translateY(9px); opacity: 1; } to { transform: translateY(-13px); opacity: 0; } }
+@keyframes flap { to { transform: scaleX(.45); } }

@@ -1,0 +1,16 @@
+.picture {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 118%, #A9DB8C 0 46%, transparent 46.5%), linear-gradient(#CDEBFF, #FFF4D2);
+}
+
+.icon { width: 44%; height: 44%; }
+.picture[data-count="1"] .icon { width: 64%; height: 64%; }
+
+.drawing { object-fit: cover; pointer-events: none; }

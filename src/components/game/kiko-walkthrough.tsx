@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { BEGINNER_WALKTHROUGHS, KIKO_WALKTHROUGHS } from "@/data/kiko-walkthroughs";
+import { getWalkthrough } from "@/data/kiko-walkthroughs";
+import type { AgeGroup } from "@/lib/age-group";
+import { AGE_SUPPORT } from "@/lib/age-support";
 import type { GameModuleId } from "@/lib/game-types";
 import { getLevelNarration, getWalkthroughNarration } from "@/lib/narration";
 import { KikoMascot } from "./kiko-mascot";
 import { NarrationButton, useAutoNarration } from "./narration";
 import styles from "./kiko-walkthrough.module.css";
 
-export function KikoWalkthrough({ mode, beginner = false, fill = false, children }: { mode: GameModuleId; beginner?: boolean; /** Lets the board use all the height left on the screen. */ fill?: boolean; children: ReactNode }) {
-  const steps = (beginner ? BEGINNER_WALKTHROUGHS[mode] : undefined) ?? KIKO_WALKTHROUGHS[mode];
+export function KikoWalkthrough({ mode, age, fill = false, children }: { mode: GameModuleId; age: AgeGroup; /** Lets the board use all the height left on the screen. */ fill?: boolean; children: ReactNode }) {
+  const { readAloud } = AGE_SUPPORT[age];
+  const steps = getWalkthrough(mode, age);
   const [index, setIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const step = steps[index];
-  const stepClip = step ? getWalkthroughNarration(mode, index, beginner) : undefined;
-  useAutoNarration(stepClip ?? (skipped ? getLevelNarration(mode, 1, beginner) : undefined));
+  const stepClip = step ? getWalkthroughNarration(mode, index, age) : undefined;
+  useAutoNarration(!readAloud ? undefined : stepClip ?? (skipped ? getLevelNarration(mode, 1, age) : undefined));
   const board = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
   const coach = useRef<HTMLElement>(null);
@@ -88,7 +91,8 @@ export function KikoWalkthrough({ mode, beginner = false, fill = false, children
   function advance(event: MouseEvent<HTMLDivElement>) {
     const button = (event.target as Element).closest<HTMLButtonElement>("button");
     if (!step || !button || !accepts(button) || button.disabled) return;
-    if (event.defaultPrevented) return;
+    // Boards lock with aria-disabled, for example while Kiko takes a turn. Such a tap did nothing.
+    if (event.defaultPrevented || button.ariaDisabled === "true") return;
     focusNext.current = event.detail === 0;
     setIndex(index + 1);
   }

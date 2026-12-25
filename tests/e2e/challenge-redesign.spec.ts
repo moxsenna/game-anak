@@ -34,23 +34,13 @@ test("polyomino menampilkan bayangan dan membedakan posisi bentrok dari posisi p
   await expect(ghost).toHaveCount(0);
   await expect(page.getByText(/Keping belum pas di cetakan/)).toBeVisible();
 
-  await page.getByRole("button", { name: /Putar/ }).press("Enter");
+  const turn = page.getByRole("button", { name: /Putar/ });
+  await expect(turn).toBeEnabled();
+  await turn.press("Enter");
   await dragToAnchor();
   await expect(board.locator('[data-fit="fits"]')).toHaveCount(3);
   await page.mouse.up();
-  await expect(page.getByRole("dialog")).toContainText(/bintang/i);
-});
-
-test("konflik cat langsung ditandai di peta dan dapat diperbaiki lewat keyboard", async ({ page }) => {
-  await page.goto("/play/rainbow");
-  await skipGuide(page);
-
-  await page.getByRole("button", { name: "Biru", exact: true }).press("Enter");
-  await expect(page.getByText("Konflik warna", { exact: false })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Biru sudah dipakai petak A");
-  await expect(page.getByRole("img", { name: /^Peta[.]/ }).locator('polygon[stroke-width="3"]')).toHaveCount(2);
-  await page.getByRole("button", { name: "Merah", exact: true }).press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Mendapatkan 2 bintang" })).toBeVisible();
 });
 
 test("giliran Kiko menyelesaikan pengambilan bintang tanpa transisi dalam reduced motion", async ({ page }) => {
@@ -61,7 +51,8 @@ test("giliran Kiko menyelesaikan pengambilan bintang tanpa transisi dalam reduce
   await page.getByRole("button", { name: /Ambil 1/ }).press("Enter");
   await expect(page.getByRole("heading", { name: "0 bintang tersisa" })).toBeVisible();
   await expect(page.getByText("Kiko Menang", { exact: true })).toBeVisible();
-  await expect(page.locator("[data-kiko-star], [data-taking]")).toHaveCount(0);
+  // Kiko answers at once, and nothing is left moving.
+  expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
   await expect(page.getByText(/Kiko:.*1/)).toBeVisible();
   await expect(page.getByText(/Kamu:.*1/)).toBeVisible();
 });

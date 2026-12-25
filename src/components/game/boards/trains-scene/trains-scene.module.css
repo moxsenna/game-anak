@@ -1,0 +1,222 @@
+.scene { overflow: clip; }
+.stage { justify-content: space-between; gap: 14px; padding: 6px 8px 0; }
+
+/* --- The sign --- */
+.sign { grid-template-columns: minmax(0, 1fr); }
+.sign ol { display: flex; max-width: 100%; align-items: center; gap: 4px; }
+.signLoco { width: 42px; min-width: 30px; }
+
+.signCar {
+  display: grid;
+  width: 46px;
+  min-width: 0;
+  flex: 0 1 auto;
+  justify-items: center;
+  padding: 3px 2px;
+  border: 2.5px solid var(--edge);
+  border-radius: 10px;
+  background: linear-gradient(var(--light), var(--fill));
+  color: #2B1F16;
+  font: 700 15px/1.1 var(--font-display);
+}
+.signCar[data-departed] { opacity: .4; }
+
+.clues { display: grid; gap: 4px 6px; justify-items: stretch; }
+.clues li { display: grid; min-height: 32px; place-items: center; padding: 2px 9px; border: 2px solid #E2C48C; border-radius: 10px; background: #FFFDF5; }
+.clues li[data-true] { border-color: #12693B; background: #C9F5D7; }
+.clue { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 1.1; }
+.clueIcon { width: 26px; height: 26px; flex: none; }
+
+.icon { width: 70%; max-width: 40px; aspect-ratio: 1; height: auto; }
+
+/* --- One track --- */
+.yard { position: relative; container-type: inline-size; padding-bottom: 17px; }
+
+/* Sleepers and rail. */
+.yard::before, .track::before {
+  position: absolute;
+  inset: auto -8px 0;
+  height: 17px;
+  border-top: 5px solid #59616E;
+  background: repeating-linear-gradient(90deg, #6B4423 0 14px, #A98A63 14px 32px);
+  content: "";
+}
+
+.train {
+  --engine: min(122px, 27cqw);
+  --slot: min(84px, (100cqw - var(--engine)) / var(--count));
+  --hop: -16px;
+  position: relative;
+  width: calc(var(--engine) + var(--slot) * var(--count));
+  height: 150px;
+  margin-inline: auto;
+}
+.train[data-move="any"] { --hop: -54px; height: 172px; }
+
+.engine { position: absolute; bottom: 0; left: 0; width: var(--engine); }
+.loco { position: relative; display: block; width: 100%; }
+.kiko { position: absolute; right: 2%; bottom: 76%; width: 62%; aspect-ratio: 1; }
+
+.car {
+  position: absolute;
+  bottom: 9px;
+  left: calc(var(--engine) + var(--slot) * var(--index));
+  display: grid;
+  width: calc(var(--slot) - 4px);
+  height: 78px;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 2px;
+  border: 3px solid var(--edge);
+  border-radius: 13px 13px 7px 7px;
+  background: linear-gradient(var(--light), var(--fill));
+  color: #2B1F16;
+  font: 700 17px/1 var(--font-display);
+  cursor: pointer;
+}
+
+/* Two wheels. */
+.car::after {
+  position: absolute;
+  inset: calc(100% - 3px) 4px auto;
+  height: 14px;
+  background: radial-gradient(circle at 7px 7px, #FFD447 0 3px, #3B1D0B 3.5px 7px, transparent 7.5px), radial-gradient(circle at calc(100% - 7px) 7px, #FFD447 0 3px, #3B1D0B 3.5px 7px, transparent 7.5px);
+  content: "";
+}
+
+/* A chain to the carriage on the left. */
+.car[data-chained]::before {
+  position: absolute;
+  z-index: 1;
+  bottom: 8px;
+  left: -16px;
+  width: 26px;
+  height: 12px;
+  background: radial-gradient(ellipse at 6px 50%, transparent 0 2.5px, #3F4652 3px 6px, transparent 6.5px), radial-gradient(ellipse at 13px 50%, transparent 0 2.5px, #8B94A3 3px 6px, transparent 6.5px), radial-gradient(ellipse at 20px 50%, transparent 0 2.5px, #3F4652 3px 6px, transparent 6.5px);
+  content: "";
+}
+
+.car .icon { width: 92%; }
+.mark { display: grid; min-width: 24px; height: 22px; place-items: center; border-radius: 999px; background: rgb(255 253 245 / 85%); }
+/* An iron weight with the number on it. */
+.weight { display: grid; min-width: 28px; height: 23px; place-items: center; padding-inline: 3px; background: #333B47; clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%); color: #FFFDF5; font-size: 16px; }
+.car[data-lifted] { z-index: 2; border-color: #7A3A02; box-shadow: 0 0 0 4px #FFE266; transform: translateY(-12px); }
+.train[data-move="any"] .car[data-lifted] { transform: translateY(-26px); }
+.car[data-puzzle-over] { box-shadow: 0 0 0 4px #6EDB97; }
+.car[data-dragged] { opacity: .35; }
+.car[aria-disabled="true"] { cursor: default; }
+.car:focus-visible { z-index: 3; outline: 3px solid var(--ink-forest); outline-offset: 3px; }
+
+.ghost.ghost { padding: 0; border: 0; background: none; box-shadow: none; }
+.ghost .car { position: relative; bottom: 0; left: 0; width: 58px; }
+
+/* The crane: a beam on two legs, with a hook that hangs over the chosen carriage. */
+.crane {
+  position: absolute;
+  inset: 0 0 -8px calc(var(--engine) - 6px);
+  border: solid #C9790B;
+  border-width: 13px 7px 0;
+  border-radius: 9px 9px 0 0;
+  background: linear-gradient(#7A4504, #7A4504) top / 100% 3px no-repeat;
+}
+.hook {
+  position: absolute;
+  top: -15px;
+  left: calc(var(--slot) * (var(--index, 0) + var(--span, 1) / 2) - 13px);
+  width: 24px;
+  height: 34px;
+  background: linear-gradient(#3F4652, #3F4652) 50% 14px / 3px 14px no-repeat, linear-gradient(#7A4504, #7A4504) top / 24px 15px no-repeat;
+}
+.hook::after { position: absolute; bottom: -7px; left: 7px; width: 12px; height: 12px; border: 4px solid #3F4652; border-left-color: transparent; border-radius: 50%; content: ""; }
+
+/* The turntable under the group that turns. */
+.plate {
+  position: absolute;
+  bottom: -17px;
+  left: calc(var(--engine) + var(--slot) * var(--index) - 4px);
+  width: calc(var(--slot) * var(--span) + 4px);
+  height: 26px;
+  border: 4px solid #8A4504;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, #FFD447 0 12px, #F0B43A 12px 24px);
+}
+
+/* --- The yard with sidings: departure, sidings, arrivals --- */
+.shunt {
+  --engine: min(84px, 22cqw);
+  --slot: min(62px, (100cqw - var(--engine)) / var(--count));
+  --row: 74px;
+  --top: 32px;
+  position: relative;
+  width: 100%;
+  height: calc(var(--row) * 3 + var(--top));
+  container-type: inline-size;
+}
+
+.track { position: absolute; left: 0; width: 100cqw; height: calc(var(--row) - 6px); border-radius: 14px; }
+.track::before { inset: auto 0 0; height: 13px; border-top-width: 4px; border-radius: 0 0 4px 4px; }
+button.track { cursor: pointer; }
+button.track[aria-disabled="true"] { cursor: default; }
+.track[data-track="train"] { top: var(--top); }
+.track[data-track="arriving"] { top: calc(var(--row) * 2 + var(--top)); }
+.track[data-track="siding"] { top: calc(var(--row) + var(--top)); left: calc(var(--from) + 3px); width: calc(var(--wide) - 6px); border: 3px dashed rgb(63 47 30 / 45%); background: rgb(255 253 245 / 45%); }
+/* The closed end of a siding. */
+.track[data-track="siding"]::after { position: absolute; right: -3px; bottom: -3px; width: 9px; height: 44px; border-radius: 4px; background: repeating-linear-gradient(#D8402F 0 9px, #FFFDF5 9px 18px); content: ""; }
+.track[data-puzzle-over] { outline: none; background: rgb(110 219 151 / 60%); }
+.track:focus-visible { outline: 3px solid var(--ink-forest); outline-offset: -1px; }
+.trackName { position: absolute; top: 3px; left: 8px; color: #3F2F1E; font: 700 14px/1.2 var(--font-display); }
+
+.shuntEngine { position: absolute; top: calc(var(--top) + var(--row) - 6px - 11px); left: 0; width: var(--engine); translate: 0 -100%; pointer-events: none; }
+.shuntEngine .kiko { bottom: 80%; width: 54%; }
+
+.shunt .car { bottom: auto; width: calc(var(--slot) - 3px); height: calc(var(--row) - 25px); gap: 1px; }
+.shunt .car .icon { max-width: 32px; }
+.shunt .car:has(.weight) .icon { max-width: 24px; }
+.shunt .car::after { height: 12px; }
+.shunt .weight { height: 18px; font-size: 14px; }
+.shunt .car[data-track="train"] { top: calc(var(--top) + 1px); left: calc(var(--engine) + var(--slot) * var(--index)); }
+.shunt .car[data-track="arriving"] { top: calc(var(--row) * 2 + var(--top) + 1px); left: calc(6px + var(--slot) * var(--index)); }
+.shunt .car[data-track="siding"] { top: calc(var(--row) + var(--top) + 1px); left: calc(var(--end) - 12px - var(--slot) * (var(--index) + 1)); }
+.shunt .car[data-blocked] { filter: saturate(.75) brightness(.95); }
+.shunt .car[data-lifted] { transform: translateY(-7px); }
+
+@media (max-width: 400px) {
+  .clues[data-many] { grid-template-columns: auto auto; }
+  .clues[data-many] li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .clues[data-many] .clueIcon { width: 22px; height: 22px; }
+  .clues[data-many] { font-size: 13px; }
+}
+
+@media (max-height: 700px) {
+  .stage { gap: 8px; }
+  .train { height: 124px; }
+  .train[data-move="any"] { height: 142px; }
+  .shunt { --row: 58px; --top: 18px; }
+  .shuntEngine .kiko { width: 42%; }
+  .clues { grid-template-columns: auto auto; gap: 3px 5px; }
+  .clues li { min-height: 27px; padding-inline: 6px; }
+  .clueIcon { width: 21px; height: 21px; }
+  .clues { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .car { transition: left 340ms cubic-bezier(.34, 1.3, .64, 1), top 340ms ease, transform 140ms ease; }
+  .hook { transition: left 260ms ease; }
+  .car[data-hop="odd"] { animation: hop-odd 340ms ease-in-out; }
+  .car[data-hop="even"] { animation: hop-even 340ms ease-in-out; }
+  .plate { transition: left 200ms ease, width 200ms ease; }
+  /* Out on the left, back in on the right. */
+  .train[data-leaving] { animation: ride 2000ms ease-in-out 400ms; }
+  .shunt[data-leaving] :is(.shuntEngine, .car) { animation: ride 2000ms ease-in-out 400ms; }
+}
+
+/* Two names, so the hop starts again on every move. */
+@keyframes hop-odd { 50% { transform: translateY(var(--hop)); } }
+@keyframes hop-even { 50% { transform: translateY(var(--hop)); } }
+
+@keyframes ride {
+  48% { transform: translateX(-105cqw); }
+  48.01% { transform: translateX(105cqw); }
+  100% { transform: none; }
+}

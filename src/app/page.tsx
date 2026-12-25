@@ -47,7 +47,7 @@ export default async function HomePage() {
     [
       "Cocok untuk anak usia berapa?",
       <>
-        <strong>Ideal untuk usia 5–10 tahun</strong> (TK B hingga SD kelas 4), dengan tantangan hingga <strong>usia 12 tahun</strong>. Di awal, anak memilih umurnya supaya mulai dari level yang pas. Petunjuk Bab 1 di semua dunia dibacakan Kiko, jadi anak yang belum lancar membaca tetap bisa ikut. Bab 5–8 dan Dunia Tantangan mengajak anak SD kelas atas mencoba logika <em>AND/OR/NOT</em>, aljabar ringan, strategi graf, dan teori permainan.
+        <strong>Ideal untuk usia 5–10 tahun</strong> (TK B hingga SD kelas 4), dengan tantangan hingga <strong>usia 12 tahun</strong>. Di awal, anak memilih umurnya: 5–6, 7–8, atau 9 tahun ke atas. Soal di semua dunia dan bantuan Kiko mengikuti umur itu, dan umurnya bisa diganti kapan saja tanpa kehilangan bintang. Petunjuk Bab 1 di semua dunia bisa dibacakan Kiko, jadi anak yang belum lancar membaca tetap bisa ikut. Bab 5–8 dan Dunia Tantangan mengajak anak SD kelas atas mencoba logika <em>AND/OR/NOT</em>, aljabar ringan, strategi graf, dan teori permainan.
       </>,
     ],
     ["Apakah harus download di Play Store atau App Store?", "Tidak perlu. Logiko langsung bisa dimainkan dari browser HP dan bisa disimpan ke layar utama sebagai aplikasi web (PWA). Setelah akses offline siap, anak bisa bermain tanpa internet."],

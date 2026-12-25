@@ -13,7 +13,7 @@ function completed(overrides: Partial<Record<GameModuleId, number[]>> = {}) {
   return Object.fromEntries(GAME_MODULE_IDS.map((id) => [id, overrides[id] ?? []])) as Record<GameModuleId, number[]>;
 }
 
-const WORLDS = GAME_MODULE_IDS.map((id) => ({ id, title: id, levelIds: GAME_LEVEL_IDS[id]! }));
+const WORLDS = GAME_MODULE_IDS.map((id) => ({ id, title: id, levelIds: GAME_LEVEL_IDS[id] }));
 
 function rewards(totalStars: number, previousStars: number, earnedStars: 1 | 2 | 3, completedInWorld: number[], level: number) {
   return getLevelRewards({ totalStars, previousStars, earnedStars, completedInWorld, level });
@@ -28,11 +28,11 @@ describe("Kiko's sticker album", () => {
   );
 
   it("has a sticker for every chapter of every world, plus one for its free levels", () => {
-    const album = getStickerAlbum(0, completed({ maze: consecutiveLevels(26), rainbow: [1, 2, 3, 4, 5] }), WORLDS);
+    const album = getStickerAlbum(0, completed({ maze: consecutiveLevels(26), garden: [1, 2, 3, 4, 5] }), WORLDS);
     const maze = album.worlds.find(({ id }) => id === "maze")!;
     expect(maze.started).toBe(false);
     expect(maze.chapters).toEqual([false, true, false, false, false, false, false, false]);
-    expect(album.worlds.find(({ id }) => id === "rainbow")).toMatchObject({ started: true, chapters: [false] });
+    expect(album.worlds.find(({ id }) => id === "garden")).toMatchObject({ started: true, chapters: Array(8).fill(false) });
     expect(album.unlockedCount).toBe(2);
     for (const { chapters } of album.worlds) expect(chapters.length).toBeLessThanOrEqual(CHAPTER_STORIES.length);
   });

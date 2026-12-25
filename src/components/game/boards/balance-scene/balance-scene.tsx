@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { ScenePhase } from "@/hooks/use-scene-phase";
 import { otherSide, weigh, type BalanceBlock, type BalanceMove, type BlockRef, type Side } from "@/lib/balance-rules";
 import type { BalanceLevelConfig, LevelStars } from "@/lib/game-types";
 import { GameAssetIcon, getGameAssetLabel } from "../../assets";
 import { CountDots } from "../../count-dots";
-import { DressedKiko } from "../../dressed-kiko";
-import type { KikoPose } from "../../kiko-mascot";
-import { PuzzleDragArea } from "../challenges/puzzle-drag-area";
-import { SceneChip, SceneInfo, SceneResult, SceneStatus, SceneTray } from "../scene/scene-parts";
+import { SceneChip, SceneFrame, SceneKiko, SceneTray } from "../scene";
 import styles from "./balance-scene.module.css";
 
-const POSES: Record<ScenePhase, KikoPose> = { playing: "berpikir", wrong: "kaget", solved: "merayakan", arrived: "merayakan" };
 const FRUIT = { left: "🍎", right: "🍊", choice: "🍐" } as const;
 const SIDE_NAME: Record<Side, string> = { left: "kiri", right: "kanan" };
 
@@ -46,23 +42,6 @@ function Weight({ value, fruit, dots }: { value: number; fruit: string; dots?: b
   );
 }
 
-function Orchard() {
-  return (
-    <svg className={styles.orchard} viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 120Q80 30 170 104T390 70V300H0Z" fill="#9AD8A4" opacity=".65" />
-      <path d="M0 190Q110 120 220 176T390 160V300H0Z" fill="#7ED08B" />
-      {[[34, 150], [96, 176], [300, 150], [356, 172]].map(([x, y]) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <path d="M-4 0H4V34H-4Z" fill="#8C531E" />
-          <ellipse cy="-14" rx="25" ry="26" fill="#4FAF63" />
-          <g fill="#F0564A"><circle cx="-10" cy="-20" r="3.5" /><circle cx="8" cy="-26" r="3.5" /><circle cx="3" cy="-6" r="3.5" /><circle cx="-12" cy="-3" r="3.5" /></g>
-        </g>
-      ))}
-      <path d="M0 232Q100 204 210 228T390 220V300H0Z" fill="#62BF72" />
-    </svg>
-  );
-}
-
 /** Full-screen scale: every block that lands tips it, so a wrong answer shows what was wrong. */
 export function BalanceScene({
   level, move, phase, starsEarned, onNext, onTap, onPlace, onRemove, onMoveBlock, onSwapBlock,
@@ -72,10 +51,6 @@ export function BalanceScene({
   /** Swap levels: the child may pick the new block before the old one. */
   const [heldChoice, setHeldChoice] = useState<number | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
-
-  useEffect(() => {
-    for (const pose of ["kaget", "merayakan"]) new Image().src = `/mascots/kiko/kiko-${pose}.webp`;
-  }, []);
 
   const playing = phase === "playing";
   const isWrong = phase === "wrong";
@@ -99,7 +74,7 @@ export function BalanceScene({
   }
 
   function describeTask() {
-    if (mode === "mystery") return `Berapa berat ${mystery}?`;
+    if (mode === "mystery") return `Berapa berat ${level.mysteryCount ? "satu " : ""}${mystery}?`;
     if (mode === "move") return "Pindahkan satu balok ke sisi lain";
     if (heldChoice !== null) return `Ketuk balok yang mau diganti dengan ${heldChoice}`;
     if (mode === "replace") return isHeld ? "Pilih balok penggantinya" : "Ketuk balok yang mau diganti";
@@ -230,67 +205,61 @@ export function BalanceScene({
   ));
 
   return (
-    <PuzzleDragArea
+    <SceneFrame
+      world="balance"
+      state={{ phase, starsEarned, onNext }}
       className={styles.scene}
-      ghostClassName={styles.ghost}
-      onDragPreview={setDragged}
-      onDrop={drop}
-      preview={(item) => {
-        if (item.startsWith("choice:")) return <Weight value={choices[Number(item.slice(7))]} fruit={FRUIT.choice} dots={beginner} />;
-        const { side, index } = readBlock(item);
-        return <Weight value={(side === "left" ? level.left : level.rightFixed)[index]} fruit={FRUIT[side]} dots={beginner} />;
+      stage={{ className: styles.stage }}
+      drag={{
+        ghostClassName: styles.ghost,
+        onDragPreview: setDragged,
+        onDrop: drop,
+        preview: (item) => {
+          if (item.startsWith("choice:")) return <Weight value={choices[Number(item.slice(7))]} fruit={FRUIT.choice} dots={beginner} />;
+          const { side, index } = readBlock(item);
+          return <Weight value={(side === "left" ? level.left : level.rightFixed)[index]} fruit={FRUIT[side]} dots={beginner} />;
+        },
       }}
-    >
-      {mode === "two-scales" && clueScale ? (
-        <SceneInfo>
-          <SceneChip icon="🔎">
-            <span className={styles.clue}>{renderClue(clueScale.left)}<b>=</b>{renderClue(clueScale.right)}</span>
-          </SceneChip>
-        </SceneInfo>
+      info={clueScale ? (
+        <SceneChip icon="🔎">
+          <span className={styles.clue}>{renderClue(clueScale.left)}<b>=</b>{renderClue(clueScale.right)}</span>
+        </SceneChip>
       ) : null}
-
-      <div className={styles.stage}>
-        <Orchard />
-        <div
-          className={styles.scale}
-          data-balance-arena
-          data-balanced={isBalanced ? "" : undefined}
-          data-kiko-clue="scale"
-          style={{ "--angle": `${angle}deg` } as CSSProperties}
-        >
-          <div className={styles.post} aria-hidden="true" />
-          <div className={styles.beam} aria-hidden="true" />
-          <div className={styles.pivot} aria-hidden="true">{isBalanced ? "=" : null}</div>
-          <div className={styles.pans}>{renderPan("left")}{renderPan("right")}</div>
-        </div>
-        <div className={styles.kiko} data-state={isBalanced ? "happy" : phase} aria-hidden="true">
-          <DressedKiko pose={POSES[phase]} size={104} className="size-full!" />
-        </div>
+      controls={mode === "move" ? null : (
+        <SceneTray>
+          {choices.map((choice, index) => (
+            <button
+              key={choice}
+              type="button"
+              className={`${styles.weight} ${styles.choice}`}
+              data-kiko-target={`weight-${choice}`}
+              data-puzzle-drag={playing ? `choice:${index}` : undefined}
+              data-dragged={dragged === `choice:${index}` ? "" : undefined}
+              aria-label={`Pilih angka ${choice}`}
+              aria-disabled={!playing}
+              aria-pressed={canSwap ? playing && heldChoice === choice : undefined}
+              onClick={() => choose(choice)}
+            >
+              <Weight value={choice} fruit={FRUIT.choice} dots={beginner} />
+            </button>
+          ))}
+        </SceneTray>
+      )}
+      status={isBalanced ? "Pas! Kiri dan kanan sama berat." : isWrong ? describeMistake() : describeTask()}
+    >
+      <div
+        className={styles.scale}
+        data-balance-arena
+        data-balanced={isBalanced ? "" : undefined}
+        data-kiko-clue="scale"
+        style={{ "--angle": `${angle}deg` } as CSSProperties}
+      >
+        <div className={styles.post} aria-hidden="true" />
+        <div className={styles.beam} aria-hidden="true" />
+        <div className={styles.pivot} aria-hidden="true">{isBalanced ? "=" : null}</div>
+        <div className={styles.pans}>{renderPan("left")}{renderPan("right")}</div>
       </div>
-
-      <div className={styles.counter}>
-        {phase === "arrived" && starsEarned !== null ? <SceneResult stars={starsEarned} onNext={onNext} /> : mode === "move" ? null : (
-          <SceneTray>
-            {choices.map((choice, index) => (
-              <button
-                key={choice}
-                type="button"
-                className={`${styles.weight} ${styles.choice}`}
-                data-kiko-target={`weight-${choice}`}
-                data-puzzle-drag={playing ? `choice:${index}` : undefined}
-                data-dragged={dragged === `choice:${index}` ? "" : undefined}
-                aria-label={`Pilih angka ${choice}`}
-                aria-disabled={!playing}
-                aria-pressed={canSwap ? playing && heldChoice === choice : undefined}
-                onClick={() => choose(choice)}
-              >
-                <Weight value={choice} fruit={FRUIT.choice} dots={beginner} />
-              </button>
-            ))}
-          </SceneTray>
-        )}
-        <SceneStatus wrong={isWrong}>{isBalanced ? "Pas! Kiri dan kanan sama berat." : isWrong ? describeMistake() : describeTask()}</SceneStatus>
-      </div>
-    </PuzzleDragArea>
+      <SceneKiko phase={phase} className={styles.kiko} />
+    </SceneFrame>
   );
 }

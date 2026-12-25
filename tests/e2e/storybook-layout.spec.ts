@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("hub Storybook memakai kanvas prototipe dan menampilkan tujuan bermain aktual", async ({ page }) => {
+test("peta dunia memenuhi layar dan menampilkan tujuan bermain aktual", async ({ page }) => {
   await page.setViewportSize({ width: 374, height: 750 });
   await page.route("**/api/entitlements/me", (route) => route.fulfill({
     json: { authenticated: false, hasActiveEntitlement: false, planType: null },
@@ -11,6 +11,7 @@ test("hub Storybook memakai kanvas prototipe dan menampilkan tujuan bermain aktu
       starsByModule: { balance: { 1: 3, 2: 3, 3: 3 } },
       lastCompletedWorld: "balance",
     }));
+    localStorage.setItem("logika_age_group_v1", "7-8");
   });
 
   await page.goto("/play");
@@ -18,14 +19,18 @@ test("hub Storybook memakai kanvas prototipe dan menampilkan tujuan bermain aktu
   const cta = page.getByRole("link", { name: "Lanjut Main", exact: true });
   await expect(cta).toContainText("Timbangan · Lv 4");
   await expect(cta).toHaveAttribute("href", "/play/balance");
-  const cards = worlds.getByRole("tabpanel").getByRole("link");
-  await expect(cards).toHaveCount(6);
+  const cards = worlds.getByRole("link");
+  await expect(cards).toHaveCount(12);
   await expect(cards.nth(0)).toHaveAccessibleName(/Timbangan Ajaib/);
   await expect(cards.nth(1)).toHaveAccessibleName(/Jembatan Pola/);
   await expect(cards.nth(2)).toHaveAccessibleName(/Target Angka/);
-  expect((await worlds.boundingBox())?.width).toBeCloseTo(346, 0);
-  expect((await cta.boundingBox())?.width).toBeCloseTo(312, 0);
-  expect((await cta.boundingBox())?.height).toBeCloseTo(48, 0);
+  await expect(worlds.locator("[aria-current=step]")).toHaveAccessibleName(/Timbangan Ajaib/);
+  expect((await worlds.boundingBox())?.width).toBe(374);
+  const play = (await cta.boundingBox())!;
+  expect(play.height).toBeGreaterThanOrEqual(64);
+  // The play button stays under the thumb while the map scrolls.
+  await cards.nth(11).scrollIntoViewIfNeeded();
+  expect((await cta.boundingBox())!.y).toBeCloseTo(play.y, 0);
 
   await cta.click();
   const menu = page.getByRole("link", { name: "Kembali ke Menu" });
@@ -54,7 +59,7 @@ test("kemenangan dan papan Timbangan punya ruang di sekitar isi dan kontrol", as
     }));
   });
   await page.goto("/play/balance");
-  await page.getByRole("button", { name: "Pilih angka 8", exact: true }).click();
+  await page.getByRole("button", { name: "Pilih angka 5", exact: true }).click();
   const win = page.getByRole("dialog", { name: /Timbangan Seimbang/ });
   await expect(win.getByRole("img", { name: "Mendapatkan 3 bintang" }).locator('img[src$=".webp"]')).toHaveCount(3);
   const next = win.getByRole("button", { name: "Lanjut ke Level 5" });
@@ -67,35 +72,37 @@ test("kemenangan dan papan Timbangan punya ruang di sekitar isi dan kontrol", as
   expect(card.y + card.height - replayBox.y - replayBox.height).toBeGreaterThanOrEqual(19);
 
   await next.click();
-  await expect(page.getByRole("heading", { name: "Timbangan 14" })).toBeVisible();
-  const hint = page.getByText("Jumlah di kiri adalah 14. Tambahkan balok ke 5 agar seimbang!");
+  await expect(page.getByRole("heading", { name: "Sedikit Lagi" })).toBeVisible();
+  const hint = page.getByText("Sisi kiri beratnya 16, sisi kanan baru 7. Kurang berapa?");
   expect(await hint.evaluate(el => getComputedStyle(el.parentElement!).paddingInlineStart)).toBe("14px");
   const weight = page.locator("[data-balance-weights] > div > *").first();
   await expect(weight).toBeVisible();
   expect((await weight.boundingBox())!.height).toBeGreaterThanOrEqual(54);
 });
 
-test("rel kereta dapat digulir tanpa menggeser halaman di layar sempit", async ({ page }) => {
+test("kereta tujuh gerbong muat di layar sempit tanpa digulir ke samping", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 681 });
+  await page.route("**/api/entitlements/me", (route) => route.fulfill({
+    json: { authenticated: true, hasActiveEntitlement: true, planType: null },
+  }));
   await page.addInitScript(() => {
+    localStorage.setItem("logika_age_group_v1", "9+");
     localStorage.setItem("logika_anak_progress_v1", JSON.stringify({
-      completed: { trains: [1, 2, 3, 4] },
+      completed: { trains: Array.from({ length: 49 }, (_, index) => index + 1) },
     }));
   });
   await page.goto("/play/trains");
-  await expect(page.getByRole("heading", { name: "Lima Gerbong Pulang" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stasiun Dermaga Terakhir" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 
-  const track = page.getByRole("region", { name: "Rel gerbongmu" });
-  await expect(track).toBeVisible();
-  expect(await page.evaluate(() => {
-    const { clientWidth, scrollWidth } = document.documentElement;
-    return scrollWidth - clientWidth;
-  })).toBe(0);
-  expect(await track.evaluate((element) => element.scrollWidth)).toBeGreaterThan(
-    await track.evaluate((element) => element.clientWidth),
-  );
-  await track.focus();
-  await expect(track).toBeFocused();
+  const boxes = [...await page.getByRole("button", { name: /^Gerbong/ }).all(), ...await page.getByRole("region", { name: "Urutan Tujuan" }).getByRole("listitem").all()];
+  expect(boxes.length).toBeGreaterThanOrEqual(14);
+  for (const box of boxes) {
+    const { x, width } = (await box.boundingBox())!;
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(320);
+    expect(width).toBeGreaterThanOrEqual(24);
+  }
 });
 
 test("semua ubin Timbangan terlihat saat piringan miring dan jawaban berubah", async ({ page }) => {
@@ -111,7 +118,7 @@ test("semua ubin Timbangan terlihat saat piringan miring dan jawaban berubah", a
   });
 
   await page.goto("/play/balance");
-  await expect(page.getByRole("heading", { name: "Tebak Tanpa Jumlah" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bekal Piknik" })).toBeVisible();
   const arena = page.locator("[data-balance-arena]");
 
   async function checkPanBounds(count: number) {
@@ -130,10 +137,10 @@ test("semua ubin Timbangan terlihat saat piringan miring dan jawaban berubah", a
 
   for (const width of [419, 320]) {
     await page.setViewportSize({ width, height: 681 });
-    await checkPanBounds(5);
-    await page.getByRole("button", { name: "Pilih angka 8", exact: true }).click();
+    await checkPanBounds(6);
+    await page.getByRole("button", { name: "Pilih angka 17", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("terlalu");
-    await checkPanBounds(5);
+    await checkPanBounds(6);
     // The wrong block falls off by itself.
     await expect(page.getByRole("status")).toHaveText("Seret atau ketuk balok ke timbangan");
   }

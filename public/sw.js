@@ -1,8 +1,10 @@
-const CACHE_NAME = "logika-anak-v11";
+const CACHE_NAME = "logika-anak-v13";
 const STORYBOOK_ICON_DIR = "/icons/game/storybook/";
 const NARRATION_DIR = "/audio/narration/";
+// The story drawings are many. Each one is stored when it is first shown.
+const STORY_ART_DIR = "/images/story/";
 const ILLUSTRATED_WORLDS = ["balance", "pattern", "target", "maze", "sorting", "story"];
-const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "rainbow", "stars"];
+const GAME_WORLDS = [...ILLUSTRATED_WORLDS, "detective", "shapes", "machine", "trains", "garden", "stars"];
 const PLAY_ROUTES = new Set([
   "/play",
   ...GAME_WORLDS.map((world) => "/play/" + world),
@@ -33,7 +35,7 @@ const GAME_ASSET_SET = new Set(GAME_ASSETS);
 const PRECACHE_URLS = [...PLAY_ROUTES, ...GAME_ASSETS];
 
 // Paid clips are stored later, so free players do not download them.
-const FREE_NARRATION = /(?:-(?:[1-5]|panduan-\d+)|\/umur)\.mp3$/;
+const FREE_NARRATION = /(?:-(?:[1-5]|panduan-\d+)(?:-usia\d)?|\/umur)\.mp3$/;
 
 async function listNarration() {
   const manifest = await fetch(NARRATION_DIR + "manifest.json", { cache: "reload" })
@@ -46,7 +48,8 @@ self.addEventListener("message", (event) => {
   if (event.data?.type !== "save-narration") return;
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const queue = await listNarration();
+    // The story cards are many. Each one is stored when it is first heard.
+    const queue = (await listNarration()).filter((url) => !url.startsWith(NARRATION_DIR + "story-card-"));
     async function saveNext() {
       for (let url = queue.shift(); url; url = queue.shift()) {
         try {
@@ -158,6 +161,7 @@ self.addEventListener("fetch", (event) => {
   // Immutable content-hashed Next.js chunks and versioned game assets use cache-first without redundant refetching.
   if (url.pathname.startsWith("/_next/static/") || GAME_ASSET_SET.has(url.pathname) ||
       (url.pathname.startsWith(NARRATION_DIR) && url.pathname.endsWith(".mp3")) ||
+      (url.pathname.startsWith(STORY_ART_DIR) && url.pathname.endsWith(".webp")) ||
       (url.pathname.startsWith(STORYBOOK_ICON_DIR) && url.pathname.endsWith(".webp"))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME).catch(() => undefined);

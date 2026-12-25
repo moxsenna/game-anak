@@ -1,0 +1,25 @@
+.glow, .halo, .lock, .loot > g, .pickup, .gate, .bridge { transform-box: fill-box; transform-origin: center; }
+.number { font: 700 20px/1 var(--font-display); }
+
+.pickup, .pickupGlow { transition: opacity 260ms ease-in 120ms; }
+.pickup[data-taken], .pickupGlow[data-taken] { opacity: 0; }
+.gate { transform-origin: 50% 100%; }
+.gate[data-open] { opacity: 0; transform: scaleY(.12); }
+.bridge[data-fallen] { opacity: 0; }
+.loot > g { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow { animation: glow 1.4s ease-in-out infinite alternate; }
+  .glow[data-open] { animation: burst 700ms ease-out both; }
+  .halo { animation: glow 1.8s ease-in-out infinite alternate; }
+  .pickup { transition: transform 380ms cubic-bezier(.3, 1.6, .5, 1), opacity 200ms ease-in 220ms; }
+  .pickup[data-taken] { transform: translateY(-34px) scale(1.35); }
+  .gate { transition: transform 420ms ease-in, opacity 200ms linear 320ms; }
+  .bridge { transition: transform 520ms ease-in, opacity 420ms ease-in 100ms; }
+  .bridge[data-fallen] { transform: translateY(16px) scale(.55) rotate(9deg); }
+  .loot > g { animation: fly 900ms cubic-bezier(.2, .7, .4, 1) var(--late) both; }
+}
+
+@keyframes glow { from { opacity: .45; transform: scale(.92); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes burst { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
+@keyframes fly { 12% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; transform: translate(var(--fly-x), var(--fly-y)) scale(1.1); } }

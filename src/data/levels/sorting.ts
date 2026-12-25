@@ -1,1152 +1,219 @@
-import type { Shape, ShapeCard, ShapeColor, ShapeSize, SortingLevel } from "@/data/logic-levels";
+import type { SortingLevel } from "@/data/logic-levels";
+import { readPuzzle } from "@/lib/sorting-codes";
 
-const SHAPES: readonly Shape[] = ["lingkaran", "segitiga", "persegi"];
-const COLORS: readonly ShapeColor[] = ["merah", "biru", "hijau"];
-const SIZES: readonly ShapeSize[] = ["kecil", "sedang", "besar"];
+type Version = readonly [code: string, hint?: string];
 
-const SIZE_BINS = [
-  { label: "Kecil", rule: { size: "kecil" } },
-  { label: "Sedang", rule: { size: "sedang" } },
-  { label: "Besar", rule: { size: "besar" } },
-] as const;
-
-const SHAPE_BINS = [
-  { label: "Lingkaran", rule: { shape: "lingkaran" } },
-  { label: "Segitiga", rule: { shape: "segitiga" } },
-  { label: "Persegi", rule: { shape: "persegi" } },
-] as const;
-
-const COLOR_BINS = [
-  { label: "Merah", rule: { color: "merah" } },
-  { label: "Biru", rule: { color: "biru" } },
-  { label: "Hijau", rule: { color: "hijau" } },
-] as const;
-
-const ALL_CARDS_27: ShapeCard[] = SHAPES.flatMap((shape) =>
-  COLORS.flatMap((color) => SIZES.map((size) => ({ shape, color, size }))),
-);
-
-function matches(card: ShapeCard, rule: Partial<ShapeCard>): boolean {
-  return (
-    (!rule.shape || card.shape === rule.shape) &&
-    (!rule.color || card.color === rule.color) &&
-    (!rule.size || card.size === rule.size)
-  );
-}
-
-function matchesOr(card: ShapeCard, rule: Partial<ShapeCard>): boolean {
-  return (
-    (rule.shape !== undefined && card.shape === rule.shape) ||
-    (rule.color !== undefined && card.color === rule.color) ||
-    (rule.size !== undefined && card.size === rule.size)
-  );
-}
-
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function descRule(rule: Partial<ShapeCard>, joiner = " "): string {
-  return [rule.shape, rule.color, rule.size].filter(Boolean).join(joiner);
-}
-
-function pickCards(
-  seed: number,
-  count: number,
-  predicate: (c: ShapeCard) => boolean,
-  withSize: boolean,
-): ShapeCard[] {
-  const pool = withSize
-    ? ALL_CARDS_27
-    : SHAPES.flatMap((shape) => COLORS.map((color) => ({ shape, color })));
-  const yes = pool.filter(predicate);
-  const no = pool.filter((c) => !predicate(c));
-  const result: ShapeCard[] = [];
-  const targetYes = Math.max(2, Math.floor(count / 2));
-  for (let i = 0; i < count; i++) {
-    const useYes = i % 2 === 0 ? result.filter(predicate).length < targetYes : false;
-    if (useYes) {
-      result.push(yes[(seed * 3 + i * 5) % yes.length]);
-    } else if (result.filter((c) => !predicate(c)).length < count - targetYes) {
-      result.push(no[(seed * 7 + i * 11) % no.length]);
-    } else {
-      result.push(yes[(seed * 5 + i * 3) % yes.length]);
-    }
-  }
-  return result;
-}
-
-function countForPos(pos: number): number {
-  if (pos <= 5) return 5;
-  if (pos <= 10) return 5 + (pos % 2);
-  if (pos <= 15) return 6;
-  if (pos <= 20) return 7;
-  if (pos <= 24) return 5 + (pos % 2);
-  return 8;
-}
-
-// Bab 3 (51-75): Penuhi dua syarat sekaligus (AND)
-function buildBab3And(): SortingLevel[] {
-  const rules: Partial<ShapeCard>[] = [
-    { shape: "persegi", color: "biru" },
-    { shape: "lingkaran", color: "merah" },
-    { shape: "segitiga", color: "hijau" },
-    { shape: "lingkaran", color: "biru" },
-    { shape: "persegi", color: "merah" },
-    { shape: "segitiga", color: "biru" },
-    { shape: "lingkaran", color: "hijau" },
-    { shape: "persegi", color: "hijau" },
-    { shape: "segitiga", color: "merah" },
-    { shape: "lingkaran", size: "kecil" },
-    { shape: "persegi", size: "besar" },
-    { shape: "segitiga", size: "sedang" },
-    { color: "merah", size: "besar" },
-    { color: "biru", size: "kecil" },
-    { color: "hijau", size: "sedang" },
-    { shape: "persegi", color: "biru" },
-    { shape: "lingkaran", size: "besar" },
-    { color: "merah", size: "kecil" },
-    { shape: "segitiga", color: "hijau" },
-    { shape: "persegi", size: "kecil" },
-    { shape: "lingkaran", color: "biru" },
-    { color: "hijau", size: "besar" },
-    { shape: "segitiga", size: "besar" },
-    { shape: "persegi", color: "merah" },
-    { shape: "lingkaran", color: "hijau" },
-  ];
-  return rules.map((rule, i) => {
-    const id = 51 + i;
-    const pos = i + 1;
-    const withSize = rule.size !== undefined;
-    const label = cap(descRule(rule));
-    const title =
-      pos === 1
-        ? `Bab 3: ${label}`
-        : pos === 25
-          ? `Ujian Bab 3: ${label}`
-          : `Dua Syarat: ${label}`;
-    const hint =
-      pos === 1
-        ? `Kartu harus memenuhi dua syarat sekaligus: ${descRule(rule, " dan ")}.`
-        : pos === 25
-          ? `Tantangan akhir Bab 3! Masukkan hanya kartu ${descRule(rule, " dan ")}.`
-          : `Periksa kedua ciri kartu: harus ${descRule(rule, " dan ")}.`;
-    return {
-      id,
-      mode: "and",
-      title,
-      hint,
-      rule,
-      cards: pickCards(id, countForPos(pos), (c) => matches(c, rule), withSize),
-    };
-  });
-}
-
-// Bab 4 (76-100): Penuhi salah satu syarat (OR)
-function buildBab4Or(): SortingLevel[] {
-  const rules: Partial<ShapeCard>[] = [
-    { shape: "lingkaran", color: "merah" },
-    { shape: "segitiga", color: "biru" },
-    { shape: "persegi", color: "hijau" },
-    { shape: "lingkaran", color: "hijau" },
-    { shape: "segitiga", color: "merah" },
-    { shape: "persegi", color: "biru" },
-    { shape: "lingkaran", color: "biru" },
-    { shape: "segitiga", color: "hijau" },
-    { shape: "persegi", color: "merah" },
-    { shape: "lingkaran", size: "kecil" },
-    { shape: "persegi", size: "besar" },
-    { color: "merah", size: "kecil" },
-    { color: "biru", size: "besar" },
-    { shape: "segitiga", size: "sedang" },
-    { color: "hijau", size: "kecil" },
-    { shape: "lingkaran", color: "merah" },
-    { shape: "persegi", size: "sedang" },
-    { color: "biru", size: "sedang" },
-    { shape: "segitiga", color: "merah" },
-    { shape: "lingkaran", size: "besar" },
-    { shape: "persegi", color: "hijau" },
-    { color: "merah", size: "besar" },
-    { shape: "segitiga", size: "kecil" },
-    { shape: "lingkaran", color: "biru" },
-    { shape: "persegi", color: "merah" },
-  ];
-  return rules.map((rule, i) => {
-    const id = 76 + i;
-    const pos = i + 1;
-    const withSize = rule.size !== undefined;
-    const label = cap(descRule(rule, " atau "));
-    const title =
-      pos === 1
-        ? `Bab 4: ${label}`
-        : pos === 25
-          ? `Ujian Bab 4: ${label}`
-          : `Salah Satu: ${label}`;
-    const hint =
-      pos === 1
-        ? `Kartu masuk jika ${descRule(rule, " atau ")}. Jika memenuhi keduanya, tetap masuk!`
-        : pos === 25
-          ? `Tantangan akhir Bab 4! Pilih kartu ${descRule(rule, " atau ")}.`
-          : `Cukup penuhi salah satu: ${descRule(rule, " atau ")}.`;
-    return {
-      id,
-      mode: "or",
-      title,
-      hint,
-      rule,
-      cards: pickCards(id, countForPos(pos), (c) => matchesOr(c, rule), withSize),
-    };
-  });
-}
-
-// Bab 5 (101-125): Ikuti pengecualian (NOT)
-function buildBab5Not(): SortingLevel[] {
-  const pairs: { rule: Partial<ShapeCard>; excludeRule: Partial<ShapeCard> }[] = [
-    { rule: { shape: "lingkaran" }, excludeRule: { size: "kecil" } },
-    { rule: { shape: "persegi" }, excludeRule: { color: "merah" } },
-    { rule: { color: "biru" }, excludeRule: { shape: "segitiga" } },
-    { rule: { shape: "segitiga" }, excludeRule: { size: "besar" } },
-    { rule: { color: "hijau" }, excludeRule: { shape: "persegi" } },
-    { rule: { shape: "lingkaran" }, excludeRule: { color: "biru" } },
-    { rule: { color: "merah" }, excludeRule: { size: "kecil" } },
-    { rule: { shape: "persegi" }, excludeRule: { size: "sedang" } },
-    { rule: { color: "biru" }, excludeRule: { size: "besar" } },
-    { rule: { shape: "segitiga" }, excludeRule: { color: "hijau" } },
-    { rule: { color: "hijau" }, excludeRule: { size: "kecil" } },
-    { rule: { shape: "lingkaran" }, excludeRule: { size: "besar" } },
-    { rule: { color: "merah" }, excludeRule: { shape: "lingkaran" } },
-    { rule: { shape: "persegi" }, excludeRule: { color: "hijau" } },
-    { rule: { color: "biru" }, excludeRule: { size: "sedang" } },
-    { rule: { shape: "segitiga" }, excludeRule: { color: "merah" } },
-    { rule: { color: "hijau" }, excludeRule: { size: "besar" } },
-    { rule: { shape: "lingkaran" }, excludeRule: { color: "hijau" } },
-    { rule: { shape: "persegi" }, excludeRule: { size: "kecil" } },
-    { rule: { color: "merah" }, excludeRule: { size: "besar" } },
-    { rule: { shape: "segitiga" }, excludeRule: { size: "kecil" } },
-    { rule: { color: "biru" }, excludeRule: { shape: "persegi" } },
-    { rule: { color: "hijau" }, excludeRule: { shape: "lingkaran" } },
-    { rule: { shape: "persegi" }, excludeRule: { color: "biru" } },
-    { rule: { shape: "lingkaran" }, excludeRule: { size: "sedang" } },
-  ];
-  return pairs.map(({ rule, excludeRule }, i) => {
-    const id = 101 + i;
-    const pos = i + 1;
-    const withSize = rule.size !== undefined || excludeRule.size !== undefined;
-    const ruleDesc = descRule(rule);
-    const excDesc = descRule(excludeRule);
-    const title =
-      pos === 1
-        ? `Bab 5: ${cap(ruleDesc)} Kecuali ${cap(excDesc)}`
-        : pos === 25
-          ? `Ujian Bab 5: Kecuali ${cap(excDesc)}`
-          : `Kecuali ${cap(excDesc)}`;
-    const hint =
-      pos === 1
-        ? `Masukkan semua ${ruleDesc}, KECUALI yang ${excDesc}!`
-        : pos === 25
-          ? `Tantangan akhir Bab 5! Pilih ${ruleDesc}, tapi tolak yang ${excDesc}.`
-          : `Semua ${ruleDesc} masuk, asal tidak ${excDesc}.`;
-    const pred = (c: ShapeCard) => matches(c, rule) && !matches(c, excludeRule);
-    const cards = pickCards(id, countForPos(pos), pred, withSize);
-    // Ensure at least 1 excluded card appears so the exception actually matters
-    const excluded = ALL_CARDS_27.find((c) => matches(c, rule) && matches(c, excludeRule));
-    if (excluded) {
-      cards[cards.length - 1] = withSize ? excluded : { shape: excluded.shape, color: excluded.color };
-    }
-    return {
-      id,
-      mode: "not",
-      title,
-      hint,
-      rule,
-      excludeRule,
-      cards,
-    };
-  });
-}
-
-// Bab 6 (126-150): Pilah dalam dua tahap (two-stage)
-function buildBab6TwoStage(): SortingLevel[] {
-  const stagePairs = [
-    { bins: SHAPE_BINS, stageTwoBins: SIZE_BINS, desc: "bentuk lalu ukuran" },
-    { bins: COLOR_BINS, stageTwoBins: SIZE_BINS, desc: "warna lalu ukuran" },
-    { bins: SHAPE_BINS, stageTwoBins: COLOR_BINS, desc: "bentuk lalu warna" },
-    { bins: SIZE_BINS, stageTwoBins: SHAPE_BINS, desc: "ukuran lalu bentuk" },
-    { bins: COLOR_BINS, stageTwoBins: SHAPE_BINS, desc: "warna lalu bentuk" },
-  ];
-  return Array.from({ length: 25 }, (_, i) => {
-    const id = 126 + i;
-    const pos = i + 1;
-    const pair = stagePairs[i % stagePairs.length];
-    const count = Math.min(7, countForPos(pos));
-    const cards: ShapeCard[] = Array.from({ length: count }, (_, j) => {
-      return ALL_CARDS_27[(id * 5 + j * 7) % ALL_CARDS_27.length];
-    });
-    const title =
-      pos === 1
-        ? "Bab 6: Pilah Dua Tahap"
-        : pos === 25
-          ? "Ujian Bab 6: Dua Tahap"
-          : `Dua Tahap: ${cap(pair.desc)}`;
-    const hint =
-      pos === 1
-        ? `Pilah tiap kartu dalam dua langkah: pilih ${pair.desc}!`
-        : pos === 25
-          ? `Tantangan akhir Bab 6! Pilah 7 kartu berdasarkan ${pair.desc}.`
-          : `Langkah 1 lalu langkah 2: pilah berdasarkan ${pair.desc}.`;
-    return {
-      id,
-      mode: "two-stage",
-      title,
-      hint,
-      rule: {},
-      bins: pair.bins,
-      stageTwoBins: pair.stageTwoBins,
-      cards,
-    };
-  });
-}
-
-// Bab 7 (151-175): Periksa hasil pemilahan (fix-wrong)
-function buildBab7FixWrong(): SortingLevel[] {
-  const binSets = [
-    { bins: SHAPE_BINS, desc: "bentuknya" },
-    { bins: COLOR_BINS, desc: "warnanya" },
-    { bins: SIZE_BINS, desc: "ukurannya" },
-  ];
-  return Array.from({ length: 25 }, (_, i) => {
-    const id = 151 + i;
-    const pos = i + 1;
-    const set = binSets[i % binSets.length];
-    const count = Math.min(7, Math.max(5, countForPos(pos)));
-    const wrongCount = pos <= 5 ? 1 : pos <= 15 ? 2 : 3;
-    const preSorted: { card: ShapeCard; binIndex: number }[] = [];
-    for (let j = 0; j < count; j++) {
-      const card = ALL_CARDS_27[(id * 3 + j * 10) % ALL_CARDS_27.length];
-      const trueBin = set.bins.findIndex((b) => matches(card, b.rule));
-      const isWrong = j < wrongCount;
-      const binIndex = isWrong ? (trueBin + 1 + (j % 2)) % 3 : trueBin;
-      preSorted.push({ card, binIndex });
-    }
-    const title =
-      pos === 1
-        ? "Bab 7: Periksa Kotak"
-        : pos === 25
-          ? "Ujian Bab 7: Rapikan Gudang"
-          : `Perbaiki ${wrongCount} Kartu`;
-    const hint =
-      pos === 1
-        ? `Ada kartu yang salah tempat! Pilih kartunya, lalu pindahkan sesuai ${set.desc}.`
-        : pos === 25
-          ? `Tantangan akhir Bab 7! Temukan ${wrongCount} kartu salah tempat berdasarkan ${set.desc}.`
-          : `Cek semua kotak dan pindahkan kartu yang tidak sesuai ${set.desc}.`;
-    return {
-      id,
-      mode: "fix-wrong",
-      title,
-      hint,
-      rule: {},
-      bins: set.bins,
-      preSorted,
-      cards: preSorted.map((p) => p.card),
-    };
-  });
-}
-
-// Bab 8 (176-200): Simpulkan aturan dari contoh (infer)
-function buildBab8Infer(): SortingLevel[] {
-  const rules: Partial<ShapeCard>[] = [
-    { shape: "lingkaran" },
-    { color: "merah" },
-    { size: "besar" },
-    { shape: "segitiga" },
-    { color: "biru" },
-    { size: "kecil" },
-    { shape: "persegi" },
-    { color: "hijau" },
-    { size: "sedang" },
-    { shape: "lingkaran", color: "biru" },
-    { shape: "persegi", color: "merah" },
-    { shape: "segitiga", color: "hijau" },
-    { shape: "lingkaran", size: "kecil" },
-    { shape: "persegi", size: "besar" },
-    { color: "merah", size: "besar" },
-    { color: "biru", size: "kecil" },
-    { shape: "segitiga", size: "sedang" },
-    { shape: "lingkaran", color: "merah" },
-    { shape: "persegi", color: "hijau" },
-    { color: "hijau", size: "besar" },
-    { shape: "segitiga", color: "biru" },
-    { shape: "lingkaran", size: "besar" },
-    { color: "merah", size: "kecil" },
-    { shape: "persegi", size: "sedang" },
-    { shape: "lingkaran", color: "hijau" },
-  ];
-  return rules.map((rule, i) => {
-    const id = 176 + i;
-    const pos = i + 1;
-    const yesAll = ALL_CARDS_27.filter((c) => matches(c, rule));
-    const noAll = ALL_CARDS_27.filter((c) => !matches(c, rule));
-    const examples: { card: ShapeCard; accepted: boolean }[] = [
-      { card: yesAll[(i * 2) % yesAll.length], accepted: true },
-      { card: yesAll[(i * 2 + 3) % yesAll.length], accepted: true },
-      { card: yesAll[(i * 2 + 5) % yesAll.length], accepted: true },
-      { card: noAll[(i * 3) % noAll.length], accepted: false },
-      { card: noAll[(i * 3 + 4) % noAll.length], accepted: false },
-      { card: noAll[(i * 3 + 7) % noAll.length], accepted: false },
-    ];
-    const title =
-      pos === 1
-        ? "Bab 8: Tebak Aturannya"
-        : pos === 25
-          ? "Ujian Akhir: Master Gudang"
-          : `Detektif Aturan #${pos}`;
-    const hint =
-      pos === 1
-        ? "Lihat contoh kartu yang boleh masuk. Apa persamaannya?"
-        : pos === 25
-          ? "Level 200! Simpulkan aturan tersembunyi dari contoh untuk menyelesaikan seluruh mode."
-          : "Bandingkan contoh kartu yang boleh masuk dengan yang tidak boleh masuk.";
-    return {
-      id,
-      mode: "infer",
-      title,
-      hint,
-      rule,
-      examples,
-      cards: pickCards(id, countForPos(pos), (c) => matches(c, rule), true),
-    };
-  });
-}
-
-
-
-export const SORTING_LEVELS: SortingLevel[] = [
-  // === BAB 1 (Level 1-25): Pilah satu ciri (bentuk atau warna) ===
-  {
-    id: 1,
-    title: "Kotak Lingkaran",
-    hint: "Pilih kotak lingkaran untuk semua kartu bulat.",
-    rule: { shape: "lingkaran" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-    ],
-  },
-  {
-    id: 2,
-    title: "Cari Warna Merah",
-    hint: "Kali ini lihat warnanya. Bentuk apa pun boleh asal merah.",
-    rule: { color: "merah" },
-    cards: [
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "merah" },
-    ],
-  },
-  {
-    id: 3,
-    title: "Kotak Persegi",
-    hint: "Masukkan semua kartu berbentuk persegi ke kotak.",
-    rule: { shape: "persegi" },
-    cards: [
-      { shape: "persegi", color: "hijau" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 4,
-    title: "Semua Segitiga",
-    hint: "Pilih kotak segitiga untuk kartu bersudut tiga.",
-    rule: { shape: "segitiga" },
-    cards: [
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 5,
-    title: "Warna Hijau Daun",
-    hint: "Pilih semua kartu yang berwarna hijau, bentuk bebas.",
-    rule: { color: "hijau" },
-    cards: [
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "lingkaran", color: "merah" },
-    ],
-  },
-  {
-    id: 6,
-    title: "Biru Seperti Langit",
-    hint: "Kumpulkan kartu berwarna biru tanpa peduli bentuknya.",
-    rule: { color: "biru" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-    ],
-  },
-  {
-    id: 7,
-    title: "Roda Lingkaran",
-    hint: "Kartu pertama bukan lingkaran. Teliti sebelum mengetuk!",
-    rule: { shape: "lingkaran" },
-    cards: [
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "lingkaran", color: "hijau" },
-    ],
-  },
-  {
-    id: 8,
-    title: "Puncak Segitiga",
-    hint: "Semua segitiga masuk kotak, bentuk lain ke Lainnya.",
-    rule: { shape: "segitiga" },
-    cards: [
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-    ],
-  },
-  {
-    id: 9,
-    title: "Merah Menyala",
-    hint: "Perhatikan warnanya! Hanya warna merah yang dipilih.",
-    rule: { color: "merah" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 10,
-    title: "Barisan Persegi",
-    hint: "Pilih semua kartu persegi, sisanya taruh di Lainnya.",
-    rule: { shape: "persegi" },
-    cards: [
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 11,
-    title: "Hijau Segar",
-    hint: "Jangan terkecoh bentuknya. Yang penting warnanya hijau!",
-    rule: { color: "hijau" },
-    cards: [
-      { shape: "segitiga", color: "hijau" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 12,
-    title: "Pesta Lingkaran",
-    hint: "Semua lingkaran masuk, meski warnanya berbeda-beda.",
-    rule: { shape: "lingkaran" },
-    cards: [
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-    ],
-  },
-  {
-    id: 13,
-    title: "Biru Laut",
-    hint: "Semua kartu biru masuk kotak, bentuk apa saja boleh.",
-    rule: { color: "biru" },
-    cards: [
-      { shape: "segitiga", color: "hijau" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "persegi", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "merah" },
-    ],
-  },
-  {
-    id: 14,
-    title: "Tenda Segitiga",
-    hint: "Fokus pada bentuk segitiga, jangan tertipu warna yang sama.",
-    rule: { shape: "segitiga" },
-    cards: [
-      { shape: "persegi", color: "merah" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-    ],
-  },
-  {
-    id: 15,
-    title: "Blok Persegi",
-    hint: "Cari semua persegi di antara kartu yang warnanya mirip.",
-    rule: { shape: "persegi" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "hijau" },
-    ],
-  },
-  {
-    id: 16,
-    title: "Semua Merah",
-    hint: "Fokus pada warna merah, banyak kartu biru dan hijau mengecoh.",
-    rule: { color: "merah" },
-    cards: [
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-    ],
-  },
-  {
-    id: 17,
-    title: "Atap Segitiga",
-    hint: "Pilih hanya kartu segitiga di tengah barisan kartu lain.",
-    rule: { shape: "segitiga" },
-    cards: [
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-    ],
-  },
-  {
-    id: 18,
-    title: "Serba Hijau",
-    hint: "Kali ini cuma sedikit kartu hijau. Tetap teliti ya!",
-    rule: { color: "hijau" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "lingkaran", color: "biru" },
-    ],
-  },
-  {
-    id: 19,
-    title: "Kumpulan Persegi",
-    hint: "Hanya bentuk persegi yang masuk kotak.",
-    rule: { shape: "persegi" },
-    cards: [
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "segitiga", color: "biru" },
-    ],
-  },
-  {
-    id: 20,
-    title: "Koin Lingkaran",
-    hint: "Masukkan semua lingkaran, meski warnanya berganti-ganti.",
-    rule: { shape: "lingkaran" },
-    cards: [
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-    ],
-  },
-  {
-    id: 21,
-    title: "Jeda Santai Biru",
-    hint: "Ronde ringan! Kumpulkan semua kartu berwarna biru.",
-    rule: { color: "biru" },
-    cards: [
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-    ],
-  },
-  {
-    id: 22,
-    title: "Segitiga Cepat",
-    hint: "Temukan kartu segitiga di antara lingkaran dan persegi.",
-    rule: { shape: "segitiga" },
-    cards: [
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-    ],
-  },
-  {
-    id: 23,
-    title: "Merah Ceria",
-    hint: "Pilih semua kartu merah dengan cepat dan tepat.",
-    rule: { color: "merah" },
-    cards: [
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "persegi", color: "biru" },
-    ],
-  },
-  {
-    id: 24,
-    title: "Lingkaran Lagi",
-    hint: "Pemanasan sebelum akhir bab: pilih semua lingkaran.",
-    rule: { shape: "lingkaran" },
-    cards: [
-      { shape: "persegi", color: "hijau" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "merah" },
-      { shape: "lingkaran", color: "hijau" },
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "merah" },
-    ],
-  },
-  {
-    id: 25,
-    title: "Ujian Bab 1: Warna Biru",
-    hint: "Tantangan akhir Bab 1! Pilah 8 kartu berdasarkan warna biru.",
-    rule: { color: "biru" },
-    cards: [
-      { shape: "persegi", color: "merah" },
-      { shape: "lingkaran", color: "biru" },
-      { shape: "segitiga", color: "hijau" },
-      { shape: "persegi", color: "biru" },
-      { shape: "lingkaran", color: "merah" },
-      { shape: "segitiga", color: "biru" },
-      { shape: "persegi", color: "hijau" },
-      { shape: "lingkaran", color: "biru" },
-    ],
-  },
-
-  // === BAB 2 (Level 26-50): Tiga kotak dan ciri ukuran (kecil, sedang, besar) ===
-  {
-    id: 26,
-    title: "Tiga Ukuran",
-    hint: "Bab baru! Pilah kartu ke kotak Kecil, Sedang, atau Besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-    ],
-  },
-  {
-    id: 27,
-    title: "Persegi Tiga Ukuran",
-    hint: "Lihat besar kecilnya persegi, lalu masukkan ke kotak yang pas.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "merah", size: "besar" },
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-      { shape: "persegi", color: "merah", size: "sedang" },
-    ],
-  },
-  {
-    id: 28,
-    title: "Segitiga Bertingkat",
-    hint: "Cocokkan ukuran setiap segitiga ke kotak Kecil, Sedang, atau Besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-    ],
-  },
-  {
-    id: 29,
-    title: "Campur Bentuk, Lihat Ukuran",
-    hint: "Bentuknya berubah-ubah, tapi kamu cukup perhatikan ukurannya.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "besar" },
-      { shape: "segitiga", color: "hijau", size: "sedang" },
-      { shape: "lingkaran", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "merah", size: "kecil" },
-    ],
-  },
-  {
-    id: 30,
-    title: "Semua Warna, Tiga Ukuran",
-    hint: "Jangan terkecoh warna! Pilih kotak sesuai ukuran kartu.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-      { shape: "segitiga", color: "merah", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-    ],
-  },
-  {
-    id: 31,
-    title: "Urutan Terbalik",
-    hint: "Dimulai dari yang besar dulu! Perhatikan ukurannya baik-baik.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "merah", size: "sedang" },
-      { shape: "segitiga", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "persegi", color: "hijau", size: "besar" },
-    ],
-  },
-  {
-    id: 32,
-    title: "Kembar Ukuran",
-    hint: "Dua kartu berturut-turut bisa saja berukuran sama.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "merah", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "sedang" },
-    ],
-  },
-  {
-    id: 33,
-    title: "Kecil atau Sedang?",
-    hint: "Bandingkan baik-baik antara ukuran kecil dan sedang.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-    ],
-  },
-  {
-    id: 34,
-    title: "Sedang atau Besar?",
-    hint: "Perhatikan batas ukuran sedang dan besar pada setiap kartu.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "hijau", size: "besar" },
-      { shape: "segitiga", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "merah", size: "besar" },
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 35,
-    title: "Tiga Bentuk Berbeda",
-    hint: "Setiap bentuk muncul dengan ukuran acak. Cek ukurannya!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "lingkaran", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-    ],
-  },
-  {
-    id: 36,
-    title: "Warna Sama, Ukuran Beda",
-    hint: "Semua kartu berwarna merah, jadi fokus penuh pada ukurannya.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "merah", size: "sedang" },
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-    ],
-  },
-  {
-    id: 37,
-    title: "Serba Biru Bertingkat",
-    hint: "Semua biru! Bedakan mana yang kecil, sedang, dan besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "biru", size: "besar" },
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-      { shape: "segitiga", color: "biru", size: "sedang" },
-    ],
-  },
-  {
-    id: 38,
-    title: "Taman Hijau",
-    hint: "Semua kartu hijau, pilah ke kotak Kecil, Sedang, atau Besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-      { shape: "lingkaran", color: "hijau", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "sedang" },
-    ],
-  },
-  {
-    id: 39,
-    title: "Tebak Ukuran Lingkaran",
-    hint: "Hanya ada lingkaran di sini, tapi ukurannya terus berganti.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "merah", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "merah", size: "kecil" },
-      { shape: "lingkaran", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 40,
-    title: "Gudang Penuh",
-    hint: "Tujuh kartu beragam bentuk dan warna menanti dipilah ukurannya!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "merah", size: "kecil" },
-      { shape: "segitiga", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "besar" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 41,
-    title: "Pengecoh Warna",
-    hint: "Warna kartu berubah cepat, tetap fokus ke ukurannya ya!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-      { shape: "segitiga", color: "merah", size: "sedang" },
-      { shape: "lingkaran", color: "hijau", size: "kecil" },
-    ],
-  },
-  {
-    id: 42,
-    title: "Tiga Persegi Berbeda",
-    hint: "Perhatikan ukuran tiap kartu dengan saksama.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "merah", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 43,
-    title: "Tangga Ukuran",
-    hint: "Dari kecil ke besar lalu turun lagi. Cek setiap kartu!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "biru", size: "kecil" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "persegi", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "merah", size: "sedang" },
-    ],
-  },
-  {
-    id: 44,
-    title: "Acak Total",
-    hint: "Bentuk, warna, dan ukuran semuanya acak. Tetap tenang!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "biru", size: "besar" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "hijau", size: "kecil" },
-    ],
-  },
-  {
-    id: 45,
-    title: "Delapan Kartu Cepat",
-    hint: "Delapan kartu! Pilah ke Kecil, Sedang, atau Besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "merah", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-      { shape: "lingkaran", color: "merah", size: "besar" },
-    ],
-  },
-  {
-    id: 46,
-    title: "Ronde Ringan Ukuran",
-    hint: "Tarik napas dulu! Pilah 5 kartu berikut berdasarkan ukurannya.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "hijau", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "merah", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-    ],
-  },
-  {
-    id: 47,
-    title: "Trio Warna-Warni",
-    hint: "Tiga ukuran berurutan, lalu acak lagi!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "merah", size: "sedang" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-      { shape: "segitiga", color: "hijau", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 48,
-    title: "Hampir Selesai",
-    hint: "Enam kartu lagi sebelum tantangan puncak Bab 2.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "persegi", color: "biru", size: "kecil" },
-      { shape: "segitiga", color: "merah", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "persegi", color: "merah", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "besar" },
-    ],
-  },
-  {
-    id: 49,
-    title: "Pemanasan Akhir Bab 2",
-    hint: "Periksa ukuran tiap kartu dengan teliti!",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "lingkaran", color: "merah", size: "besar" },
-      { shape: "persegi", color: "hijau", size: "kecil" },
-      { shape: "segitiga", color: "biru", size: "sedang" },
-      { shape: "lingkaran", color: "biru", size: "kecil" },
-      { shape: "persegi", color: "merah", size: "besar" },
-      { shape: "segitiga", color: "hijau", size: "sedang" },
-    ],
-  },
-  {
-    id: 50,
-    title: "Juara Gudang Bentuk",
-    hint: "Tantangan akhir Bab 2! Pilah 8 kartu ke Kecil, Sedang, dan Besar.",
-    rule: {},
-    bins: SIZE_BINS,
-    cards: [
-      { shape: "segitiga", color: "merah", size: "kecil" },
-      { shape: "persegi", color: "biru", size: "besar" },
-      { shape: "lingkaran", color: "hijau", size: "sedang" },
-      { shape: "segitiga", color: "hijau", size: "besar" },
-      { shape: "persegi", color: "merah", size: "kecil" },
-      { shape: "lingkaran", color: "biru", size: "sedang" },
-      { shape: "segitiga", color: "biru", size: "sedang" },
-      { shape: "persegi", color: "hijau", size: "besar" },
-    ],
-  },
-  ...buildBab3And(),
-  ...buildBab4Or(),
-  ...buildBab5Not(),
-  ...buildBab6TwoStage(),
-  ...buildBab7FixWrong(),
-  ...buildBab8Infer(),
+/**
+ * Made by scripts/generate-sorting-levels.ts. The codes are explained in lib/sorting-codes.ts.
+ * One line per level: title, hint, puzzle for 7–8, for 5–6 and for 9+ (with their own hint when it differs).
+ */
+const PACKED: readonly (readonly [title: string, hint: string, middle: string, young: Version, old: Version])[] = [
+  ["Kotak Lingkaran","Baca pertanyaannya, lalu lihat kartunya sekali lagi.","=l lu sm sh pu",["=l lu sm bk"],["=l lu sm phg /=u bkc lug buc"]],
+  ["Hari Merah","Warna, bentuk, ukuran, atau corak? Ingat apa yang ditanyakan.","=m sm bh lm ph",["=m bk pm lm"],["=m luc lkc lmg /=s shd smd bkg"]],
+  ["Mencari Segitiga","Kartunya boleh berbeda warna atau bentuk. Lihat ciri yang ditanyakan saja.","=s sk ph sh lh",["=s lm sm sh"],["=s bud pkd smd /=b lhd luc bmc"]],
+  ["Kecil Saja","Papan di atas selalu memberi tahu apa yang dicari. Lihat papannya setiap kali.","=c lkg lkc bhd shc",["=c lmc puc bmg"],["=c budo bhco lkcr /=m phgo lmgi smco"]],
+  ["Truk Biru","Ucapkan nama kartunya pelan-pelan. Ada kata yang dicari?","=u pu bu sm su bk",["=u bu bk su"],["=u lkdr pugr sudr /=i buco lhco shdi"]],
+  ["Baju Bergaris","Cari satu ciri yang ditanyakan. Ciri lainnya abaikan saja.","=r lhi lur bmr sur ski",["=r luo lhr lho"],["=r bhgr skcr bkdo /=o phgo lmgr pkgr"]],
+  ["Muatan Besar","Kalau ragu, baca nama di bawah kartu.","=g pug smd lhg shc sug",["=g lkd skg skd"],["=g bkgr pkgo buco /=b bkco lkgi bhdr"]],
+  ["Mencari Bintang","Tidak perlu buru-buru. Lihat dulu, baru pilih.","=b lh sh bm pk bu su",["=b lh bk bm pu"],["=b puci bhci bkdr budo /=o phdr bkgi skgo"]],
+  ["Titik-Titik","Baca pertanyaannya, lalu lihat kartunya sekali lagi.","=i pur sui phi lki bko lui",["=i luo lki pki lhi"],["=i skgi pmgo bhdi skci /=r bmgi pudi phdr"]],
+  ["Paket Kuning","Warna, bentuk, ukuran, atau corak? Ingat apa yang ditanyakan.","=k bk sk pk su pu lk lh",["=k sk lm lk lh"],["=k pkd lmc bkc skc /=l lhg pmg lug lmd"]],
+  ["Banyak Rupa","Kartunya boleh berbeda warna atau bentuk. Lihat ciri yang ditanyakan saja.","=p pmc lkc lhd bhc pkg pud pmg",["=p pk ph pu lm sm"],["=p pkcr bmdi /=g bmci smgi smci /=i lhcr bkdi"]],
+  ["Mata Jeli","Papan di atas selalu memberi tahu apa yang dicari. Lihat papannya setiap kali.","=c bhco lmgr lkcr lugr bhcr pkci",["=c suc shg shc lmd"],["=c pkco sudo /=g bmci smgr lmdr /=s bmdi skci"]],
+  ["Kiriman Pagi","Ucapkan nama kartunya pelan-pelan. Ada kata yang dicari?","=k pkc bmc skg sug bkg bkc skc",["=k ph bk lk sk lu"],["=k shgi pkdi /=i smgi smgo pugi /=b lkgo bhco"]],
+  ["Jangan Terkecoh","Cari satu ciri yang ditanyakan. Ciri lainnya abaikan saja.","=o lhco phdo lmco skcr phco lkcr bhdo",["=o ski shr buo lmo puo"],["=o puci budo lugo /=p suci phcr /=u buco lucr lhdi"]],
+  ["Gudang Sibuk","Kalau ragu, baca nama di bawah kartu.","=s sud smd lkg smg shc bmc luc shd",["=s sk bh sh lu sm"],["=s smco luco bhci /=l lhci pmgi /=b pudr bkcr bmcr"]],
+  ["Aturan Berganti!","Tidak perlu buru-buru. Lihat dulu, baru pilih.","=p pkd pug pkg lmg /=m pmc smc bug",["=p ph sk /=m sh bm"],["=p skci pmcr bmdo /=m bmdr lhgi /=c phcr ludo bhco"]],
+  ["Ganti Pesanan","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=u bhc skc lkg bug /=l skd lmd lkd",["=u sm pu /=l lm bm"],["=u lugi lucr lmgo /=l lkdr budr /=m smcr smco lkgo"]],
+  ["Kabar dari Kantor","Baca pertanyaannya, lalu lihat kartunya sekali lagi.","=l buc lkd bmg lmc /=s bkg sud lmg",["=l pk lk /=s pu su"],["=l lkgi lhdo sugr /=s bhdr bucr smgo suco /=o lkgr pmgo skgo"]],
+  ["Dua Pesanan","Aturan lama sudah tidak berlaku setelah papannya berubah.","=c pkgo lkcr ludr pkco /=h bmgi lhgr bhcr",["=c lhg bkc /=h phg pkg"],["=c sugi lkdo phci /=h shdo pugo shgi smdr /=g bkdr bkdi lugr"]],
+  ["Berubah Pikiran","Papan di atas selalu memberi tahu apa yang dicari. Lihat papannya setiap kali.","=m pmgi lmco pkgr buco /=i sugr buci lmdi pkgo",["=m skr lmr /=i bho bui"],["=m lkdi pmgr pmgi /=i bmci buco skgi phci /=l lkgo pkgi bucr"]],
+  ["Bos Gudang Datang","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=i lhci lmgo /=r lugr bkdi /=o lkci pkdo",["=i pko phi /=r lho bhr"],["=i sudi lmdo /=r sudo bhcr bhdo /=o lmgr sugo /=l lhci phgi"]],
+  ["Bel Berbunyi","Warna, bentuk, ukuran, atau corak? Ingat apa yang ditanyakan.","=g pudo skgo /=l bkgr lugo /=m lhgo lmgi",["=g bug lhd /=l luc sug"],["=g ludo lkgi /=l bhdi lkco lucr /=m lkci bmgr /=b buci lhdi"]],
+  ["Tiga Kabar","Aturan lama sudah tidak berlaku setelah papannya berubah.","=p bhcr pkci /=i bmdi bmci lkcr /=b smgi bkci",["=p pki pkr buo /=i bko sui"],["=p pmdr bhgi /=i bmgi bugi ludr /=b lhdi bhdo /=l shgr lmdr"]],
+  ["Sibuk Sekali","Kalau ragu, baca nama di bawah kartu.","=i shci bmgo lkdi /=o lhdo pmcr /=d bhci lkdo lkdr",["=i pui bmi skr /=o lur suo"],["=i lkgr bugi /=o sudi bmdi pmgo /=d lmdr bmgo /=b buci lkci"]],
+  ["Penjaga Gudang Hebat","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=h pkd lud shc /=s lhc suc /=k skc bkc lmc",["=h ph lh bk /=s sk bh"],["=h bhdi lugr lhgo /=s sugi bugr bkdi /=k lkcr budo /=l bhdo shdr lmgo"]],
+  ["Rak Warna","Apa yang membedakan kotak-kotak itu? Cukup lihat ciri itu.","#u,h,k bu ph lh bk pk",["#u,h su ph bh lh"],["#u,h,k bkc lhc bud /#b,p,s smc bhg pmc"]],
+  ["Rak Bentuk","Baca nama kartu, lalu cari kata yang sama di kotak.","#s,b,l bh sk sm lh bm",["#s,b bu sm bh bm"],["#s,b,l lkco smgi bhco /#c,d,g phdi suco lugi","Kalau papannya berubah, baca lagi. Aturannya berganti!"]],
+  ["Rak Ukuran","Lihat nama setiap kotak dulu, baru lihat kartunya.","#d,c,g pug lkg skg sud pkc",["#d,c skc bhd pkd shd"],["#d,c,g lhgo pmdr suco /#u,k,h bkgo phgr luci","Lihat juga kartu berikutnya di ban, supaya kamu siap."]],
+  ["Rak Corak","Tunjuk satu per satu kotaknya. Mana yang pas?","#i,o,r pmo phr bur buo phi",["#i,o smi bmo luo pki"],["#i,o,r pugo shdr lmgi /#m,h,u bmdr luco phci","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Kotak Pelangi","Cari satu ciri kartu yang sama dengan nama kotaknya.","#k,u,m pm lm sk lu pu bu",["#k,u pu bu su bk sk"],["#k,u,m lkco smco pudr /#i,r,o lmgr phdo pmci","Baca nama kartu, lalu cari kata yang sama di kotak."]],
+  ["Kaleng Cat","Lihat juga kartu berikutnya di ban, supaya kamu siap.","#m,u,k lm lu pm sk bu pu",["#m,u lm pm sm bu su"],["#m,u,k bkc lmc pud puc /#s,p,b skc bud pkc","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Bola dan Teman-Temannya","Apa yang membedakan kotak-kotak itu? Cukup lihat ciri itu.","#p,s,l sm pk lk ph lh pu",["#p,s ph sm su pm sk"],["#p,s,l lugo smdi skgi pmdo /#g,d,c bkgr shco ludr","Lihat nama setiap kotak dulu, baru lihat kartunya."]],
+  ["Kecil, Sedang, Besar","Baca nama kartu, lalu cari kata yang sama di kotak.","#c,d,g lkd phc pud sug skc pmc",["#c,d puc lhd bud shd luc"],["#c,d,g skgo budo smcr bhdr /#u,k,h sugo phdr lkgo","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Kaus Kaki Belang","Lihat nama setiap kotak dulu, baru lihat kartunya.","#i,o,r bmi sui skr sko bur buo",["#i,o bho suo bki lki sko"],["#i,o,r suco ludr skgo lkci /#h,u,k pugo lhdo lkco","Lihat juga kartu berikutnya di ban, supaya kamu siap."]],
+  ["Kiriman Campur","Tunjuk satu per satu kotaknya. Mana yang pas?","#u,h,m su pm ph bm lm lu bu",["#u,h su lu pu lh bh sh"],["#u,h,m lmgi sugr smdi bhdo /#i,o,r buco bkcr pkgi","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Kotak Lainnya","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya.","#m,u,* pug sug pud lmc pmg skg",["#m,u bu pu su bm sm lu","Cari satu ciri kartu yang sama dengan nama kotaknya."],["#m,u,* pkgi pmgi sugr /#b,s,* bhgr pmgr skdr"]],
+  ["Tidak Punya Rumah","Periksa semua nama kotak sebelum memilih Lainnya.","#s,l,* lmd bud lkc smc lhd lkd",["#s,l su sk lm sh lh lk","Lihat juga kartu berikutnya di ban, supaya kamu siap."],["#s,l,* lucr lmci buco shdo /#d,c,* bkcr smdo pmgo","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Kartu Asing","Kotak Lainnya untuk kartu yang tidak punya rumah.","#d,g,* pmgi smgo bkgr lhdo lhgr skci",["#d,g sug bkd lmd shg bmg lkg","Apa yang membedakan kotak-kotak itu? Cukup lihat ciri itu."],["#d,g,* bmgr pucr bkdi puco /#m,k,* lmdr lugi pkgr"]],
+  ["Sisa Gudang","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya.","#r,i,* bhgi bkgo bhcr pugr lucr suci",["#r,i bhi pur lmi shi phi pkr","Baca nama kartu, lalu cari kata yang sama di kotak."],["#r,i,* lhdr lhgo pucr ludi /#u,k,* suco smgo skgo","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Siapa Tersisa?","Periksa semua nama kotak sebelum memilih Lainnya.","#k,u,* bkc lkc lkd sug puc pud lmg",["#k,u pk pu su sk bu bk","Lihat nama setiap kotak dulu, baru lihat kartunya."],["#k,u,* lugi phgi bkdi pmdi /#r,i,* bmdi bmgr lmgo","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya."]],
+  ["Kotak Berganti Nama","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","#u,k,* lmg bkd luc /#l,s,* bmg shc lud",["#u,k,h ph pu su bu bk","Tunjuk satu per satu kotaknya. Mana yang pas?"],["#u,k,* budo pmci /#l,s,* skgr lhci phdi /#d,g,* phgr buco"]],
+  ["Papan Baru","Lihat nama setiap kotak dulu, baru lihat kartunya.","#p,s,b budi shdi pmgi /#g,c,d pkci skgo pkdr",["#p,s,b sh bk sk bh pu","Cari satu ciri kartu yang sama dengan nama kotaknya."],["#p,s,b pucr bugo shcr /#g,c,d sugr lhco /#r,o,i shgi lmcr phgo"]],
+  ["Tukar Label","Aturan lama sudah tidak berlaku setelah papannya berubah.","#g,c,* puci smdr bugi /#u,h,* shgo bkdi sudo",["#g,c,d buc skc sud pmg bhc","Lihat juga kartu berikutnya di ban, supaya kamu siap."],["#g,c,* phdo lugi /#u,h,* bhdr pmdi luci /#b,s,* lhdi shdi"]],
+  ["Geser Rak","Tunjuk satu per satu kotaknya. Mana yang pas?","#i,o,r skgo sudo bmgi lmdr /#m,h,k bkcr smci bhdr",["#i,o,r pmr phi skr lur pho","Apa yang membedakan kotak-kotak itu? Cukup lihat ciri itu."],["#i,o,r pkcr skci lkdo /#m,h,k bhdo bkco /#s,b,l bhdi lhco sudo"]],
+  ["Label Ajaib","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","#h,u,* phcr skgr sudi /#o,r,* smci smdo bugr",["#h,u,m lh lm lu pm ph","Baca nama kartu, lalu cari kata yang sama di kotak."],["#h,u,* pudr lhgr smgo /#o,r,* bmdi pmdo /#d,g,* suci bhdr bkgo"]],
+  ["Pindah Gudang","Baca nama kartu, lalu cari kata yang sama di kotak.","#u,h,k pkcr pucr /#s,l,b lkgr bhdr /#d,g,c bugr smdo",["#u,h,k ph pu /#s,l,b lu bu","Lihat nama setiap kotak dulu, baru lihat kartunya."],["#u,h,k phgr luci skgi /#s,l,b lmdr bkdr sugr /#d,g,c bmdi skco lmgo"]],
+  ["Hari Bongkar Muat","Aturan lama sudah tidak berlaku setelah papannya berubah.","#b,l,* bkgr lkdo /#d,c,* skci pkgi /#i,r,* lhgo lmdr",["#b,l,s smg lmg /#d,c,g bkg pmc","Lupakan aturan tadi. Sekarang ikuti papan yang baru."],["#b,l,* bmgo lhgr shdi /#d,c,* lmgi lmcr /#i,r,* pmci lhgo bhdr"]],
+  ["Kotak Ramai","Lihat nama setiap kotak dulu, baru lihat kartunya.","#g,d,c bugr bucr /#k,h,u ludr skdi /#l,b,s bkgi lkgr",["#g,d,c buc bud /#k,h,u lud bhd","Cari satu ciri kartu yang sama dengan nama kotaknya."],["#g,d,c ludo bmgo shco /#k,h,u buci pkci shdo /#l,b,s lmdr skco bkdo"]],
+  ["Antrean Panjang","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","#i,o,* pudi shgo /#u,m,* pmdo lhdi /#l,s,* lkcr smgi",["#i,o,r shi shr /#u,m,k sur pmr","Aturan lama sudah tidak berlaku setelah papannya berubah."],["#i,o,* bmci bugr lugo /#u,m,* ludr lmgr /#l,s,* shgr bkgr lkcr"]],
+  ["Kepala Rak","Lihat juga kartu berikutnya di ban, supaya kamu siap.","#k,h,m skgi pmco /#o,i,r lkdi luco bkdr /#c,g,d lhdo lugo",["#k,h,m lkr lmr /#o,i,r pmr pmi","Tunjuk satu per satu kotaknya. Mana yang pas?"],["#k,h,m bkdi bmco phcr /#o,i,r lkdi phco bkgo pmdr /#c,g,d sugo bhci pmdo"]],
+  ["Dua Syarat","Satu ciri cocok belum cukup. Semuanya harus cocok.","=pk lu bh pk bu bk",["=pk pk sh sm bm"],["=pk skdo pkco pkgi pkdr /=mc buci sudi bmco","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Dua Sekaligus","Periksa ciri pertama. Kalau cocok, baru periksa ciri kedua.","=bk bu ph bk sm pu",["=bk bk pm lk lu"],["=bk bkdr pugr bkco bkdo /=ol ludo bmgo lkcr","Awas, ada kartu yang hampir cocok!"]],
+  ["Harus Keduanya","Kalau satu ciri saja beda, jawab Tidak.","=pu lm pu pk sh su",["=pu pu pm lm bh"],["=pu puci bkdr pugi pugo /=hi lmci phdi lhco","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Hampir Cocok","Awas, ada kartu yang hampir cocok!","=rp lki pur phr pho pmr",["=rp phr pmr sui lhr"],["=rp pmdr phdr lkcr pkcr /=bm bmgr smdo buci","Sebutkan dua ciri yang dicari sambil melihat kartunya."]],
+  ["Kembar Tapi Beda","Sebutkan dua ciri yang dicari sambil melihat kartunya.","=ki phi ski bki pkr sui",["=ki ski pki lki bhi"],["=ki pkdo shgi lkci phgi /=oc skco bhdi lhco","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Pasangan Ciri","Satu ciri cocok belum cukup. Semuanya harus cocok.","=lu lk pu lu bh sh pm",["=lu pu lh lu sm"],["=lug sugr sugo smci lugo lugi bugo bugi","Kalau satu ciri saja beda, jawab Tidak."]],
+  ["Pesanan Khusus","Periksa ciri pertama. Kalau cocok, baru periksa ciri kedua.","=og lhgo bhco sugo lkdo lmgo",["=og buco lkgo pugo bkci"],["=ogl skgi lmgo lugo lhgo pmgi lkgi ludr"]],
+  ["Teliti Dulu","Kalau satu ciri saja beda, jawab Tidak.","=ph bh pu ph lk pk sh",["=ph sh ph lh pu"],["=phg phgr pucr suci phgo bhgr bhgo lhdr","Satu ciri cocok belum cukup. Semuanya harus cocok."]],
+  ["Sedikit Berbeda","Awas, ada kartu yang hampir cocok!","=gb pkg bhg bmd bmc bkg bug",["=gb bhg bhd skg bug"],["=gbk bkgi lkdo bkci pmgi bkgr pkgr lkgr","Sebutkan dua ciri yang dicari sambil melihat kartunya."]],
+  ["Satu Ciri Kurang","Sebutkan dua ciri yang dicari sambil melihat kartunya.","=ud bud phd sud buc pug suc",["=ud sud pug lud pkd"],["=udb bugo budi sudo skdo bmgi budr pudo","Awas, ada kartu yang hampir cocok!"]],
+  ["Pilih-Pilih","Aturan lama sudah tidak berlaku setelah papannya berubah.","=rp smgr pudr skgr /=bu pugr budi",["=rp shr pmi pmr bkr","Satu ciri cocok belum cukup. Semuanya harus cocok."],["=rpm pmdr pmgr pmcr lmcr /=bu budi lhgi bkdo pudi"]],
+  ["Pesanan Pak Kelinci","Periksa ciri pertama. Kalau cocok, baru periksa ciri kedua.","=uo shco luco lugi /=ic lmci bhcr",["=uo buo suo puo skr bmo"],["=uop pudo pkdo puco skgo /=ic shci phco puci"]],
+  ["Penyamar","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=bm bmd bmc pmg /=pu pug pkd bud",["=bm sk bm lu bu bk","Kalau satu ciri saja beda, jawab Tidak."],["=bmc bmci bmgi bmco bmcr /=pu lugi puco pugi pudi"]],
+  ["Cocok Semuanya?","Awas, ada kartu yang hampir cocok!","=og lmgi pugo skgo /=cp pkgi lkci pmco",["=og sudo sugo pudo smgo"],["=ogl lugi bhgo lkgo lmgo /=cp pmcr smco pkcr lucr","Sebutkan dua ciri yang dicari sambil melihat kartunya."]],
+  ["Dua Kali Periksa","Aturan lama sudah tidak berlaku setelah papannya berubah.","=pm pkci bmco pmdr /=kd pkdi lmdi bkdr",["=pm bm pu pm sh pk","Sebutkan dua ciri yang dicari sambil melihat kartunya."],["=pmc pmcr smco pmgr lugr pmco /=kd lkdi sugi lkgi bmgo"]],
+  ["Kotak Berlabel Panjang","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya.","#ds,gb,* sudr sugi smdi bhgi lkgi",["#ds,gb bhg bkg bmg shd skd","Kotaknya punya dua ciri. Keduanya harus sama dengan kartunya."],["#ds,gb,* bugo shdi bhci bmcr /#db,gs,* pmdo smgr bkdr"]],
+  ["Paket Istimewa","Periksa semua nama kotak sebelum memilih Lainnya.","#hc,ud,* bhco pudi ludi pudo bucr bkci",["#hc,ud lhc phc bhc sud lud","Baca nama kotak sampai selesai, baru pilih."],["#hc,ud,* bhcr lkci phdr ludr /#hd,uc,* shgo shdo pucr","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Rumah Dua Nama","Kotak Lainnya untuk kartu yang tidak punya rumah.","#rp,il,* pkgr lhdi pugr pkcr shgo smgo",["#rp,il lmi lhi pur pkr phr","Cocokkan bentuk, lalu cocokkan ciri satunya."],["#rp,il,* lugr pmdr lhdi lkdr /#rl,ip,* lhgr pkgi phco"]],
+  ["Alamat Lengkap","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya.","#mr,ui,* smdi sudr pugo budi pmgr shco",["#mr,ui pmr bmr pui lui sui","Kotaknya punya dua ciri. Keduanya harus sama dengan kartunya."],["#mr,ui,* lmgi lugi smdi bmdr /#mi,ur,* pmci sugr lmcr","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Salah Alamat?","Periksa semua nama kotak sebelum memilih Lainnya.","#ph,lk,* lhd phg phc skc lkg pkg",["#ph,lk ph lk ph lk ph","Baca nama kotak sampai selesai, baru pilih."],["#ph,lk,* phdr shdo lkco pkgo /#pk,lh,* lhdi pkdi lkdi","Coba kotak yang bernama dulu. Kalau tidak ada yang pas, pilih Lainnya."]],
+  ["Tiga Syarat","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=igb bugi bkgi bmci lkgi /=cp bkgr pkco pucr",["=ig pmdi pmgi /=cp sucr phco"],["=igb bmgi shgi smgi /=cp phco lmcr /=rcb bkcr bkco bhcr"]],
+  ["Pesanan Paling Rumit","Awas, ada kartu yang hampir cocok!","=pmd pmdr pmdo bmdr shgr /=kg pkgi lkgi bkdr",["=pm phg pmd pmg /=kg bud pkg"],["=pmd pmdr phco smdo /=kg shdi pkgr lkdr /=lkd lhdr lkdi lkdo"]],
+  ["Kaca Pembesar","Aturan lama sudah tidak berlaku setelah papannya berubah.","=dsu bkdr pudo smdr sudo /=rp pucr pmgr pkco",["=ds smgr sudr /=rp budr pkdr"],["=dsu sudi skdr sudr /=rp pmcr phgo pugo /=clu suci luco luci"]],
+  ["Tiga Kali Teliti","Sebutkan dua ciri yang dicari sambil melihat kartunya.","=udl lhdr lmdi sudr ludr /=hr phdo bhgr lhcr",["=ud budr lugi skgi /=hr sugo phgr"],["=udl pudr ludo lkci /=hr phcr lmdr shgr /=hcl lhcr buco shcr"]],
+  ["Ahli Dua Syarat","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","=rsk skgr bkgr shdr skdr /=bu bhco budr pudi",["=rs skr lko smr /=bu bhr bui"],["=rsk pkdr skdr pucr /=bu lugo bkdr bucr /=ibk bkgi lkgi bkdi"]],
+  ["Salah Satu Boleh","Cocok salah satu? Jawab Ya.","|su su pu sh bm lm",["|su ph pk su lm"],["=su sug pkg sud pkd /|su suc bhg skc","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Ini atau Itu","Jawab Tidak hanya kalau tidak ada ciri yang cocok.","|ph pu lh ph su bm",["|ph ph pk su lk"],["=ph pud phg phd pmc /|ph bhg phc smg","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Satu Saja Cukup","Kata \"atau\" artinya satu ciri saja sudah cukup.","|sh lh sh bh pm pk",["|sh sh sm pk bk"],["=sh shc shg bhc smd /|sh shd puc suc","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Banyak yang Boleh","Cari ciri pertama. Tidak ada? Cari ciri berikutnya.","|il lki sko lui lur sho",["|il lmi bhr lui lki"],["=il lmgi bkdi lmco lkdi /|il lmdr skdr ludi","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Pintu Lebar","Kalau kedua cirinya cocok, itu juga boleh.","|mo pmo bmr smi skr smo",["|mo smo lur pmo lmo"],["=mo smgo smdr smco bmgo /|mo phdr bmdi pmgr","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Pilihan Longgar","Cocok salah satu? Jawab Ya.","|lk lh sm sk bk lm",["|lk su lk bk bm"],["|lkg lkdi lkdo lkgo bhci lkgr lkgi lmdi"]],
+  ["Boleh Dua-Duanya","Jawab Tidak hanya kalau tidak ada ciri yang cocok.","|ig budi lmci smdo smci lhgi",["|ig pmgi pkdr shgi bugi"],["|igp pmgr pmgo phgi lkcr pugi pkcr pkgi","Kalau kedua cirinya cocok, itu juga boleh."]],
+  ["Pintu Samping","Kata \"atau\" artinya satu ciri saja sudah cukup.","|pk pk lm sk lk sh lh",["|pk pk lk lu ph"],["|pkg pkgr pkci pkgo ludr pmgi pkgi lkci","Cari ciri pertama. Tidak ada? Cari ciri berikutnya."]],
+  ["Mana Saja Boleh","Cari ciri pertama. Tidak ada? Cari ciri berikutnya.","|gs phc shg smg bmc bkg skg",["|gs pmg lmg sug lud"],["|gsu sugo smgi pmgi bkcr sugr sucr budi","Kata \"atau\" artinya satu ciri saja sudah cukup."]],
+  ["Tamu Pesta","Kalau kedua cirinya cocok, itu juga boleh.","|ud lud skg bkd lhd suc lhg",["|ud luc lud phc pkd"],["|udl lmdi ludr lkdo bhgo suco pkdo pudi","Jawab Tidak hanya kalau tidak ada ciri yang cocok."]],
+  ["Undangan Baru","Cocok salah satu? Jawab Ya.","|rp lkdi smcr lhgo /|bk lkdo lmco",["|rp pho lmr smr lko"],["|rp pmdo phdr luci /=rp lucr phgr /|bk skcr lugr smco","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Daftar Tamu","Kalau papannya berubah, baca lagi. Aturannya berganti!","|hi phgi skdo bhci /|rg lhgr suci phgr",["|hi shr lmi bui smr","Jawab Tidak hanya kalau tidak ada ciri yang cocok."],["|hi shci bhci bkdo /=hi bmci phci /|rg pugr bmgi sudi","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Pintu Berganti","Kata \"atau\" artinya satu ciri saja sudah cukup.","|bm bkd bud pkc /|ph sug bhd phc",["|bm sm lk lm pm"],["|bm bmdo bmcr pugo /=bm pmci bmco /|ph bhgr lkgo pmgr","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Pesta Pindah","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","|rd lugo lugr phdr /|cp smgi pmcr phco",["|rd bhcr lhgo skcr sucr","Cari ciri pertama. Tidak ada? Cari ciri berikutnya."],["|rd bmdo pmgi budr /=rd lhdr bhdo /|cp phco bkdr phci","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Tamu Terlambat","Jawab Tidak hanya kalau tidak ada ciri yang cocok.","|su smdo luci lhdi /|md smcr pmdo lhgi",["|su lu su pm lm lk","Kalau kedua cirinya cocok, itu juga boleh."],["|su pmdo sudi sugr /=su sugi shgr suci /|md lmco lmdo bkcr","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Dan Menjadi Atau","Baca kata kecil di papan. \"Dan\" atau \"atau\"?","=cp phci puci pmco pudo /|cp lhgi bucr bmgr",["|cp pkc puc pmc lmg lug","Cocok salah satu? Jawab Ya."],["|cpm pmci phci pmcr shgr bucr /=cp lmco puci pmco skdr","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Kata Kecil, Beda Besar","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu.","=hc phco bhcr bhdo lkdo /|hc lhco pugo bkco",["|hc phd bhc shc lug bud","Jawab Tidak hanya kalau tidak ada ciri yang cocok."],["|hcl pmgi lhcr lhdr lhgo pmdo /=hc smco luco lhco lhci","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Dan? Atau?","Kalau papannya berubah, baca lagi dari awal.","=il bhci lhgr ludi bugr /|il budr lkgo lkdo",["|il lhi pki lui sho lmi","Kata \"atau\" artinya satu ciri saja sudah cukup."],["|ilh phci lhci lhgi bugr skci /=il lmci lhgr lmcr lugo","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Baca Pelan-Pelan","Baca kata kecil di papan. \"Dan\" atau \"atau\"?","=hi pkgi phdi shdr lhci /|hi shdi bmdo bmdi",["|hi bhi bki sko lhi shi","Cari ciri pertama. Tidak ada? Cari ciri berikutnya."],["|hip buci phdi phgi bkdo phci /=hi shci shdi luci shgr bhdi","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Papan Berubah","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu.","=pu pug bmc pud puc /|pu pkd smg lug bhg",["|pu pk pm pu bm su","Kalau kedua cirinya cocok, itu juga boleh."],["|pug bugo pugo sugr lhco puco /=pu lucr pudr sugi puci","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Tiga Pilihan","Cocok salah satu? Jawab Ya.","|rgs shgi skgi budo /|db bhdo shcr bhgi",["=rg lugr phgo /|rg shgo bkdo","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."],["|rgs shdo lmdo sugr /=rg smcr bmgr /|ods lhgr sudo skgo","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Pesta Besar","Aturan lama sudah tidak berlaku setelah papannya berubah.","|smd bhdo phci smcr /|kc pudr bhcr lkgr",["=sm sm pm pk /|sm lm bh","Kalau papannya berubah, baca lagi dari awal."],["|smd phci skco smdi /=sm smco bmdi pkdo /|bkd bhdi bkdo shgi","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Undangan Terbuka","Kalau kedua cirinya cocok, itu juga boleh.","|cbu bkcr bkco lucr pmgo /|il bkgo lugi lkci",["=cb bkc skg bmc /|cb bud lug","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"],["|cbu pkdr bucr pucr /=cb buco bhdo bhcr /|gpu shdr pugo pmdo","Kalau papannya berubah, baca lagi dari awal."]],
+  ["Siapa yang Tidak?","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","|udp pudo buco lhgr pudr /|kr skgr bmcr bhco",["=ud puc sud lud /|ud bkd lmg","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."],["|udp pudi bhci pkdr /=ud shdr pkdi ludr /|kgp smdo pkdo pkgi","Baca kata kecil di papan. \"Dan\" atau \"atau\"?"]],
+  ["Penjaga Pintu Pesta","Jawab Tidak hanya kalau tidak ada ciri yang cocok.","|olh lhdo sugi ludo lmgo /|bm lkci bmdo bkdi",["=ol lho luo bmo /|ol lui skr","Kalau papannya berubah, baca lagi dari awal."],["|olh skci lhdo lhgo /=ol bmdi lhco budo pmco /|rbh bhgr lugi bugr","\"Dan\" minta semuanya cocok. \"Atau\" cukup salah satu."]],
+  ["Semua Kecuali Satu","Baca kata sesudah \"kecuali\". Itu yang tidak boleh.","!-s bu sh sm pu lh pk",["!-s sm sh pk sk"],["!-s pmc lkg bhg shc /!s-h shd pmg skg","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Satu Tidak Boleh","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?","!-p bu ph bh pm lh sm",["!-p sk pu lk su bk"],["!-p pud phd sud lkc /!p-m pmd pkc pug","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang."]],
+  ["Yang Ini Jangan","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang.","!-b bu bk bm lk bh sk",["!-b lh pk bu sh sm"],["!-b bkc bmd smd sug /!b-k bkg bmc bkd","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Satu Dilarang","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk.","!-o sho smo pkr pki bko luo",["!-o pmr skr ski bmo sur"],["!-o bmgo smcr pmco lhgr /!o-b shgo pkgo phci"]],
+  ["Boleh, Asal Bukan","Ingat larangannya, lalu lihat kartu satu per satu.","!-k ph lk sk pk lm sm lu",["!-k bm bh bu bk lk"],["!-k bkci skgo bkgi bhdi /!k-r bkcr bkdo skcr","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Boleh, Kecuali","Baca kata sesudah \"kecuali\". Itu yang tidak boleh.","!l-m lm su sm lh lu lk",["!-l pu lh bu su lm"],["!-lm lmc lmd bmg lmg /!l-m bhg bhd lud","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?"]],
+  ["Larangan Kecil","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?","!i-g bhgi lugi skci lmgi luci",["!-i pui lhi shr sko puo"],["!-ig bmgi sugo sugi pmcr /!i-g pugi lkgo pmci","Aturan lama sudah tidak berlaku setelah papannya berubah."]],
+  ["Pengecualian","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang.","!p-m lm pk bh pu pm ph",["!-p pm ph sh bm pu"],["!-pm bmc lhd lud pmc /!p-m puc phd bmd pmd","Baca kata sesudah \"kecuali\". Itu yang tidak boleh."]],
+  ["Hampir Boleh","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk.","!c-b bkc bkd phc lmd bhc bmc",["!-c lmg shc lhg bkg phc"],["!-cb sudr bmcr pmdi puco /!c-b bkgo pkcr lmci sucr","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Ada Tapinya","Ingat larangannya, lalu lihat kartu satu per satu.","!h-g phg shc pkg bhg shg lhc",["!-h lh bk bh ph sh"],["!-hg phco shco lhci shgo /!h-g bhgr phgo lhdo pkco"]],
+  ["Kembaran Dilarang","Baca kata sesudah \"kecuali\". Itu yang tidak boleh.","!-op phco pmgo lkdo phci skdo phdo",["!o-p puo lmo pmo pui"],["!o-pm lmdo pmgo bmgo pmco pmdo phdi phdo","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk."]],
+  ["Yang Persis Itu","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?","!-kr pkgr shgr pkci bkgr pkcr pkgi",["!k-r pki bkr pko skr"],["!k-rb bkcr pkgr lkgr bkgr bkgi bkdr lkco","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang."]],
+  ["Jangan yang Itu","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang.","!-bu bmc bhc puc buc bmg bmd lhg",["!b-u bh bm bk pu su"],["!b-ug budr bmgr bugr sugr bkgi bhgr bmgi pkgi","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?"]],
+  ["Satu Kartu Nakal","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk.","!-ig pkgi bkdi skgi shci lkgi phgi",["!i-g bugi pmgi luci shgi"],["!i-gp pmgi bugi phgi pkgo pmgo skgi bugo pudo","Baca kata sesudah \"kecuali\". Itu yang tidak boleh."]],
+  ["Lolos atau Tidak?","Ingat larangannya, lalu lihat kartu satu per satu.","!-bk skc pkg bkd smc bmg bkg bkc",["!b-k bk pk bm bu bh"],["!b-kc bkcr smdo bkdi bkco skci bmcr bhci bkci"]],
+  ["Larangan Berganti","Baca kata sesudah \"kecuali\". Itu yang tidak boleh.","!d-l lhdi skdo pkdi /!r-b bhgr shcr bkcr",["!d-l lmd shg luc skd smd"],["!d-lu ludi ludr lhdo lkgi /!l-d lhci lmdo phco phdr","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk."]],
+  ["Papan Larangan","Kalau papannya berubah, baca lagi. Aturannya berganti!","!m-c pmco pmgi pmci /!h-i phci bhci lhco",["!m-c smc pkc lmg lmd bmg","Ada dua pertanyaan. Boleh masuk? Lalu, dilarang atau tidak?"],["!m-cl lmdo lmco lhcr lmcr /!c-m bucr pmdo smco pmcr"]],
+  ["Papan Baru di Pintu","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang.","!o-l bhgi ludo buco /!b-u bugi bkgr bugo",["!o-l sho puo lkr smo lmi"],["!o-lk lkgo lhco lkcr pkco /!l-o buco lugo lmgo ludi"]],
+  ["Larangan Baru","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","!u-i pkco ludr ludo bugi /!r-c pmgi lkgr puco",["!u-i sur luo smi bui puo","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk."],["!u-is sudr suci budi sudi /!i-u lugi bmdi buci skgi"]],
+  ["Penjaga Teliti","Cari dulu yang dilarang. Selain itu, periksa apakah boleh masuk.","!s-u sug skd suc lud /!b-k bkc bhg bkd",["!s-u pm sh su sk pu","Ingat larangannya, lalu lihat kartu satu per satu."],["!s-uc suco sucr suci smco skci /!u-s pugr bhgo skco sugr","Baca kata sesudah \"kecuali\". Itu yang tidak boleh."]],
+  ["Larangan Panjang","Aturan lama sudah tidak berlaku setelah papannya berubah.","!o-db bmdo bkdo bmco /!-od pmdo ludo suco",["!-o skco pudr bhdr /!-d bmco lkdi"],["!o-db budi bugo sudo /!-od lmdo pudi /!d-ob bhdo bhdr bkgr"]],
+  ["Tapi Kalau Begini","Ingat larangannya, lalu lihat kartu satu per satu.","!b-kc bkci lkco bmgo /!-bk bkdo skdo bkgr",["!-b bm lm bk /!-k bu lk","Baca kata sesudah \"kecuali\". Itu yang tidak boleh."],["!b-kc bkgo bkcr lkdr /!-bk smgi bkdr /!k-bc bkdi bmdr bkdo"]],
+  ["Jebakan Larangan","Lupakan aturan tadi. Sekarang ikuti papan yang baru.","!d-lm ludo lkdr pudr lmdi /!-dl lmdr lmdo sugi",["!-d pmd pud skc /!-l lhc pkd"],["!d-lm lmdo phdi lkcr /!-dl lhdo lmdi bkdi /!l-dm phdr lhgi lmgi"]],
+  ["Gerbang Terakhir","Kartunya cocok? Periksa sekali lagi, jangan-jangan dilarang.","!m-dl lkdi lmdo smgo lkcr /!-md smgi pmdo lmgr",["!-m smc bkc pmc /!-d skc shd"],["!m-dl bhdi lmdr smgo /!-md pmdr sudr smgi /!d-ml bmcr lhdi bmdr"]],
+  ["Raja Kecuali","Aturan lama sudah tidak berlaku setelah papannya berubah.","!o-lk pmdr lkco lugo pkco /!-ol lkdo lkcr lmci",["!-o pmr lho pko /!-l bko lki"],["!o-lk shco luco lkgi /!-ol lmgo buco lmdo /!l-ok lkdo lugo lkco"]],
+  ["Dua Tahap","Satu kartu, dua pilihan. Pelan-pelan saja.","#b,p>k,u bk bu pu pk pu",["#b,p>k,u pu bk pk bu pk"],["#b,p,s>k,u,h pkd bkc bkd shg shd suc"]],
+  ["Dua Langkah","Setelah memilih kotak pertama, lihat kartunya sekali lagi.","#s,p>m,h pm sh ph sm ph sm",["#s,p>m,h ph sm pm sh pm"],["#s,p,l>m,h,u smg phg smd lhc lmc lug"]],
+  ["Kotak dalam Kotak","Kerjakan satu tahap dulu, baru pikirkan tahap berikutnya.","#b,p>k,h bh pk bk ph bk ph",["#b,p>k,h pk bh bk ph bk"],["#b,p,l>k,h,u bhg bkg pkd phd pug lhg"]],
+  ["Pilah Lagi","Baca papan lagi setelah pilihan pertama.","#o,i>s,l lho lko sho lmi lki smi",["#o,i>s,l lmo lko smi lhi lmi"],["#o,i,r>s,l,p lmdr smdr smgo pmgo puco lmci"]],
+  ["Jalur Ganda","Satu kartu, dua pilihan. Pelan-pelan saja.","#k,m>i,o lmi smo bmo lmo smi pko",["#k,m>i,o lmi bmo pmo ski bki"],["#k,m,h>i,o,r pkgi phgo bhgi bmgi pmco skco"]],
+  ["Tiga Lalu Dua","Setelah memilih kotak pertama, lihat kartunya sekali lagi.","#s,b,p>k,u su pu bu bk pk",["#s,b>k,u su bk bu sk bk"],["#s,b>k,u,h;d,c shgr bkdr shdr shdi bkdo bkdi bhco","Pilih dulu, lalu lihat ke mana jalannya bercabang."]],
+  ["Lorong Gudang","Kerjakan satu tahap dulu, baru pikirkan tahap berikutnya.","#r,o,i>g,d bmgo bkgi skgo skdr shdi",["#r,o>g,d lugo pmgo phgo shdr ludr"],["#r,o>g,d,c;p,s shco shcr pkco skdr shdo lkgr pmco","Pilihan kedua bergantung pada kotak pertama."]],
+  ["Pilah Rapi","Baca papan lagi setelah pilihan pertama.","#b,s,p>u,h bh su ph pu sh bu",["#b,s>u,h bu su bh sh su"],["#b,s>u,h,m;d,c bmdi bhdi bmgo bhci suco shdr smco","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."]],
+  ["Rak dan Laci","Satu kartu, dua pilihan. Pelan-pelan saja.","#d,c,g>p,b pkg bug bkd puc pmc bkg",["#d,c>p,b bhc puc phc bmd pkd"],["#d,c>p,b,l;h,u bkdo budo pudo bucr lhdo bhdo pmdr","Pilih dulu, lalu lihat ke mana jalannya bercabang."]],
+  ["Laci Kecil","Setelah memilih kotak pertama, lihat kartunya sekali lagi.","#u,k,m>g,d skd pug pkd bkg lmd lmg",["#u,k>g,d lkd lug sud pud bkg"],["#u,k>g,d,c;b,s sudo ludo skdi bugr bugo bkdo bkgi bkdr","Pilihan kedua bergantung pada kotak pertama."]],
+  ["Tiga Kali Tiga","Kerjakan satu tahap dulu, baru pikirkan tahap berikutnya.","#i,r,o>s,l,b shgi skgo buco bucr skco",["#i,r,o>s,l lko lki lhr lhi"],["#i,r,o>s,l;k,u,h;l,b bhcr bkco lhco lhgr sugi shgi luci","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."]],
+  ["Laci Bertingkat","Baca papan lagi setelah pilihan pertama.","#m,k,u>r,o,i lkgo lugr pkdr pmcr pugr",["#m,k,u>r,o luo buo puo bkr smo"],["#m,k,u>r,o;p,s,b;o,i bkco bkgr pugo smcr skci skgi bkci","Pilih dulu, lalu lihat ke mana jalannya bercabang."]],
+  ["Lemari Besar","Satu kartu, dua pilihan. Pelan-pelan saja.","#b,p,s>u,h,m pmg bhd phg smc smg smd",["#b,p,s>u,h bu ph su sh pu"],["#b,p,s>u,h;c,d,g;h,m puci pudo pkgi shgo phgo bhdo smgr","Pilihan kedua bergantung pada kotak pertama."]],
+  ["Gudang Bertingkat","Setelah memilih kotak pertama, lihat kartunya sekali lagi.","#r,i,o>g,c,d lucr pkcr smgr lkdo lmdo buci",["#r,i,o>g,c lmco puco suco lmgr suci"],["#r,i,o>g,c;b,l,p;c,d lugi luci bmco sugr smgr luco pkco lmcr","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."]],
+  ["Lantai Dua","Kerjakan satu tahap dulu, baru pikirkan tahap berikutnya.","#b,l,s>m,u,h bmg bhd lud lmg smc shd",["#b,l,s>m,u bm bu sm lm lu"],["#b,l,s>m,u;g,d,c;u,h shdi suco bmdi lhco lmcr budo bucr lugo","Pilih dulu, lalu lihat ke mana jalannya bercabang."]],
+  ["Jalan Bercabang","Pilihan kedua bergantung pada kotak pertama.","#g,c>l,p;h,m lmci lmgr lugo lugi bmcr lhco lhci",["#g,c,d>l,p pkc lmg lug pug lmd","Baca papan lagi setelah pilihan pertama."],["#g,c,d>l,p,b;h,m,k;p,b,s lmgo lmcr shcr phdi bhdi lhgi phgr"]],
+  ["Kalau Begini, Begitu","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul.","#u,m>d,g;p,l pugo lmdr pmco lmgr pmgo ludi pudo",["#u,m,k>d,g sug pmd pkd lug bug","Satu kartu, dua pilihan. Pelan-pelan saja."],["#u,m,k>d,g,c;p,l,b;g,c,d bkco buco pkco puco lmdo bmgo lkgi"]],
+  ["Persimpangan Ban","Pilih dulu, lalu lihat ke mana jalannya bercabang.","#r,o>s,p;h,m shgr shco smdr pmcr phcr smco phdo",["#r,o,i>s,p pui pkr smo pur sko","Setelah memilih kotak pertama, lihat kartunya sekali lagi."],["#r,o,i>s,p,b;h,m,k;p,b,l bmgi bhgi skdo pkgo lmci phdr pkgr shco"]],
+  ["Cabang Kiri, Cabang Kanan","Pilihan kedua bergantung pada kotak pertama.","#k,m>i,o;p,s smcr pmcr lkdi smdr pmdo smdo pkgi",["#k,m,u>i,o bki ski luo bmi bmo","Kerjakan satu tahap dulu, baru pikirkan tahap berikutnya."],["#k,m,u>i,o,r;p,s,b;o,r,i bugi bmcr sudo puco pudr smci smcr pkco"]],
+  ["Ikuti Papan","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul.","#p,l>h,k;d,g phdr lhdo phgr pkgr lkgo phdo lmdo",["#p,l,b>h,k bh bk lk pk ph","Baca papan lagi setelah pilihan pertama."],["#p,l,b>h,k,m;d,g,c;k,m,u lmdo pkci lhgi bmcr budo lkdi pmgi pkgr"]],
+  ["Pohon Pilihan","Pilih dulu, lalu lihat ke mana jalannya bercabang.","#o,i,r>c,d;p,b,s;d,g bkdi pkdi skdi pudi smco pkdr",["#o,i>c,d;p,b buco bmco pmco bhci pkdo"],["#o,i,r>c,d,g;p,b,s;d,g,c lhdr pkci bmgo bkgo /#c,d,g>o,i,r pkdi lmcr lkco smgr"]],
+  ["Ranting Pilihan","Pilihan kedua bergantung pada kotak pertama.","#p,b,l>u,h;c,g,d;h,m lhci bhcr bmgr pucr bhco bmdo",["#p,b>u,h;c,g phg buc pug bug phd","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."],["#p,b,l>u,h,m;c,g,d;h,m,k lhcr phco phcr bkgo /#u,h,m>p,b,l bugo lhci lmgr pugi","Kalau papannya berubah, baca lagi. Aturannya berganti!"]],
+  ["Simpang Gudang","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul.","#c,d,g>p,b;h,k,u;b,l bkgo pmco bkgr bhgi bhcr sudo bhci",["#c,d>p,b;h,k bhc pkc pkd bkc lhd","Pilihan kedua bergantung pada kotak pertama."],["#c,d,g>p,b,l;h,k,u;b,l,s lhgi ludr lhdo bhcr /#p,b,l>c,d,g luco puci bugr buci","Pilihan kedua bergantung pada kotak pertama."]],
+  ["Labirin Laci","Pilih dulu, lalu lihat ke mana jalannya bercabang.","#m,u,h>g,c;l,s,b;c,d sucr shdi lhdo lmgo bmgo lmcr smgr",["#m,u>g,c;l,s bmg smc luc sug smg"],["#m,u,h>g,c,d;l,s,b;c,d,g budo bmdr bmgr bhgi /#g,c,d>m,u,h lmcr lmgr luco budr","Lupakan aturan tadi. Sekarang ikuti papan yang baru."]],
+  ["Pengatur Jalur","Pilihan kedua bergantung pada kotak pertama.","#o,r,i>l,b;k,m,h;b,p lkgr bhgi bkdi bhco bkgo lhdr bkdr",["#o,r>l,b;k,m bmr bkr bho lko bmo","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."],["#o,r,i>l,b,p;k,m,h;b,p,s lkco smcr bhci bmgi pkco /#l,b,p>o,r,i lmgr pudi pkdi bmco","Setiap kotak punya jalan sendiri. Lihat nama kotak yang baru muncul."]],
+  ["Gudang Berantakan","Baca nama kotak, lalu cari kartu yang berbeda sendiri.","~h,k lk1 sk1 pk0 ph1 bk1 bh0 sh0 lh0",["~h,k bk0 sk1 ph0 sh0 lh0 lk0 pk1"],["~h,k,m bkd1 pmd2 lhc2 lhg1 smc1 pkg1 bhc1 shg0"]],
+  ["Salah Tempat","Periksa satu kotak sampai selesai, baru pindah ke kotak lain.","~p,b pu0 bk0 bh0 bu1 ph0 pm0 pk1",["~p,b pu1 pk0 bm0 ph0 bk1 pm0 bh1"],["~p,b,l lhc2 lkd2 bug1 pkd0 bkg1 lmd2 bmg2 lkg2 bmc1 lmg0 pmd0"]],
+  ["Kartu Tersesat","Tunjuk kartunya satu per satu. Cocok dengan nama kotak?","~g,d phd1 bmd1 pmg0 skd1 pud1 lkg0 smg0 lhd0 sug1",["~g,d phg0 lkg0 lhd0 lug1 bud0 shg0"],["~g,d,c lmci2 lhgr0 smdi1 skdo2 skcr2 buco2 pmgo2 bucr1 bmdo0"]],
+  ["Bantu Beres-Beres","Kartu yang salah punya rumah di kotak lain. Cari namanya.","~i,o ski1 lko1 bki0 smo0 pui0 sko1 pho1 lmo0",["~i,o suo0 buo1 lui0 bki1 bhi0 puo0"],["~i,o,r lhco1 suci0 bugi2 pmgr1 puco1 bmdi0 pkci1 sudo0 lmgr2"]],
+  ["Siapa Salah Kotak?","Mulai dari kotak paling kiri.","~s,p sm0 ph0 pm1 pu1 sk0 sh0 su0 pk1 sh1 pm1",["~s,p sk1 sm1 su1 pk1 ph1 sh0"],["~s,p,l smg0 lkg0 lud2 skg0 lkd2 phd1 phc1 lhg2 pug1 shc0 lhc2 pmg0"]],
+  ["Tiga Rak Kacau","Baca nama kotak, lalu cari kartu yang berbeda sendiri.","~k,m,h sh2 bm1 sm1 ph2 lh2 lk0 bh1 pk2",["~k,m pk1 sm0 sk0 bm0 bk1"],["~k,m,* pmd2 lhd2 smd0 phg1 pmc1 pug1 lmc0 pkg0"]],
+  ["Habis Gempa Kecil","Periksa satu kotak sampai selesai, baru pindah ke kotak lain.","~s,l,b sm2 sh0 lk1 lh0 lm2 bm1",["~s,l su1 sm1 lk1 sk1 lm0"],["~s,l,* phc1 bhd2 suc2 lmd0 lhd0 bmg0 smg0 bkc2"]],
+  ["Kucing Lewat","Tunjuk kartunya satu per satu. Cocok dengan nama kotak?","~c,d,g pkc1 bkd2 sud2 buc0 lkd0 lmg2",["~c,d luc1 phd0 lud0 bkd1 lkc1"],["~c,d,* skco0 lmcr0 pkgr2 luco2 sudr1 lkdr2 phdi1 shcr0 lmgi2 lucr1"]],
+  ["Rak Tersenggol","Kartu yang salah punya rumah di kotak lain. Cari namanya.","~r,i,o lmr0 lko0 lki1 bho2 luo2 lui1 lur0 sur0 puo1",["~r,i lui0 shr1 phi1 pmi1 lmi1 pmr0 sui0"],["~r,i,* skci1 lhcr0 pmdi2 pmci1 smgi2 bmcr2 bkco1 pucr1 shgi1"]],
+  ["Tertukar!","Mulai dari kotak paling kiri.","~s,b,l su0 bu0 sm2 lk2 bm2 bk0 lh2",["~s,b bh1 bk1 bu0 sm1 sk0 sh0 bm0"],["~s,b,* smg0 bud2 phc0 bhg1 suc2 shd0 lud2 bug2 bhd2"]],
+  ["Periksa Semua","Baca nama kotak, lalu cari kartu yang berbeda sendiri.","~m,u,* bm0 lu1 lk1 lm0 pu1 su1 sm0 pm2",["~m,u pm1 lm0 lu1 bu0 pu1 sm0 bm1"],["~os,rp,* lhdo2 bmco0 lkdo2 pkgr2 shgr2 skco1 smgo0 pkco2"]],
+  ["Kembali ke Rumah","Periksa satu kotak sampai selesai, baru pindah ke kotak lain.","~s,l,* su0 sh0 lk2 sk0 bh1 lu1 bu2 sm0",["~s,l lm0 su0 lh1 sh0 sm1 sk1 lu1"],["~hi,ur,* lkgr2 sugr1 puci0 budo0 phdi0 pugi2 bhci0 pudr2"]],
+  ["Kotak Usil","Tunjuk kartunya satu per satu. Cocok dengan nama kotak?","~g,d,* lmg0 pkg1 buc2 lug2 lud1 bmd2 sug1",["~g,d lmg1 pkg1 pkd1 phd0 pug0 bkd0"],["~lu,bm,* ludi1 lmco2 bmgo1 smgo0 ludr0 smdr1 bhgi0 pucr2"]],
+  ["Angin Masuk Gudang","Kartu yang salah punya rumah di kotak lain. Cari namanya.","~o,i,* smo0 bui2 pki1 lho0 smi1 pmi2 bhr2 bmo2",["~o,i luo0 puo1 bki0 pmi1 sho1 lho1"],["~od,ig,* pmgo2 smdo0 sudo1 shdi1 lhci2 lmgi0 pkdi0 ludo0"]],
+  ["Label Panjang Kacau","Mulai dari kotak paling kiri.","~p,b,* bh1 pk2 bk1 pm0 ph0 sh0 bu1 bm1 pu0",["~p,b bh1 ph1 bk1 bu0 pu1 pk1"],["~pm,bh,* pmdo2 pmdi0 pmci0 phco2 bhco1 bhdi1 bmgo0 phgi2 lhci1"]],
+  ["Nyaris Benar","Baca nama kotak, lalu cari kartu yang berbeda sendiri.","~cs,dp,* bkdi2 sucr0 pmdo1 smci1 lmco1 phdi2",["~u,m,k pm2 pk2 sm1 bk1 su0 lk2 lu0"],["~cs,dp,cp puci2 phcr0 shco0 pkco0 suco1 phdr1 pmdo1 pmci2 pmcr2 smcr2"]],
+  ["Penyusup","Periksa satu kotak sampai selesai, baru pindah ke kotak lain.","~hg,kc,* bkdo1 shco2 lkcr1 bhco1 shgi1 shgo2",["~l,p,s pk1 lh2 su2 pm1 lk1 lm0 ph1"],["~hg,kc,hc bhco1 pkci1 phci0 shci2 bkco2 phgr0 phgi0 lkco1 shcr2 bhcr1"]],
+  ["Mencari Penyusup","Tunjuk kartunya satu per satu. Cocok dengan nama kotak?","~ob,is,* shgi0 bkgo2 sudo2 bhco1 phdo1 sugo2",["~d,g,c lud0 sug1 lmc2 skg1 lmg1 smd2 pmg0"],["~ob,is,os skci1 bmgo0 shco0 skco1 skdo1 sudi1 shdo0 bmco1 suco0"]],
+  ["Periksa Dua Kali","Kartu yang salah punya rumah di kotak lain. Cari namanya.","~hr,ko,* lhgo2 skgr2 lkco1 pkgr0 pkdo1 phcr2 lmgo1",["~r,o,i suo1 luo0 bki1 bho0 phr2"],["~hr,ko,ho lhcr0 bhcr2 lhgo2 lhdo1 lkgo1 phgr1 shcr0 phgo1 bhgo0 shdr0"]],
+  ["Tikus Iseng","Mulai dari kotak paling kiri.","~pk,sh,* pkg1 phc2 pkc0 smc0 shd1 pmc2 sug1",["~p,s,b sk2 pm2 pu0 bm0 sh2"],["~pk,sh,ph phdr0 shgo1 pkgi2 shdr0 pkdo2 pkdr0 phco2 pkcr0 pkgo0 phci2 shcr1"]],
+  ["Rak Kembar","Baca nama kotak, lalu cari kartu yang berbeda sendiri.","~og,ic,oc lkgo2 bkci1 luco1 pkco0 lmco1 phgo2 lmgo0",["~u,m,h lh0 ph2 pm0 lm2 su2"],["~ogs,ig,* shci0 lhco2 smdi1 shgi1 bhgi1 skco0 bkgi0 smgo1"]],
+  ["Beda Tipis","Periksa satu kotak sampai selesai, baru pindah ke kotak lain.","~sm,bh,sh shc0 bhc1 smg0 shd0 bhg2 smd2 bhd0",["~s,b,p bk2 ph0 bm1 su2 bh2"],["~smd,bm,* bmgo1 bhdr2 smdo2 bmdo0 pmdr0 sudo1 pugo2 bmdi0"]],
+  ["Semua Kacau","Tunjuk kartunya satu per satu. Cocok dengan nama kotak?","~cp,ds,cs smcr2 pucr0 skcr2 smco1 phcr1 sucr2 smdi2 shdo2",["~c,d,g bkg0 bug0 bkd2 bhd1 suc2"],["~cph,dp,* shdo2 pudi1 phcr2 phci1 phco2 phdr1 phdi1 lhdo0 smci2"]],
+  ["Lembur Kiko","Kartu yang salah punya rumah di kotak lain. Cari namanya.","~mg,hc,mc shco1 bmci2 smgi0 phcr2 lmco2 lhcr1 smgr2 pmgo0 bmgi1",["~r,o,i bmi0 bhi2 pho1 bkr1 bmr1 pui2 bko1"],["~mgb,hg,* bmgr0 lhgr1 bhgr0 pugo2 bmgo1 bkdo2 bhgo0 bkdi1 lmgi2"]],
+  ["Gudang Kembali Rapi","Mulai dari kotak paling kiri.","~op,rl,ol lmgo2 lhdo1 phco0 pkgo1 luco1 lmcr0 lugo0 ludo2",["~p,l,b bk2 pu0 lk2 lm0 lu1 pm0 pk2"],["~opm,rp,* pmco1 pmdr2 pmcr0 lmdo0 pmgr1 bkgo0 pmdi2 pmgo1"]],
+  ["Tebak Aturan","Bandingkan kartu yang boleh masuk. Apa yang sama?","?=l sh su lu lk sk bk- ph- bh- pk- lh+ lm+",["?=l su bm lm pk ph lu+ bh- pu- lk+"],["?=lm luc bmc shd lmd bmd lkg lmg+ smd- phg- lmc+ lhg-"]],
+  ["Rahasia Kotak","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?","?=m sk lm lk lu bm sh bu- su- pu- pm+ sm+",["?=m lh lk lm bu pm sk- ph- sm+ bm+"],["?=pm lmc buc shd pmg pkc smg pkg pmc+ phd- pmd+ bmg-","Cari ciri yang selalu ada pada kartu yang boleh masuk."]],
+  ["Apa Persamaannya?","Tebak aturannya dulu, lalu coba tebakanmu pada semua contoh.","?=l lm pu su pk lk sk bk- bh- pm- lh+ lu+",["?=l lh bh lm sm pm bm- bk- lu+ lk+"],["?=lh bhg bhc shg lhg lkc sug phd lhc+ lhd+ lkg- phg-"]],
+  ["Aturan Tersembunyi","Kalau tebakanmu salah untuk satu contoh, cari aturan lain.","?=c bhg pkc buc sud lkc pmg shg- lhd- lhc+ bhc+ bmc+",["?=c bmc bkd lkg buc lmc lkc+ lhc+ lmg- puc+"],["?=op lkgo bhco suco puco pugo phdi phgr pkdo+ budo- pmgo+ pmdi-","Cari ciri yang selalu ada pada kartu yang boleh masuk."]],
+  ["Detektif Gudang","Bandingkan kartu yang boleh masuk. Apa yang sama?","?=h sh su lk pk bh sm lu- bm- bu- sk- ph+ lh+",["?=h ph pm lh sk lu- bm- pk- sm- sh+ bh+"],["?=ho lhco bhdo lhdo sudo bhco pugi pmdo bkco- lhgi- bkdo- suco- shgo+ bhgo+ phco+"]],
+  ["Contoh Bicara","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?","?=o sho sko pmi lho lui lko bho pui- buo+ smo+",["?=o pho bho suo lhr sho pui- lkr- lko+ bmo+"],["?|lh lhg lmd bkg lhc bhg lhd lmc+ bhd+ smd- lmg+ pkc-","Mungkin ada dua cara untuk boleh masuk."]],
+  ["Petunjuk Kartu","Tebak aturannya dulu, lalu coba tebakanmu pada semua contoh.","?=g phg lmc pmd pmg bkd puc lmg pud- pkg+ lug+",["?=g lhg puc shg lmg bkd skg+ lhc- lkg+ bmg+"],["?|rg phgr smgr bhgr lmdo skgr lkdi sugr+ pmgi+ pucr+ lmgr+ pkdo- lmci-","Kalau tebakanmu salah untuk satu contoh, cari aturan lain."]],
+  ["Kotak Misterius","Kalau tebakanmu salah untuk satu contoh, cari aturan lain.","?=p lu ph sm pk lm bu bm- bk- sh- su- pu+ pm+",["?=p pm sh lk lh pk lm- su- lu- pu+ ph+"],["?|pm pmd lmg pmg lhc pmc skc bud- bmg+ pug+ pkg+ phg+ bhc- bug-","Mungkin ada dua cara untuk boleh masuk."]],
+  ["Cari Persamaan","Bandingkan kartu yang boleh masuk. Apa yang sama?","?=o bko lmo skr pmo smo pho bui suo+ ski- puo+ lko+",["?=o bho pko pmr pmo lko bko+ pkr- bmi- luo+"],["?|dp pkdr pmdi pmdo suco bhdo shdr pmgi+ lhdo+ pudi+ pmdr+ smcr- lhcr- sugo-","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?"]],
+  ["Banyak Pengecoh","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?","?=u pu ph lh sm bu pk lm bm lu+ lk- su+",["?=u ph sh bu bm su lk- lh- pu+ pm- lu+"],["?|uc suco buco phdi luco ludo bkdo pucr lmci+ bugr+ lkco+ bucr+ bmgr-","Mungkin ada dua cara untuk boleh masuk."]],
+  ["Dua Rahasia","Tebak aturannya dulu, lalu coba tebakanmu pada semua contoh.","?=op puco pkdo pkgo shco smgr lmdr pmdo pmgo+ luco- pkco+",["?=p sh lu pk su pu bu- sm- bm- ph+ pm+"],["?!o-p lmci pmco shgo phgo pkco budo lugo+ bmdo+ pugi- lmgi- pkdo- pmdo-","Bandingkan kartu yang boleh masuk. Apa yang sama?"]],
+  ["Aturan Kembar","Cari ciri yang selalu ada pada kartu yang boleh masuk.","?=ho bhgo bugo lhco skgr bhgr shgr lhgo+ pkgi- bhco+ lugo- shdr-",["?=c buc bhc smc bhd luc lhd- bmd- lkg- pkc+ pug- bmc+","Kalau tebakanmu salah untuk satu contoh, cari aturan lain."],["?!h-o pmdo bhdr bkdo bhco bhcr shdo lhdo- bhdo- bhgr+ phgo- lhgo- phci+ phdi+","Mungkin ada satu ciri yang dilarang."]],
+  ["Sandi Gudang","Bandingkan kartu yang boleh masuk. Apa yang sama?","?=sk pkc shc bhc skd pkd lkc lug- bkd- skg+ lkg- skc+ smd-",["?=k bk sm sk sh lu pu- bm- bh- pm- pk+ lk+"],["?!s-k pkcr smgo skdr skgr suci skci shcr+ lkgo- skco- lmgi- pkgi- sudi+ sugo+ shco+","Kalau tebakanmu salah untuk satu contoh, cari aturan lain."]],
+  ["Teka-Teki Rak","Cari ciri yang selalu ada pada kartu yang boleh masuk.","?=oc lugi bhco bkgo puco phcr bkco skco ludo- lmci- bmco+ shco+",["?=o puo sur lmo lui suo lmr- bkr- smo+ sho+ bho+","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?"],["?!o-c phco shgo skco lkdo suco luco lhdo+ pmco- pucr- puco- lkci- skgo+ skdo+ pmgo+","Mungkin ada satu ciri yang dilarang."]],
+  ["Harus Dua-Duanya","Tebak aturannya dulu, lalu coba tebakanmu pada semua contoh.","?=lh bhg phd bhc lhc phc lud lkg shd- lhd+ lmg- lhg+",["?=l sh lk pk lm sm pu- bk- bu- pm- lh+ lu+"],["?!l-h lkci bkcr lhgo luco lhdr lugo lucr phcr- lmdo+ lhdo- smcr- lmdr+ lkdr+ lmgo+","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?"]],
+  ["Rahasia Longgar","Mungkin ada dua cara untuk boleh masuk.","?|ds smgo bhco skdr smdi shdi bhgi- budo+ shdr+ sucr+ smdo+ bhcr- puco-",["?=ds shdr smdi buci skdi sudo+ sudi+ shgr- smdr+","Cari ciri yang selalu ada pada kartu yang boleh masuk."],["?|ds budo skdr shdi lhgi lmco lmdr sudi pkdr shco+ smdi+ pmdi+ pkdo+ bhgr- lmgi- lhco-"]],
+  ["Ini atau Itu, ya?","Bandingkan kartu yang boleh masuk. Apa yang sama?","?|hc shco phcr pmcr smgi lhgi lmgr- lhcr+ phci+ shdi+ lkci+ skdo- lkdi-",["?=hc shco buco lhci lhdo- lkci- shdo- bhci+ phci+ bhco+"],["?|hc smci lhcr skdi bhcr puco smdi shci shgr bhgr+ bhdr+ bkco+ skco+ lmgo- sugi- bugi- lkdo-"]],
+  ["Dua Jalan Masuk","Mungkin ada dua cara untuk boleh masuk.","?|rb bmdr shci phci bugo bhgr bkcr skcr+ bmcr+ bmdi+ lmgr+ smci- sudi-",["?=rb bmgr bhgr bmco bkgr bmcr+ bhdr+ shcr- bugi-","Cari ciri yang selalu ada pada kartu yang boleh masuk."],["?|rb bkdr bmcr bhdr pudo bkdo pmdr lmgi bucr bugr bhgr+ shcr+ smco- bhco+ bugo+ shdi-"]],
+  ["Alasan yang Berbeda","Kalau tebakanmu salah untuk satu contoh, cari aturan lain.","?|ki bkgr bkgi lhgi lhgr bkdo lkci pkgo+ skdi+ pkdr+ puci+ puco-",["?=ki skci bkci bmdi lkci pkdo- lkdi+ bkgi+ lmci-"],["?|ki bhgi bkci sugo bkdr pkgr pudr ludi lkci bkgi pkdi+ pmgi+ skco+ sugi+ shco- bugr-"]],
+  ["Sandi Ganda","Mungkin ada dua cara untuk boleh masuk.","?|bm bmg bmd lmc luc pmg bhg bmc+ sud- lud- smg+ smd+ bkc+ shc-",["?=bm pkd bkc bmd sud bkg- bhg- lug- bmg+ bmc+","Cari ciri yang selalu ada pada kartu yang boleh masuk."],["?|bm bmgi lucr lmci bhcr bmdo lkci pmci bmgr smdr skdr- bkdr+ bmci+ budo+ pmgr+ sugi- pkco-"]],
+  ["Ada yang Dilarang","Lihat kartu yang ditolak. Apa yang tidak dimilikinya?","?!r-c phcr bmcr sudr pmci bmco smcr bkcr- shcr- bhcr- lmcr- smdr+ bkgr+",["?=rc sucr bmcr smci smcr skgr- bhcr+ lmcr+ skci-"],["?!r-c buci bkgr lkdr lkcr budr bkcr bhdr lucr shcr- bhcr- bkdr+ bmcr- shco- phdr+ skgr+ sugr+"]],
+  ["Rahasia Kecuali","Mungkin ada satu ciri yang dilarang.","?!b-m bmg pmc buc bhg bmd lmc lmd bkc+ smd- bmc- bhc+ bkd+",["?=bm lug bmd smd pmc bmg+ bhd- pmd- bhg- bmc+","Cari ciri yang selalu ada pada kartu yang boleh masuk."],["?!b-m bmcr lmcr bmgr bkdo bkdr bmdi bkco bmdr bmdo pmcr- ludi- bmgi- bmco- bugi+ bkcr+"]],
+  ["Mengapa Ditolak?","Bandingkan kartu yang boleh masuk. Apa yang sama?","?!g-b pmco bucr bhgi lmgi smgr bhco bkgi lkdo- buci- lkgi+ pmgo+ bmgo-",["?=gb pmgi bmdi bmgo bugi bkgi+ bhdr- bhgi+ pkgo- bkgo+"],["?!g-b smgo bkgr skgi phci bmdr bkgo shgr bugr bugi pugr+ bmgo- bhdo- bucr- lkdr- shgo+ smgr+"]],
+  ["Sandi Terakhir","Mungkin ada satu ciri yang dilarang.","?!k-c skcr pkco skdo bkci pkci buci skci- bkcr- puco- bucr- bkgi+ bkdi+ skdi+ pkgr+",["?=kc bkcr lkdo pkgo lhco lkco+ pkco+ skci+ pkdr- buci-","Cari ciri yang selalu ada pada kartu yang boleh masuk."],["?!k-c lkco lkcr skdr skdo pkco bkgr skco bkcr puci bkco- bhci- skci- skcr- pkgr+ lkdr+ pkdo+ skgr+"]],
+  ["Detektif Hebat","Kalau tebakanmu salah untuk satu contoh, cari aturan lain.","?!i-b suci buci budi shgi bmgi phci bkdi- bmdi- bmci- suco- pmdi+ pkdi+ ludi+ lhgi+",["?=ib bhdi smci bkdi bhgi bmdo- budo- bkgr- bkgi+ bugi+ lugi-"],["?!i-b pugi lkdi bmci buci bugi pmdi bkdo bhci puci bugo bkco- bhgo- sugi+ budi- lhgi+ phdi+"]],
 ];
+
+export const SORTING_LEVELS: SortingLevel[] = PACKED.map(([title, hint, code, young, old], index) => ({
+  id: index + 1,
+  title,
+  hint,
+  ...readPuzzle(code),
+  ages: { "5-6": young, "9+": old },
+}));

@@ -1,0 +1,65 @@
+/* Override the --scene-* variables from a world's own class to change a size. */
+.frame {
+  --scene-stage-min: 264px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  margin: 0 -14px -20px;
+  /* Kiko may jump past the top edge. */
+  overflow: clip visible;
+}
+
+.stage { position: relative; display: flex; flex: 1; flex-direction: column; min-height: var(--scene-stage-min); }
+.stage.stage[data-puzzle-over] { outline: none; }
+
+.counter {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 178px;
+  padding: 22px 10px max(18px, env(safe-area-inset-bottom));
+  border-top: 4px solid var(--ground-edge);
+  background: linear-gradient(var(--ground-top) 0 12px, var(--ground-edge) 12px 16px, var(--ground) 16px);
+}
+
+.hand { position: relative; display: grid; width: 100%; min-height: 66px; align-items: center; }
+.controls { display: grid; justify-items: center; gap: 12px; min-width: 0; }
+.controls[data-hidden] { visibility: hidden; }
+
+/* Lies over the controls, so the scene keeps its size when the stars appear. */
+.result { position: absolute; z-index: 1; inset: 0; display: grid; place-content: center; }
+.result > div { display: flex; align-items: center; gap: 14px; }
+
+.frame[data-world="balance"] { --ground-top: #E0A860; --ground: #A0662F; --ground-edge: #4E2707; }
+.frame[data-world="pattern"] { --ground-top: #5CC76B; --ground: #2595D6; --ground-edge: #7C4312; }
+.frame[data-world="target"] { --ground-top: #B9632F; --ground: #8F4722; --ground-edge: #4A1F0B; }
+.frame[data-world="maze"] { --ground-top: #7FC06B; --ground: #4A7F3C; --ground-edge: #23461C; }
+.frame[data-world="sorting"] { --ground-top: #D9B27C; --ground: #87643D; --ground-edge: #46301A; }
+.frame[data-world="story"] { --ground-top: #B79AE0; --ground: #6B4C9E; --ground-edge: #3A2463; }
+.frame[data-world="detective"] { --ground-top: #F0C987; --ground: #9B5B3A; --ground-edge: #542A16; }
+.frame[data-world="shapes"] { --ground-top: #7CCBBE; --ground: #2F7F75; --ground-edge: #16433D; }
+.frame[data-world="machine"] { --ground-top: #A9BACB; --ground: #4B6076; --ground-edge: #223041; }
+.frame[data-world="trains"] { --ground-top: #C9B18E; --ground: #7B6247; --ground-edge: #3F2F1E; }
+.frame[data-world="garden"] { --ground-top: #8AD85C; --ground: #3E8E4A; --ground-edge: #1C4A2C; }
+.frame[data-world="stars"] { --ground-top: #57458F; --ground: #2C2156; --ground-edge: #140D2B; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame { animation: arrive 260ms ease-out; }
+}
+
+@keyframes arrive { from { opacity: 0; } }
+
+/* Short phones: keep the choices reachable without scrolling. */
+@media (max-height: 700px) {
+  .frame { --scene-stage-min: 212px; }
+  .counter { gap: 8px; min-height: 122px; padding-block: 20px 10px; }
+  .hand { min-height: 56px; }
+  .controls { gap: 9px; }
+}

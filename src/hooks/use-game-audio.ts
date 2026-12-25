@@ -65,6 +65,8 @@ export interface GameAudioControls {
   /** Reads an instruction. It waits for Kiko's current reaction unless `interrupt` is set. */
   playNarration: (clip: string, interrupt?: boolean) => void;
   stopNarration: () => void;
+  /** Gets a clip ready and tells how many milliseconds it takes, or 0 when it cannot be heard. */
+  loadNarration: (clip: string) => Promise<number>;
   playError: () => void;
 }
 
@@ -479,6 +481,23 @@ export function useGameAudioEngine(
     if (voiceRef.current?.narration) stopVoice();
   }, [stopVoice]);
 
+  const loadNarration = useCallback(async (clip: string) => {
+    const ctx = isMutedRef.current ? null : ensureAudioContext();
+    if (!ctx) return 0;
+    try {
+      let buffer = voiceBufferCacheRef.current.get(clip);
+      if (!buffer) {
+        const response = await fetch(clip);
+        if (!response.ok) return 0;
+        buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        voiceBufferCacheRef.current.set(clip, buffer);
+      }
+      return buffer.duration * 1000;
+    } catch {
+      return 0;
+    }
+  }, [ensureAudioContext]);
+
   const toggleMute = useCallback(() => {
     const nextMuted = !isMutedRef.current;
     isMutedRef.current = nextMuted;
@@ -521,6 +540,7 @@ export function useGameAudioEngine(
     playWrongAnswer,
     playNarration,
     stopNarration,
+    loadNarration,
     playError,
   };
 }

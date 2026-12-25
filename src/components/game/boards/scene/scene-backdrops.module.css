@@ -1,0 +1,2 @@
+.backdrop { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: min(100%, 420px); }
+.full { height: calc(100% + 40px); }

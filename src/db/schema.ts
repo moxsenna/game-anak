@@ -9,7 +9,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { GAME_MODULE_IDS } from "../lib/game-types";
+import { GAME_MODULE_IDS, RETIRED_MODULE_IDS } from "../lib/game-types";
 
 export const planTypeEnum = pgEnum("plan_type", [
   "lifetime_49k",
@@ -22,7 +22,8 @@ export const entitlementStatusEnum = pgEnum("entitlement_status", [
   "expired",
 ]);
 
-export const gameModuleEnum = pgEnum("game_module", GAME_MODULE_IDS);
+// Postgres cannot drop an enum value, and old results of retired worlds are kept.
+export const gameModuleEnum = pgEnum("game_module", [...GAME_MODULE_IDS, ...RETIRED_MODULE_IDS]);
 
 export const gameSettings = pgTable("game_settings", {
   module: gameModuleEnum("module").primaryKey(),

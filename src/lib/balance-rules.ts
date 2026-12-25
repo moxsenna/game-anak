@@ -38,7 +38,10 @@ export function weigh(level: BalanceLevelConfig, move: BalanceMove) {
 
   if (mode === "mystery" || mode === "two-scales") {
     // A guess is weighed as if it were true, so the scale shows whether it is too much or too little.
-    pans.left.push({ kind: "mystery", value: (mode === "mystery" ? move.slots[0] : null) ?? mysteryValue, index: 0, origin: "left" });
+    const value = (mode === "mystery" ? move.slots[0] : null) ?? mysteryValue;
+    (["left", "right"] as const).forEach((side, pan) => {
+      for (let index = 0; index < (level.mysteryCount ?? [1, 0])[pan]; index++) pans[side].push({ kind: "mystery", value, index, origin: side });
+    });
   }
   for (const side of ["left", "right"] as const) {
     (side === "left" ? level.left : level.rightFixed).forEach((value, index) => {

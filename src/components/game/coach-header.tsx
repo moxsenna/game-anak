@@ -10,12 +10,11 @@ import { DressedKiko } from "./dressed-kiko";
 import type { KikoPose } from "./kiko-mascot";
 import { NarrationButton, ROUND_BUTTON, useAutoNarration } from "./narration";
 
-/** Kiko starts helping at this many mistakes and says a little more after each one that follows. */
-export const HELP_AFTER_MISTAKES = 2;
-
 export interface CoachHelp {
   hints: () => CoachHints;
   mistakes: number;
+  /** Kiko starts helping at this many mistakes and says a little more after each one that follows. */
+  after: number;
 }
 
 export function CoachHeader({ levelTag, hint, mascotPose, narration, autoPlay, help }: {
@@ -30,9 +29,9 @@ export function CoachHeader({ levelTag, hint, mascotPose, narration, autoPlay, h
   const speak = useSpeech();
   useAutoNarration(autoPlay ? narration : undefined);
   const [asked, setAsked] = useState(0);
-  const helping = help !== undefined && help.mistakes >= HELP_AFTER_MISTAKES;
+  const helping = help !== undefined && help.mistakes >= help.after;
   const hints = helping ? help.hints() : [];
-  const step = helping ? Math.min(hints.length, help.mistakes - HELP_AFTER_MISTAKES + 1 + asked) : 0;
+  const step = helping ? Math.min(hints.length, help.mistakes - help.after + 1 + asked) : 0;
   const text = step ? hints[step - 1] : hint;
 
   return (

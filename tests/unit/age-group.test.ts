@@ -1,55 +1,114 @@
-import { describe, expect, it } from "vitest";
-import { canBalance, canHitTargets } from "../../scripts/level-solvability";
-import { BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS, TARGET_BEGINNER_LEVELS, TARGET_LEVELS } from "@/data/levels";
-import { ageGroupFromAge, findNextLevelIndex } from "@/lib/age-group";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getWalkthrough } from "@/data/kiko-walkthroughs";
+import { levelsForAge } from "@/data/levels-for-age";
+import { getAgeGroup, setAgeGroup } from "@/hooks/use-age-group";
+import { setActiveChildProfile, type ChildProfile } from "@/hooks/use-child-profiles";
+import { AGE_GROUPS, ageGroupFromAge, findNextLevelIndex } from "@/lib/age-group";
+import { AGE_SUPPORT, starsFor } from "@/lib/age-support";
+import { GAME_MODULE_IDS } from "@/lib/game-types";
 
-const ids = Array.from({ length: 60 }, (_, index) => index + 1);
-const upTo = (last: number) => ids.slice(0, last);
+const profile = (id: string, age: number): ChildProfile =>
+  ({ id, parentUserId: "parent", nickname: "Ari", avatarId: "kiko", age, createdAt: "" });
 
-describe("levels for ages 5–6", () => {
-  const balance = BALANCE_BEGINNER_LEVELS.filter(({ beginner }) => beginner);
-  const target = TARGET_BEGINNER_LEVELS.filter(({ beginner }) => beginner);
+let storage: Map<string, string>;
 
-  it("replaces Bab 1 without changing level numbers, free levels, or later chapters", () => {
-    for (const [easy, regular] of [[BALANCE_BEGINNER_LEVELS, BALANCE_LEVELS], [TARGET_BEGINNER_LEVELS, TARGET_LEVELS]]) {
-      expect(easy.map(({ id, free }) => [id, free])).toEqual(regular.map(({ id, free }) => [id, free]));
-      expect(easy.slice(25)).toEqual(regular.slice(25));
-    }
-    expect([balance.length, target.length]).toEqual([25, 25]);
+beforeEach(() => {
+  storage = new Map();
+  vi.stubGlobal("window", Object.assign(new EventTarget(), {
+    localStorage: {
+      setItem: (key: string, value: string) => storage.set(key, value),
+      getItem: (key: string) => storage.get(key) ?? null,
+      removeItem: (key: string) => storage.delete(key),
+    },
+  }));
+  setActiveChildProfile(null);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("which age is used", () => {
+  it.each([[4, "5-6"], [6, "5-6"], [7, "7-8"], [8, "7-8"], [9, "9+"], [12, "9+"]])("puts age %i in group %s", (age, group) => {
+    expect(ageGroupFromAge(age)).toBe(group);
+    setActiveChildProfile(profile("child", age));
+    expect(getAgeGroup()).toBe(group);
   });
 
-  it("can always be solved, with a distinct hint per level", () => {
-    for (const level of balance) expect(canBalance(level), level.title).toBe(true);
-    for (const level of target) expect(canHitTargets(level), level.title).toBe(true);
-    expect(new Set(balance.map(({ hint }) => hint)).size).toBe(25);
-    expect(new Set(target.map(({ hint }) => hint)).size).toBe(25);
+  it("asks a player who has not chosen yet and remembers the answer", () => {
+    expect(getAgeGroup()).toBeNull();
+    setAgeGroup("9+");
+    expect(getAgeGroup()).toBe("9+");
   });
 
-  it("stays within counting to 5 on the free levels", () => {
-    for (const { left } of balance.slice(0, 5)) expect(left.reduce((sum, value) => sum + value, 0)).toBeLessThanOrEqual(5);
-    for (const level of target.slice(0, 5)) expect(level.target).toBeLessThanOrEqual(5);
+  it("puts the child's choice above the profile age, separately for each profile", () => {
+    const [first, second] = [profile("first", 5), profile("second", 7)];
+    setActiveChildProfile(first);
+    setAgeGroup("9+");
+    expect(getAgeGroup()).toBe("9+");
+    setActiveChildProfile(second);
+    expect(getAgeGroup()).toBe("7-8");
+    setActiveChildProfile(first);
+    expect(getAgeGroup()).toBe("9+");
+    setActiveChildProfile(null);
+    expect(getAgeGroup()).toBeNull();
+  });
+
+  it("does not trust the placeholder age of the default profile", () => {
+    setActiveChildProfile(profile("default-parent", 7));
+    expect(getAgeGroup()).toBeNull();
+  });
+
+  it("keeps the choice when a parent signs in to the default profile and signs out again", () => {
+    setAgeGroup("5-6");
+    setActiveChildProfile(profile("default-parent", 7));
+    expect(getAgeGroup()).toBe("5-6");
+    setAgeGroup("9+");
+    setActiveChildProfile(null);
+    expect(getAgeGroup()).toBe("9+");
+  });
+
+  it("ignores a damaged value", () => {
+    storage.set("logika_age_group_v1", "42");
+    expect(getAgeGroup()).toBeNull();
   });
 });
 
-describe("starting level", () => {
-  it.each([[4, "5-6"], [6, "5-6"], [7, "7-8"], [8, "7-8"], [9, "9+"], [12, "9+"]])("puts age %i in group %s", (age, group) => {
-    expect(ageGroupFromAge(age)).toBe(group);
+describe("next level", () => {
+  const ids = Array.from({ length: 60 }, (_, index) => index + 1);
+
+  it("begins at Level 1, continues after the last finished level, and returns to skipped ones", () => {
+    expect(ids[findNextLevelIndex(ids, [])]).toBe(1);
+    expect(ids[findNextLevelIndex(ids, ids.slice(0, 9))]).toBe(10);
+    expect(ids[findNextLevelIndex(ids, ids.slice(25))]).toBe(1);
+    expect(findNextLevelIndex(ids, ids)).toBe(-1);
+  });
+});
+
+describe("support per age", () => {
+  it("helps the youngest first and the oldest last", () => {
+    expect(AGE_GROUPS.map((age) => AGE_SUPPORT[age].helpAfter)).toEqual([1, 2, 3]);
+    expect(AGE_GROUPS.map((age) => AGE_SUPPORT[age].readAloud)).toEqual([true, true, false]);
   });
 
-  it("starts ages 9+ at Bab 2 only when it is unlocked", () => {
-    expect(ids[findNextLevelIndex(ids, [], "9+", true)]).toBe(26);
-    expect(ids[findNextLevelIndex(ids, upTo(5), "9+", true)]).toBe(26);
-    expect(ids[findNextLevelIndex(ids, [], "9+", false)]).toBe(1);
-    expect(ids[findNextLevelIndex(ids, [], "7-8", true)]).toBe(1);
+  it("forgives ages 5–6 one mistake before a star is lost", () => {
+    expect([0, 1, 2, 3, 4].map((mistakes) => starsFor(mistakes, "5-6"))).toEqual([3, 3, 2, 2, 1]);
+    for (const age of ["7-8", "9+"] as const) expect([0, 1, 2].map((mistakes) => starsFor(mistakes, age))).toEqual([3, 2, 1]);
   });
 
-  it("never moves an older child who is partway through Bab 1", () => {
-    expect(ids[findNextLevelIndex(ids, upTo(9), "9+", true)]).toBe(10);
-    expect(ids[findNextLevelIndex(ids, [...upTo(9), 26, 27], "9+", true)]).toBe(28);
+  it("has a guide in every world for every age that ends with something to do", () => {
+    for (const world of GAME_MODULE_IDS) {
+      for (const age of AGE_GROUPS) expect(getWalkthrough(world, age).some(({ kind }) => kind === "action"), `${world} ${age}`).toBe(true);
+    }
   });
+});
 
-  it("returns to skipped levels at the end and reports a finished world", () => {
-    expect(ids[findNextLevelIndex(ids, ids.slice(25), "9+", true)]).toBe(1);
-    expect(findNextLevelIndex(ids, ids, "9+", true)).toBe(-1);
-  });
+it.each(GAME_MODULE_IDS)("%s gives each age its own puzzles under the same numbers", (world) => {
+  const [young, middle, old] = AGE_GROUPS.map((age) => levelsForAge(world, age));
+  for (const [index, level] of middle.entries()) {
+    for (const other of [young[index], old[index]]) expect([other.id, other.title, other.free]).toEqual([level.id, level.title, level.free]);
+  }
+  const changed = (levels: readonly unknown[]) => levels.filter((level, index) => JSON.stringify(level) !== JSON.stringify(middle[index])).length;
+  expect(changed(young)).toBeGreaterThan(100);
+  expect(changed(old)).toBeGreaterThan(100);
 });

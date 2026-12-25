@@ -1,25 +1,22 @@
 import { CHALLENGE_WORLDS } from "../src/data/challenge-worlds";
 import {
-  BALANCE_BEGINNER_LEVELS,
   BALANCE_LEVELS,
   PATTERN_LEVELS,
-  TARGET_BEGINNER_LEVELS,
   TARGET_LEVELS,
 } from "../src/data/levels";
 import { LOGIC_WORLDS } from "../src/data/logic-levels";
-import {
-  checkAssignments,
-  colorConflicts,
-  filledCells,
-  machineResult,
-  sameSignals,
-  swapNeighbors,
-  winningStarMoves,
-  type MapColor,
-} from "../src/lib/challenge-rules";
+import { AGE_GROUPS } from "../src/lib/age-group";
 import { FREE_LEVELS_PER_WORLD, isFreeLevel } from "../src/lib/level-access";
+import { tuning as gardenTuning } from "../src/lib/tuning/garden";
+import { tuning as machineTuning } from "../src/lib/tuning/machine";
+import { storedForAge } from "../src/lib/tuning/number-effort";
+import { tuning as shapesTuning } from "../src/lib/tuning/shapes";
+import { tuning as trainsTuning } from "../src/lib/tuning/trains";
+import { tuning as starsTuning } from "../src/lib/tuning/stars";
 
-import { canBalance, canCompletePattern, canHitTargets, canReachMazeGoal, canSortCards, canCompleteStory, canTileShape } from "./level-solvability";
+import { gardenProblem, machineProblem, starsProblem, shapesProblem, trainsProblem } from "./world-checks";
+import { allAnswers, deduce } from "../src/lib/detective-rules";
+import { canBalance, canCompletePattern, canHitTargets, canReachMazeGoal, canSortCards, canCompleteStory } from "./level-solvability";
 
 const errors: string[] = [];
 
@@ -46,19 +43,8 @@ function checkIdsAndFree(
   });
 }
 
-function permutations<T>(items: readonly T[]): T[][] {
-  if (items.length === 0) return [[]];
-  return items.flatMap((item, index) =>
-    permutations(items.filter((_, pos) => pos !== index)).map((rest) => [
-      item,
-      ...rest,
-    ])
-  );
-}
-
 checkIdsAndFree("balance", BALANCE_LEVELS);
-checkIdsAndFree("balance (5–6)", BALANCE_BEGINNER_LEVELS);
-for (const lvl of [...BALANCE_LEVELS, ...BALANCE_BEGINNER_LEVELS.filter(({ beginner }) => beginner)]) {
+for (const lvl of BALANCE_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => storedForAge(level, age)))) {
   if (!lvl.hint || !Array.isArray(lvl.choices)) {
     fail(`balance level ${lvl.id}: missing hint or choices`);
   } else if (!canBalance(lvl)) {
@@ -67,7 +53,7 @@ for (const lvl of [...BALANCE_LEVELS, ...BALANCE_BEGINNER_LEVELS.filter(({ begin
 }
 
 checkIdsAndFree("pattern", PATTERN_LEVELS);
-for (const lvl of PATTERN_LEVELS) {
+for (const lvl of PATTERN_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => storedForAge(level, age)))) {
   if (!lvl.hint || lvl.choices.length === 0 || lvl.sequence.length === 0) {
     fail(`pattern level ${lvl.id}: missing hint, sequence, or choices`);
   } else if (!canCompletePattern(lvl)) {
@@ -76,8 +62,7 @@ for (const lvl of PATTERN_LEVELS) {
 }
 
 checkIdsAndFree("target", TARGET_LEVELS);
-checkIdsAndFree("target (5–6)", TARGET_BEGINNER_LEVELS);
-for (const lvl of [...TARGET_LEVELS, ...TARGET_BEGINNER_LEVELS.filter(({ beginner }) => beginner)]) {
+for (const lvl of TARGET_LEVELS.flatMap((level) => AGE_GROUPS.map((age) => storedForAge(level, age)))) {
   if (!lvl.hint || lvl.pool.length === 0) {
     fail(`target level ${lvl.id}: missing hint or pool`);
   } else if (!canHitTargets(lvl)) {
@@ -117,116 +102,56 @@ for (const lvl of LOGIC_WORLDS.story.levels) {
   }
 }
 
-// Validate 6 challenge worlds (detective, shapes, machine, trains, rainbow, stars)
+// Validate 6 challenge worlds (detective, shapes, machine, trains, garden, stars)
 checkIdsAndFree("detective", CHALLENGE_WORLDS.detective.levels);
 for (const lvl of CHALLENGE_WORLDS.detective.levels) {
   if (!lvl.title || !lvl.hint || lvl.animals.length === 0 || lvl.animals.length !== lvl.gifts.length) {
     fail(`detective level ${lvl.id}: invalid metadata or mismatched animals/gifts`);
     continue;
   }
-  const giftPermutations = permutations(lvl.gifts.map(({ id }) => id));
-  const solutions = giftPermutations.filter(
-    (gifts) =>
-      checkAssignments(
-        lvl,
-        Object.fromEntries(lvl.animals.map(({ id }, idx) => [id, gifts[idx]]))
-      ) === "correct"
-  );
-  if (solutions.length !== 1) {
-    fail(`detective level ${lvl.id}: expected 1 unique solution, found ${solutions.length}`);
+  const solutions = allAnswers(lvl);
+  if (solutions.length !== 1 || !deduce(lvl)) {
+    fail(`detective level ${lvl.id}: expected 1 answer without guessing, found ${solutions.length}`);
   }
 }
 
 checkIdsAndFree("shapes", CHALLENGE_WORLDS.shapes.levels);
 for (const lvl of CHALLENGE_WORLDS.shapes.levels) {
-  const targetCells = filledCells(lvl.target);
-  const pieceCellsCount = lvl.pieces.reduce(
-    (total, piece) => total + filledCells(piece.grid).length,
-    0
-  );
-  if (!lvl.title || !lvl.hint || targetCells.length === 0 || pieceCellsCount !== targetCells.length) {
-    fail(`shapes level ${lvl.id}: invalid target or piece cell count mismatch`);
-  } else if (!canTileShape(lvl)) {
-    fail(`shapes level ${lvl.id}: no playable solution`);
+  for (const age of AGE_GROUPS) {
+    const problem = shapesProblem(shapesTuning.forAge(lvl, age));
+    if (problem) fail(`shapes level ${lvl.id} (${age}): ${problem}`);
   }
 }
 
 checkIdsAndFree("machine", CHALLENGE_WORLDS.machine.levels);
 for (const lvl of CHALLENGE_WORLDS.machine.levels) {
-  if (!lvl.title || !lvl.hint || lvl.rules.length === 0) {
-    fail(`machine level ${lvl.id}: missing title, hint, or rules`);
-    continue;
-  }
-  const { task } = lvl;
-  const matches =
-    task.direction === "predict"
-      ? task.options.filter((opt) =>
-          sameSignals(opt, machineResult(lvl.rules, task.card))
-        )
-      : task.options.filter((opt) =>
-          sameSignals(task.result, machineResult(lvl.rules, opt))
-        );
-  if (matches.length !== 1) {
-    fail(`machine level ${lvl.id}: expected 1 unique answer, found ${matches.length}`);
+  for (const age of AGE_GROUPS) {
+    const problem = machineProblem(machineTuning.forAge(lvl, age));
+    if (problem) fail(`machine level ${lvl.id} (${age}): ${problem}`);
   }
 }
 
 checkIdsAndFree("trains", CHALLENGE_WORLDS.trains.levels);
 for (const lvl of CHALLENGE_WORLDS.trains.levels) {
-  if (!lvl.title || !lvl.hint || lvl.cars.length !== lvl.target.length) {
-    fail(`trains level ${lvl.id}: invalid cars/target length`);
-    continue;
-  }
-  let order = lvl.cars.map(({ id }) => id);
-  let moves = 0;
-  let valid = true;
-  for (let pos = 0; pos < lvl.target.length; pos += 1) {
-    const targetId = lvl.target[pos];
-    let current = order.indexOf(targetId);
-    if (current < 0) {
-      valid = false;
-      break;
-    }
-    while (current > pos) {
-      order = swapNeighbors(order, current, current - 1)!;
-      current -= 1;
-      moves += 1;
-    }
-  }
-  if (!valid || moves > lvl.moveLimit) {
-    fail(`trains level ${lvl.id}: cannot sort within moveLimit=${lvl.moveLimit} (needs ${moves})`);
+  for (const age of AGE_GROUPS) {
+    const problem = trainsProblem(trainsTuning.forAge(lvl, age));
+    if (problem) fail(`trains level ${lvl.id} (${age}): ${problem}`);
   }
 }
 
-checkIdsAndFree("rainbow", CHALLENGE_WORLDS.rainbow.levels);
-for (const lvl of CHALLENGE_WORLDS.rainbow.levels) {
-  if (!lvl.title || !lvl.hint || lvl.regions.length === 0 || lvl.colors.length === 0) {
-    fail(`rainbow level ${lvl.id}: missing title, hint, regions, or colors`);
-    continue;
-  }
-  const canColor = (index: number, assignment: Partial<Record<string, MapColor>>): boolean => {
-    if (index === lvl.regions.length) {
-      return colorConflicts(lvl.regions, assignment).size === 0;
-    }
-    const region = lvl.regions[index];
-    const allowed = region.fixed ? [region.fixed] : lvl.colors;
-    return allowed.some((color) =>
-      canColor(index + 1, { ...assignment, [region.id]: color })
-    );
-  };
-  if (!canColor(0, {})) {
-    fail(`rainbow level ${lvl.id}: unsolvable map coloring`);
+checkIdsAndFree("garden", CHALLENGE_WORLDS.garden.levels);
+for (const lvl of CHALLENGE_WORLDS.garden.levels) {
+  for (const age of AGE_GROUPS) {
+    const problem = gardenProblem(gardenTuning.forAge(lvl, age));
+    if (problem) fail(`garden level ${lvl.id} (${age}): ${problem}`);
   }
 }
 
 checkIdsAndFree("stars", CHALLENGE_WORLDS.stars.levels);
 for (const lvl of CHALLENGE_WORLDS.stars.levels) {
-  if (!lvl.title || !lvl.hint || lvl.total <= 0 || lvl.moves.length === 0) {
-    fail(`stars level ${lvl.id}: invalid total or moves`);
-    continue;
-  }
-  if (winningStarMoves(lvl, lvl.total).length === 0) {
-    fail(`stars level ${lvl.id}: no winning opening move for total=${lvl.total}`);
+  for (const age of AGE_GROUPS) {
+    const problem = starsProblem(starsTuning.forAge(lvl, age));
+    if (problem) fail(`stars level ${lvl.id} (${age}): ${problem}`);
   }
 }
 

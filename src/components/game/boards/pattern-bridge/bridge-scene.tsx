@@ -1,25 +1,15 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { LevelStars, PatternLevelConfig, PatternToken } from "@/lib/game-types";
 import { GameAssetIcon, GameAssetText } from "../../assets";
-import { DressedKiko } from "../../dressed-kiko";
-import type { KikoPose } from "../../kiko-mascot";
 import type { ScenePhase } from "@/hooks/use-scene-phase";
-import { PuzzleDragArea } from "../challenges/puzzle-drag-area";
-import { SceneChip, SceneInfo, SceneResult, SceneStatus, SceneTray } from "../scene/scene-parts";
+import { SceneBackdrop, SceneChip, SceneDragArea, SceneInfo, SceneKiko, SceneResult, SceneStatus, SceneTray } from "../scene";
 import styles from "./bridge-scene.module.css";
 import { PatternPiece, patternPieceLabel } from "./pattern-piece";
 
 /** How long Kiko spends on one plank. */
 export const BRIDGE_STEP_MS = 260;
-
-const POSES: Record<ScenePhase, KikoPose> = {
-  playing: "berpikir",
-  wrong: "kaget",
-  solved: "merayakan",
-  arrived: "merayakan",
-};
 
 export interface BridgeSceneProps {
   level: PatternLevelConfig;
@@ -44,8 +34,8 @@ export interface BridgeSceneProps {
   onPickBranch: (index: number) => void;
 }
 
-function modeClue({ mode, stepClue }: PatternLevelConfig) {
-  if (mode === "mirror") return { icon: "🪞", text: "Kanan adalah cermin dari kiri" };
+function modeClue({ mode, stepClue, mirrorAdd }: PatternLevelConfig) {
+  if (mode === "mirror") return { icon: "🪞", text: mirrorAdd ? `Cermin ajaib: kanan = kiri + ${mirrorAdd}` : "Kanan adalah cermin dari kiri" };
   if (mode === "dual-trait") return { icon: "🎨", text: "Lihat warna dan bentuknya" };
   return stepClue ? { icon: "🐾", text: `Lompatan: ${stepClue}` } : undefined;
 }
@@ -70,18 +60,16 @@ function Landscape() {
   );
 }
 
-/** Full-screen river crossing: the child repairs the bridge, then Kiko walks over it. */
+/**
+ * Full-screen river crossing. The bridge lies over both the sky and the ground, so this is the one scene
+ * that lays itself out instead of using `SceneFrame`: the child repairs the bridge, then Kiko walks over it.
+ */
 export function BridgeScene({
   level, sequence, placed, answers, phase, foundWrongTile, wrongTile, branch, starsEarned,
   onNext, onPlace, onRemove, onPickTile, onPickBranch,
 }: BridgeSceneProps) {
   const { mode = "fill", branches, branchClue, choices, goalIcon = "🏁" } = level;
   const [dragged, setDragged] = useState<string | null>(null);
-
-  // The surprised and happy pictures must be ready before Kiko needs them.
-  useEffect(() => {
-    for (const pose of ["kaget", "merayakan"]) new Image().src = `/mascots/kiko/kiko-${pose}.webp`;
-  }, []);
 
   const playing = phase === "playing";
   const isWrong = phase === "wrong";
@@ -114,7 +102,7 @@ export function BridgeScene({
   const pieceSize = planks.length >= 7 ? 27 : planks.length === 6 ? 33 : 40;
 
   return (
-    <PuzzleDragArea
+    <SceneDragArea
       className={styles.scene}
       ghostClassName={styles.ghost}
       onDragPreview={setDragged}
@@ -147,14 +135,7 @@ export function BridgeScene({
 
       <div className={styles.zone} data-puzzle-drop={canPlace ? "bridge" : undefined}>
         <div className={styles.air} aria-hidden="true">
-          <svg className={styles.hills} viewBox="0 0 390 260" preserveAspectRatio="none">
-            <path d="M0 150Q60 40 128 118 176 30 236 104 300 22 390 128V260H0Z" fill="#8FCDB4" opacity=".55" />
-            <path d="M0 196Q70 118 150 178T300 160T390 176V260H0Z" fill="#7ED08B" />
-            <g fill="#4FAF63">
-              <path d="M40 204 58 150 76 204ZM70 212 84 172 98 212ZM318 196 338 138 358 196ZM292 206 306 166 320 206ZM196 206 208 172 220 206Z" />
-            </g>
-            <path d="M0 222Q100 190 200 218T390 208V260H0Z" fill="#62BF72" />
-          </svg>
+          <SceneBackdrop world="pattern" />
           <svg className={styles.rope} viewBox="0 0 390 92" preserveAspectRatio="none">
             <path d="M12 14Q195 74 378 14" fill="none" stroke="#6E3B0E" strokeWidth="6" />
             <path d="M12 14Q195 74 378 14" fill="none" stroke="#D9A05B" strokeWidth="3" />
@@ -167,7 +148,7 @@ export function BridgeScene({
             data-state={isHome ? "crossing" : phase}
             style={{ "--steps": planks.length, "--step": `${BRIDGE_STEP_MS}ms` } as CSSProperties}
           >
-            <DressedKiko pose={POSES[phase]} size={122} className="size-full!" />
+            <SceneKiko phase={phase} size={122} className="size-full" />
           </div>
         </div>
 
@@ -251,6 +232,6 @@ export function BridgeScene({
         )}
         <SceneStatus wrong={isWrong}>{status}</SceneStatus>
       </div>
-    </PuzzleDragArea>
+    </SceneDragArea>
   );
 }

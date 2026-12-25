@@ -1,0 +1,19 @@
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ground { z-index: 0; }
+
+.surroundings {
+  position: absolute;
+  z-index: -1;
+  inset: -8px 0 0;
+  width: 100%;
+  height: calc(100% + 8px);
+  mask-image: linear-gradient(transparent, #000 84px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ripple { animation: ripple 3.6s ease-in-out infinite alternate; }
+  .foam { animation: foam 2.8s ease-in-out infinite alternate; }
+}
+
+@keyframes ripple { to { transform: translateX(7px); opacity: .35; } }
+@keyframes foam { to { opacity: .25; stroke-width: 20px; } }

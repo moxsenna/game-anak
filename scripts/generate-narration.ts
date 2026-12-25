@@ -1,5 +1,6 @@
 /**
- * Records Kiko's instructions for Bab 1 of every world as MP3 files.
+ * Records Kiko's instructions for Bab 1 of every world as MP3 files, for every age.
+ * Also writes src/data/narration-age-clips.json, which tells the game where an age has its own clip.
  * Needs Python with `edge-tts` (pip install edge-tts), `ffmpeg` on PATH, and an internet connection.
  * Only lines whose words changed are recorded again. Pass --force to redo all of them.
  * After changing clips, raise CACHE_NAME in public/sw.js so installed apps fetch them.
@@ -10,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
-import { getNarrationLines } from "./narration-lines";
+import { getAgeClips, getNarrationLines } from "./narration-lines";
 
 const run = promisify(execFile);
 const TRIM = "silenceremove=start_periods=1:start_threshold=-45dB";
@@ -44,6 +45,7 @@ const lines = getNarrationLines();
 
 async function main() {
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(process.cwd(), "src/data/narration-age-clips.json"), `${JSON.stringify(getAgeClips(), null, 1)}\n`);
   const recorded: Record<string, string> = existsSync(manifestPath)
     ? JSON.parse(readFileSync(manifestPath, "utf8"))
     : {};
@@ -52,7 +54,17 @@ async function main() {
     force || recorded[clip] !== lines[clip] || !existsSync(join(outDir, basename(clip))));
   const saveManifest = () => {
     const current = Object.keys(lines).filter((clip) => clip in recorded).map((clip) => [clip, recorded[clip]]);
-    writeFileSync(manifestPath, `${JSON.stringify(Object.fromEntries(current), null, 2)}\n`);
+    const text = `${JSON.stringify(Object.fromEntries(current), null, 2)}\n`;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        writeFileSync(manifestPath, text);
+        return;
+      } catch (error) {
+        // On Windows a virus scanner or file watcher can hold the file for a moment.
+        if (attempt === 20) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      }
+    }
   };
 
   const done = new Set<string>();

@@ -1,0 +1,333 @@
+/* --pic is the side of a picture in the hand. The pages of the book share one row. */
+/* --pair is the picture on a page when causes and effects are paired. */
+.scene { --scene-stage-min: 0px; --pic: 104px; --big: 150px; --pair: 54px; }
+.stage { justify-content: flex-end; gap: 0; padding: 4px 10px 16px; }
+
+/* Kiko sits on the edge of the book and tells what to look for. */
+.teller { display: flex; width: 100%; max-width: 460px; min-height: 62px; align-items: flex-end; gap: 8px; margin-inline: auto; padding-inline: 12px; }
+.kiko { flex: none; width: 74px; height: 74px; margin-bottom: -7px; }
+.bubble { min-width: 0; margin: 0 auto 10px 0; padding: 7px 12px 8px; text-align: left; justify-items: start; border-color: #5A3A99; border-bottom-left-radius: 4px; font-size: 14px; line-height: 1.3; box-shadow: 0 4px 0 #5A3A99; }
+
+/* Leather cover, a stack of paper, and the fold in the middle. */
+.book {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 9px 9px 14px;
+  border: 3px solid #4A1E12;
+  border-radius: 16px;
+  background: linear-gradient(#A9502C, #7E3119);
+  box-shadow: inset 0 0 0 2px #E8B65A, 0 6px 0 #4A1E12, 0 14px 18px rgb(43 22 66 / 30%);
+}
+
+.pages {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px 9px 11px;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, transparent 46%, rgb(122 78 30 / 20%) 50%, transparent 54%),
+    linear-gradient(#FFFBEC, #F8E7C0);
+  box-shadow: 0 3px 0 #E4CB97, 0 5px 0 #FBF0D2, 0 7px 0 #D8BC84;
+}
+
+.pages[data-count="1"] { --count: 1; }
+.pages[data-count="2"] { --count: 2; gap: 26px; padding-inline: 20px; }
+.pages[data-count="3"] { --count: 3; }
+.pages[data-count="4"] { --count: 4; }
+.pages[data-count="5"] { --count: 5; gap: 5px; padding-inline: 7px; }
+
+.page { position: relative; min-width: 0; max-width: 150px; width: 100%; margin-inline: auto; border-radius: 12px; }
+
+.number {
+  position: absolute;
+  z-index: 2;
+  top: -7px;
+  left: -5px;
+  min-width: 25px;
+  padding: 4px 7px;
+  border: 2px solid #4A1E12;
+  border-radius: 999px;
+  background: linear-gradient(#FFE58A, #F5B32E);
+  color: #451A03;
+  font: 700 14px/1 var(--font-display);
+  text-align: center;
+  pointer-events: none;
+}
+.page[data-empty] .number { opacity: 0; }
+.pages[data-count="2"] .number, .pages[data-count="1"] .number { opacity: 1; }
+
+.blank {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px dashed #B98A4A;
+  border-radius: 12px;
+  background: rgb(176 124 60 / 14%);
+  color: #A87838;
+  font: 700 34px/1 var(--font-display);
+  cursor: pointer;
+}
+.blank[data-ready] { border-color: #C86A08; background: #FFEBA3; color: #8A4504; }
+/* As tall as a page with its words, so the book does not grow while it is filled. */
+.pages[data-count="3"] .blank { aspect-ratio: 3 / 4; }
+.page[data-puzzle-over] .blank { border-style: solid; border-color: #12693B; background: #BFF3CF; color: #12693B; transform: scale(1.07); }
+.page[data-puzzle-over] .face { box-shadow: 0 0 0 4px #2EB868; }
+
+.pages[data-count="2"] .page { max-width: 140px; }
+.pages[data-count="2"] .art { width: 88px; }
+
+/* Cause and effect: an arrow leads from one page to the other. */
+.pages[data-count="2"] .page:first-child::after {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: -22px;
+  border: 9px solid transparent;
+  border-left: 14px solid #C86A08;
+  content: "";
+}
+
+/* Several causes and effects: a cause on the left, an arrow, and its effect on the right. One pair per row. */
+.pages[data-count^="pairs"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 26px; padding: 12px 10px 10px; }
+.pages[data-count^="pairs"] .page { display: grid; max-width: none; }
+.pages[data-count^="pairs"] .number { top: -9px; opacity: 1; padding: 3px 7px; font-size: 11px; }
+/* The words above the first row are enough. */
+.pages[data-count^="pairs"] .page:nth-child(n + 3) .number { opacity: 0; }
+.pages[data-count^="pairs"] .face { grid-template-columns: var(--pair) minmax(0, 1fr); align-content: center; align-items: center; gap: 7px; padding: 3px 6px 3px 4px; text-align: left; }
+.pages[data-count^="pairs"] .text { justify-self: start; padding: 0; font-size: 12px; line-height: 1.08; }
+.pages[data-count^="pairs"] .blank { aspect-ratio: auto; min-height: calc(var(--pair) + 11px); font-size: 26px; }
+.pages[data-count^="pairs"] .page[data-role="Sebab"]::before {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: -23px;
+  border: 9px solid transparent;
+  border-left: 13px solid #C86A08;
+  content: "";
+}
+/* The hand looks the same: two cards per row, with the words next to the picture. */
+.scene:has(.pages[data-count^="pairs"]) { --big: 116px; }
+.scene:has(.pages[data-count^="pairs"]) .tray { --pic: 52px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px 10px; }
+.scene:has(.pages[data-count^="pairs"]) .tray > * { grid-column: span 2; }
+.scene:has(.pages[data-count^="pairs"]) .tray > :last-child:nth-child(odd) { grid-column: 2 / span 2; }
+.scene:has(.pages[data-count^="pairs"]) .card .face { grid-template-columns: var(--pic) minmax(0, 1fr); align-content: center; align-items: center; gap: 6px; padding: 3px 26px 3px 4px; font-size: 12px; line-height: 1.12; text-align: left; }
+.scene:has(.pages[data-count^="pairs"]) .card .text { justify-self: start; }
+.scene:has(.pages[data-count^="pairs"]) .speaker { width: 34px; height: 34px; }
+.scene:has(.pages[data-count^="pairs"]) .home { min-height: 62px; }
+
+/* Three pairs and seven cards still fit on one phone screen. */
+.scene:has(.pages[data-count="pairs-3"]) { --pair: 44px; }
+.scene:has(.pages[data-count="pairs-3"]) .teller { min-height: 46px; }
+.scene:has(.pages[data-count="pairs-3"]) .kiko { width: 52px; height: 52px; }
+.scene:has(.pages[data-count="pairs-3"]) .pages { row-gap: 6px; }
+.scene:has(.pages[data-count="pairs-3"]) .page .face { font-size: 11px; line-height: 1.05; }
+.scene:has(.pages[data-count="pairs-3"]) .tray { --pic: 44px; row-gap: 5px; }
+.scene:has(.pages[data-count="pairs-3"]) .card .face { font-size: 11.5px; line-height: 1.06; }
+.scene:has(.pages[data-count="pairs-3"]) .home { min-height: 54px; }
+
+/* The basket stands next to the story as its last place. */
+.page[data-basket] .blank { border: 0; background: none; }
+.page[data-basket] .blank svg { width: 100%; height: 100%; filter: drop-shadow(0 4px 3px rgb(43 22 66 / 30%)); }
+.page[data-basket] .number { display: none; }
+.page[data-basket] .face { border-style: dashed; background: #E2A255; }
+.page[data-basket][data-puzzle-over] .blank { background: #BFF3CF; }
+
+.book[data-layout="basket"] { padding: 0; border: 0; background: none; box-shadow: none; }
+.book[data-layout="basket"] .pages { padding: 6px; background: none; box-shadow: none; }
+.book[data-layout="basket"] .page { max-width: 190px; }
+.book[data-layout="basket"] .number { display: none; }
+.book[data-layout="basket"] .blank { aspect-ratio: auto; height: 104px; border: 0; background: none; }
+.book[data-layout="basket"] .blank svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 4px rgb(43 22 66 / 30%)); }
+.book[data-layout="basket"] .face { width: 96px; margin-inline: auto; }
+
+.face {
+  position: relative;
+  display: grid;
+  width: 100%;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 2.5px solid #7A4A17;
+  border-radius: 13px;
+  background: linear-gradient(#FFFFFF, #FFF3D6);
+  color: #2B1F16;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.16;
+  text-align: center;
+  box-shadow: 0 3px 0 #7A4A17;
+  cursor: pointer;
+}
+.face:focus-visible, .blank:focus-visible, .speaker:focus-visible, .back:focus-visible, .check:focus-visible, .skip:focus-visible {
+  outline: 3px solid #FFFDF5;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--ink-forest);
+}
+
+.art { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; }
+.text { overflow-wrap: anywhere; hyphens: auto; }
+.page .text { padding-bottom: 2px; font-size: 12.5px; }
+.face .text[data-long] { font-size: 11.5px; letter-spacing: -.02em; }
+
+.page .face[aria-pressed="true"], .card[data-selected] .face { border-color: #C86A08; background: linear-gradient(#FFF7D6, #FFE07A); box-shadow: 0 3px 0 #C86A08, 0 0 0 4px #FFD84D; }
+.page[data-state="right"] .face { border-color: #12693B; background: #D9F8E3; box-shadow: 0 3px 0 #12693B; }
+.page[data-state="wrong"] .face { border-color: #B45309; background: #FFE2B8; box-shadow: 0 3px 0 #B45309; }
+
+/* A tick or a "try again" arrow, so the answer is not told by colour alone. */
+.page[data-state]::after {
+  position: absolute;
+  z-index: 2;
+  right: -6px;
+  bottom: -6px;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #FFFDF5;
+  border-radius: 999px;
+  background: #12693B;
+  color: #FFFDF5;
+  content: "✓";
+  font: 700 16px/21px var(--font-display);
+  text-align: center;
+}
+.page[data-state="wrong"]::after { background: #B45309; content: "↺"; }
+
+.page[data-lifted], .card[data-lifted] { opacity: .3; }
+.page[data-lit] { z-index: 3; }
+.page[data-lit] .face { border-color: #F59E0B; box-shadow: 0 0 0 4px #FFD84D, 0 0 20px 8px rgb(255 216 77 / 80%); }
+
+/* The reader needs this much, so the book stays where it is when the hand is empty. */
+.hand { display: grid; width: 100%; min-height: calc(var(--big) + 118px); max-width: 460px; }
+.hand > * { grid-area: 1 / 1; min-width: 0; }
+
+.tray { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: center; gap: 12px 9px; border-radius: 18px; }
+.tray[data-away] { visibility: hidden; }
+.tray > * { position: relative; grid-column: span 2; }
+.tray[data-count="4"] > * { grid-column: span 3; }
+.tray[data-count="5"] > :nth-child(4) { grid-column: 2 / span 2; }
+
+.tray[data-count="1"] > * { grid-column: 3 / span 2; }
+.tray[data-count="2"] > :first-child { grid-column: 2 / span 2; }
+/* Six and seven cards: a row of three or four, then the rest in the middle below. */
+.tray[data-count="7"] { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 7px; }
+.tray[data-count="7"] > :nth-child(5) { grid-column: 2 / span 2; }
+.tray[data-count="6"] { --pic: 78px; }
+.tray[data-count="7"] { --pic: 62px; }
+.tray[data-count="7"] .face { font-size: 12px; }
+
+.tray[data-count="5"] { --pic: 94px; }
+.scene:has(.pages[data-count="2"]) { --pic: 82px; --big: 130px; }
+.card .face { height: 100%; }
+.card .art { width: min(100%, var(--pic)); }
+.home { min-height: calc(var(--pic) + 46px); display: grid; place-items: center; border: 3px dashed rgb(255 253 245 / 38%); border-radius: 14px; background: rgb(43 22 66 / 16%); }
+
+.speaker {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 2.5px solid #8A4504;
+  border-radius: 999px;
+  background: linear-gradient(#FFE07A, #FDBA2D);
+  box-shadow: 0 2px 0 #8A4504;
+  cursor: pointer;
+}
+.speaker:disabled { opacity: .45; }
+
+.back { width: 100%; height: 100%; padding: 6px; border-radius: 12px; background: #FFEBA3; color: #6B3E12; font-size: 14px; font-weight: 800; cursor: pointer; }
+
+/* Once the hand is empty, its place shows the page that is being heard. */
+.reader { display: grid; align-content: center; justify-items: center; gap: 6px; color: #FFFDF5; text-align: center; }
+.reader p { max-width: 340px; font: 700 18px/1.2 var(--font-display); }
+.big { position: relative; display: block; width: var(--big); aspect-ratio: 1; border: 4px solid #FFF6D6; border-radius: 18px; box-shadow: 0 5px 0 #3A2463, 0 0 26px rgb(255 226 102 / 55%); }
+.big > * { border-radius: 14px; }
+
+.check {
+  min-width: 200px;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 3px solid #12693B;
+  border-radius: 18px;
+  background: linear-gradient(#7BE8A3, #2EB868);
+  color: #0B3520;
+  font: 700 21px/1 var(--font-display);
+  box-shadow: 0 5px 0 #12693B;
+  cursor: pointer;
+}
+.check:active { transform: translateY(3px); box-shadow: 0 2px 0 #12693B; }
+.skip { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* The card under the finger. */
+.ghost.ghost { width: 118px; min-width: 0; min-height: 0; padding: 5px; border: 3px solid #C86A08; border-radius: 16px; background: linear-gradient(#FFF7D6, #FFE07A); box-shadow: 0 18px 24px rgb(43 22 66 / 45%); }
+
+/* Two rows of cards on lower screens. */
+@media (max-height: 900px) {
+  .scene { --pic: 90px; --big: 118px; }
+  .tray[data-count="5"] { --pic: 78px; }
+  .tray[data-count="4"] { --pic: 74px; }
+  .tray[data-count="4"] .face { grid-template-columns: var(--pic) minmax(0, 1fr); align-items: center; gap: 5px; }
+  .tray[data-count="4"] .speaker { right: auto; left: -5px; }
+  .tray[data-count="6"] { --pic: 54px; row-gap: 9px; }
+  .tray[data-count="6"] .face { font-size: 13px; line-height: 1.12; }
+  .tray[data-count="7"] { --pic: 54px; }
+  .scene:has(.pages[data-count^="pairs"]) { --pair: 46px; --big: 100px; }
+  .kiko { width: 60px; height: 60px; }
+  .teller { min-height: 50px; }
+}
+
+@media (max-height: 700px) {
+  .scene.scene { --pic: 86px; --big: 74px; }
+  .stage { padding-bottom: 10px; }
+  .hand { min-height: calc(var(--big) + 78px); }
+  .tray { gap: 9px 7px; }
+  .tray[data-count="5"] { --pic: 58px; }
+  .tray[data-count="4"] { --pic: 68px; }
+  .tray[data-count="4"] .face { grid-template-columns: var(--pic) minmax(0, 1fr); align-items: center; gap: 5px; }
+  .tray[data-count="6"] { --pic: 48px; }
+  .tray[data-count="7"] { --pic: 42px; }
+  .scene:has(.pages[data-count^="pairs"]) { --pair: 38px; --big: 74px; }
+  .scene:has(.pages[data-count^="pairs"]) .tray { --pic: 38px; row-gap: 5px; }
+  .scene:has(.pages[data-count^="pairs"]) .card .face { font-size: 11px; }
+  .scene:has(.pages[data-count^="pairs"]) .home { min-height: 46px; }
+  .pages[data-count^="pairs"] { gap: 6px 24px; padding: 9px 7px 6px; }
+  .pages[data-count^="pairs"] .text { font-size: 10.5px; }
+  .face { padding: 3px; font-size: 12px; line-height: 1.1; }
+  .home { min-height: calc(var(--pic) + 8px); }
+  .speaker { width: 32px; height: 32px; }
+  .tray[data-count="4"] .speaker { right: auto; left: -5px; }
+  .teller { min-height: 36px; }
+  .kiko { width: 46px; height: 46px; }
+  .bubble { margin-bottom: 7px; padding: 4px 10px 5px; font-size: 12.5px; line-height: 1.2; }
+  .book { padding: 5px 5px 9px; }
+  .pages { padding-block: 7px; }
+  .pages[data-count="3"] .page { max-width: 104px; }
+  .pages[data-count="3"] .art { width: 64px; }
+  .pages[data-count="3"] .blank { aspect-ratio: auto; height: 104px; }
+  .pages[data-count="2"] .art { width: 62px; }
+  .pages[data-count="2"] .blank { width: 84px; margin-inline: auto; }
+  .page .text { font-size: 11.5px; }
+  .book[data-layout="basket"] .blank { height: 74px; }
+  .book[data-layout="basket"] .face { width: 74px; }
+  .reader { gap: 4px; }
+  .reader p { font-size: 15px; }
+  .check { min-height: 46px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page .face { animation: put 240ms cubic-bezier(.34, 1.56, .64, 1); }
+  .blank { transition: transform 140ms ease-out; }
+  .page[data-state="wrong"] .face { animation: shake 380ms ease-in-out 2; }
+  .page[data-state="right"]::after { animation: put 260ms ease-out; }
+  .page[data-lit] .face { animation: tell 420ms ease-out; }
+  .big { animation: put 280ms cubic-bezier(.34, 1.56, .64, 1); }
+}
+
+@keyframes put { from { transform: scale(.7); } }
+@keyframes shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes tell { 50% { transform: scale(1.12); } }

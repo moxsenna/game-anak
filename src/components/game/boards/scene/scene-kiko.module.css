@@ -1,0 +1,10 @@
+.kiko { display: block; transform-origin: 50% 100%; pointer-events: none; }
+.body { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .kiko[data-mood="happy"] .body { animation: jump 460ms ease-in-out var(--jump-delay, 0ms) 4; }
+  .kiko[data-mood="wrong"] .body { animation: flinch 320ms ease-out; }
+}
+
+@keyframes jump { 45% { transform: translateY(-26px) rotate(-4deg); } }
+@keyframes flinch { 40% { transform: translateX(-12px) rotate(-7deg); } }

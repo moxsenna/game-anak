@@ -124,14 +124,16 @@ it("honors a 404 and removes the old page instead of serving it", async () => {
 it("precaches free instructions and saves paid ones on request", async () => {
   const clip = "/audio/narration/balance-1.mp3";
   const guide = "/audio/narration/balance-panduan-2.mp3";
-  const paid = "/audio/narration/balance-15.mp3";
+  const young = "/audio/narration/balance-1-usia5.mp3";
+  const paid = "/audio/narration/balance-15-usia9.mp3";
   const harness = setupWorker(async (url) => url === "/audio/narration/manifest.json"
-    ? Response.json({ [clip]: "Halo", [guide]: "Halo", [paid]: "Halo" })
+    ? Response.json({ [clip]: "Halo", [guide]: "Halo", [young]: "Halo", [paid]: "Halo" })
     : new Response());
   await harness.dispatch("install").work;
 
   expect(harness.put).toHaveBeenCalledWith(clip, expect.any(Response));
   expect(harness.put).toHaveBeenCalledWith(guide, expect.any(Response));
+  expect(harness.put).toHaveBeenCalledWith(young, expect.any(Response));
   expect(harness.put).not.toHaveBeenCalledWith(paid, expect.any(Response));
 
   await harness.dispatch("message", undefined, { type: "save-narration" }).work;

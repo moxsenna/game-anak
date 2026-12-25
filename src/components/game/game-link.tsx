@@ -14,12 +14,11 @@ export function GameLink({ href, onNavigate, ...props }: GameLinkProps) {
       {...props}
       href={href}
       onNavigate={(event) => {
+        onNavigate?.();
         if (!navigator.onLine) {
           event.preventDefault();
           window.location.assign(href);
-          return;
         }
-        onNavigate?.();
       }}
     />
   );

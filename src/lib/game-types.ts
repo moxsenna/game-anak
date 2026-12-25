@@ -1,5 +1,10 @@
 export const CORE_GAME_MODULE_IDS = ["balance", "pattern", "target", "maze", "sorting", "story"] as const;
-export const CHALLENGE_WORLD_IDS = ["detective", "shapes", "machine", "trains", "rainbow", "stars"] as const;
+export const CHALLENGE_WORLD_IDS = ["detective", "shapes", "machine", "trains", "garden", "stars"] as const;
+/** Worlds that were taken out of the game. Old results for them may still be in the database and in browsers. */
+export const RETIRED_MODULE_IDS = ["rainbow"] as const;
+export function isChallengeWorld(id: string): id is ChallengeWorldId {
+  return (CHALLENGE_WORLD_IDS as readonly string[]).includes(id);
+}
 export const GAME_MODULE_IDS = [...CORE_GAME_MODULE_IDS, ...CHALLENGE_WORLD_IDS] as const;
 export type CoreGameModuleId = (typeof CORE_GAME_MODULE_IDS)[number];
 export type ChallengeWorldId = (typeof CHALLENGE_WORLD_IDS)[number];
@@ -18,7 +23,8 @@ export interface GameModuleMeta {
 }
 
 export type LevelStars = 1 | 2 | 3;
-export const MAX_PROGRESS_SYNC_ENTRIES = 1200;
+/** One full profile: 12 worlds with 200 levels each. */
+export const MAX_PROGRESS_SYNC_ENTRIES = 2400;
 
 export interface LevelStepItem {
   levelNumber: number;
@@ -27,9 +33,13 @@ export interface LevelStepItem {
   stars?: number;
 }
 
+/** The same level for the other ages: a complete puzzle that shares only the number, title and progress. */
+export type AgeVariants<Level> = Record<"5-6" | "9+", Omit<Level, "id" | "free" | "title" | "ages">>;
+
 export interface BalanceLevelConfig {
   id: number;
-  /** Bab 1 variant for ages 5–6, shown with countable dots. */
+  ages?: AgeVariants<BalanceLevelConfig>;
+  /** Shows countable dots under small numbers. Used for ages 5–6. */
   beginner?: boolean;
   free: boolean;
   title?: string;
@@ -44,6 +54,8 @@ export interface BalanceLevelConfig {
   replaceableSide?: "left" | "right";
   /** Hidden weight value of the mystery object in Bab 6-7. */
   mysteryValue?: number;
+  /** How many of the same mystery object are on each pan; one on the left by default. */
+  mysteryCount?: readonly [left: number, right: number];
   /** Display label/icon for the mystery object in Bab 6-7. */
   mysteryLabel?: string;
   /** Reference scale clue used in Bab 7 two-scales puzzles. */
@@ -58,6 +70,7 @@ export type PatternToken = string | number;
 
 export interface PatternLevelConfig {
   id: number;
+  ages?: AgeVariants<PatternLevelConfig>;
   free: boolean;
   title?: string;
   /** Pattern mechanic mode for Bab 1-8 progression; defaults to "fill". */
@@ -73,15 +86,20 @@ export interface PatternLevelConfig {
   /** Clue explaining which branch to pick in Bab 8 (`branch`). */
   branchClue?: string;
   /** Candidate branches for Bab 8 (`branch`). */
+  /** How the clue is checked: by looking, by finding the rule of each path, or by solving each path first. */
+  branchBy?: "look" | "rule" | "solve";
   branches?: { label: string; sequence: (PatternToken | null)[]; answer: PatternToken }[];
   stepClue?: string;
+  /** Mirror bridges: every number on the right is this much more than its partner on the left. */
+  mirrorAdd?: number;
   goalIcon?: string;
   hint: string;
 }
 
 export interface TargetLevelConfig {
   id: number;
-  /** Bab 1 variant for ages 5–6, shown with countable dots. */
+  ages?: AgeVariants<TargetLevelConfig>;
+  /** Shows countable dots under small numbers. Used for ages 5–6. */
   beginner?: boolean;
   free: boolean;
   title?: string;

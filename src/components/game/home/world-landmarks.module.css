@@ -1,0 +1,21 @@
+.landmark { display: block; overflow: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sway { transform-origin: 100px 30px; animation: sway 4.5s ease-in-out infinite; }
+  .wave { transform-origin: 150px 55px; animation: wave 2.4s ease-in-out infinite; }
+  .spin { transform-box: fill-box; transform-origin: center; animation: spin 14s linear infinite; }
+  .spinBack { transform-box: fill-box; transform-origin: center; animation: spin 10s linear infinite reverse; }
+  .puff { transform-box: fill-box; transform-origin: center; animation: puff 2.7s ease-out infinite; }
+  .blink { animation: twinkle 3s ease-in-out infinite; }
+  .twinkle { animation: twinkle 2.8s ease-in-out infinite; }
+  .ripple { animation: ripple 3s ease-in-out infinite; }
+  .flow { animation: flow 1.6s linear infinite; }
+}
+
+@keyframes sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@keyframes wave { 0%, 100% { transform: skewY(-4deg); } 50% { transform: skewY(5deg) scaleX(.93); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes puff { from { opacity: .95; translate: 0 6px; scale: .7; } to { opacity: 0; translate: 6px -10px; scale: 1.25; } }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes ripple { 0%, 100% { translate: -3px 0; } 50% { translate: 4px 0; } }
+@keyframes flow { to { stroke-dashoffset: -20; } }

@@ -19,6 +19,33 @@
   text-align: center;
 }
 
+.sign {
+  position: relative;
+  display: grid;
+  max-width: 100%;
+  align-self: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 14px 10px;
+  border: 3px solid #6B4423;
+  border-radius: 18px;
+  background: #FFF6D6;
+  color: #2B1F16;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 5px 0 #6B4423;
+}
+
+.sign h2 { font: 700 18px/1.25 var(--font-display); }
+.sign h2:focus-visible { outline: 3px solid var(--ink-forest); outline-offset: 3px; border-radius: 6px; }
+
+.field { position: relative; flex: 1; }
+/* Out of the flow, because a flex item does not give its height to container units. */
+.fit { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.fitted { width: min(100cqw, (100cqh - var(--frame)) * var(--columns) / var(--rows) + var(--frame), var(--cell) * var(--columns) + var(--frame)); }
+
 .tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
 .status {
@@ -61,6 +88,27 @@
 }
 
 .next:focus-visible { outline: 3px solid #FFFDF5; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink-forest); }
+
+.textButton {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  color: #FFF6E6;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.textButton[data-away] { visibility: hidden; }
+.textButton:focus-visible { outline: 3px solid #FFFDF5; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink-forest); }
+
+@media (max-height: 700px) {
+  .textButton { margin-block: -6px; }
+  .sign { padding: 6px 12px 7px; font-size: 14px; }
+  .sign h2 { font-size: 16px; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .stars > * { animation: award 320ms cubic-bezier(.34, 1.56, .64, 1) backwards; }

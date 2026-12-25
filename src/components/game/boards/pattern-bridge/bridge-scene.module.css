@@ -42,8 +42,6 @@
 .zone.zone[data-puzzle-over] { outline: none; }
 
 .air { position: relative; flex: 1; min-height: 112px; }
-/* Fills the open sky behind the bridge. */
-.hills { position: absolute; inset: auto 0 0; width: 100%; height: min(100%, 260px); }
 .rope { position: absolute; inset: auto 0 0; width: 100%; height: 118px; }
 
 .walker {
@@ -117,7 +115,8 @@ button.plank { cursor: pointer; }
 .gorge {
   position: relative;
   display: flex;
-  flex: 1 1 190px;
+  /* Never shorter than its content, or the pieces slide under the bridge. */
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -131,9 +130,10 @@ button.plank { cursor: pointer; }
 
 .piece {
   display: grid;
-  min-width: 72px;
+  /* Four pieces stay in one row on a narrow phone. */
+  min-width: min(72px, (100vw - 92px) / 4);
   height: 76px;
-  padding: 0 8px;
+  padding: 0 4px;
   place-items: center;
   border: 3px solid #7C4312;
   border-radius: 18px;
@@ -167,7 +167,7 @@ button.plank { cursor: pointer; }
   .scene { animation: arrive 260ms ease-out; }
   .walker { transition: left 220ms ease-out; animation: enter 420ms ease-out; }
   .walker[data-state="crossing"] { transition: left calc(var(--steps) * var(--step)) linear; }
-  .walker[data-state="crossing"] > * { animation: hop var(--step) ease-in-out var(--steps); }
+  .walker[data-state="crossing"] > * > * { animation: hop var(--step) ease-in-out var(--steps); }
   .bridge[data-wrong] { animation: swing 620ms ease-in-out; }
   .bridge[data-crossing] .plank { animation: dip var(--step) ease-out calc(var(--index) * var(--step)); }
   .plank[data-wrong] { animation: fall 560ms cubic-bezier(.55, 0, .9, .6) 320ms forwards; }
@@ -196,5 +196,5 @@ button.plank { cursor: pointer; }
   .walker[data-state="crossing"] { left: calc(100% - 114px); }
   .goal { width: 44px; height: 44px; }
   .gorge { gap: 9px; min-height: 160px; }
-  .piece { min-width: 62px; height: 62px; }
+  .piece { min-width: min(62px, (100vw - 92px) / 4); height: 62px; }
 }

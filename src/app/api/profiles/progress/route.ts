@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { childProfiles, levelProgress } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { hasChildDataConsent } from "@/lib/child-data-consent";
-import { getGameCatalog } from "@/lib/game-catalog";
+import { getGameCatalog, isGameLevel } from "@/lib/game-catalog";
 import type { ProfileProgressReport } from "@/lib/profile-progress";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   const profiles = new Map<string, ProfileProgressReport["profiles"][number]>();
   for (const { id, nickname, module, levelNumber, stars } of rows) {
     if (!profiles.has(id)) profiles.set(id, { id, nickname, entries: [] });
-    if (module !== null && levelNumber !== null && stars !== null) {
+    if (module !== null && levelNumber !== null && stars !== null && isGameLevel(module, levelNumber)) {
       profiles.get(id)?.entries.push({ module, levelNumber, stars });
     }
   }

@@ -18,16 +18,16 @@ test("kombinasi duplikat di Level 151 tidak mengunci kartu atau menghapus kombin
   await page.route("**/api/progress/sync", (route) => route.fulfill({ status: 403, json: {} }));
 
   await page.goto("/play/target");
-  await expect(page.getByRole("heading", { name: "Dua Cara ke 14" })).toBeVisible();
-  await chooseCards(page, [2, 12]);
-  await expect(page.getByRole("status")).toHaveText("Susun menara setinggi 14!");
-  await chooseCards(page, [2, 12]);
+  await expect(page.getByRole("heading", { name: "Cara yang Berbeda" })).toBeVisible();
+  await chooseCards(page, [3, 10]);
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Susun menara setinggi 13!");
+  await chooseCards(page, [3, 10]);
   await expect(page.getByText("Kombinasi angka ini sudah ditemukan. Coba kombinasi lain!")).toBeVisible();
   await expect(page.getByText("Kombinasi: 1 / 2")).toBeVisible();
-  await expect(page.getByText("Tepat 14! Peti terbuka.")).toHaveCount(0);
-  await expect(page.getByRole("status")).toHaveText("Susun menara setinggi 14!");
-  await chooseCards(page, [4, 10]);
-  await expect(page.getByText("Tepat 14! Peti terbuka.")).toBeVisible();
+  await expect(page.getByText("Tepat 13! Peti terbuka.")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Susun menara setinggi 13!");
+  await chooseCards(page, [3, 4, 6]);
+  await expect(page.getByText("Tepat 13! Peti terbuka.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Buka Peta Level" })).toContainText("Lv 152");
 });
 
@@ -158,30 +158,45 @@ test("entri lama di luar katalog dibersihkan tanpa menghambat unggahan level yan
   expect(cached.starsByModule.trains).toEqual({});
 });
 
-test("tab Tantangan dipulihkan saat kembali dari Peta Pelangi", async ({ page }) => {
+const chosenAge = () => localStorage.setItem("logika_age_group_v1", "7-8");
+
+test("peta dunia kembali ke Kebun Air setelah dimainkan", async ({ page }) => {
+  await page.addInitScript(chosenAge);
   await page.goto("/play");
-  const challenge = page.getByRole("tab", { name: /Tantangan/ });
-  await challenge.click();
-  await expect(page).toHaveURL(/\/play\?dunia=tantangan$/);
-  await page.getByRole("link", { name: /Peta Pelangi/ }).click();
-  await expect(page).toHaveURL(/\/play\/rainbow$/);
+  const garden = page.getByRole("link", { name: /Kebun Air/ });
+  await expect(garden).not.toBeInViewport();
+  await garden.click();
+  await expect(page).toHaveURL(/\/play\/garden$/);
   await page.goBack();
-  await expect(challenge).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("link", { name: /Peta Pelangi/ }).click();
+  await expect(garden).toBeInViewport();
+  await garden.click();
   await page.getByRole("link", { name: "Kembali ke Menu" }).click();
-  await expect(challenge).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/play\?dunia=tantangan$/);
+  await expect(garden).toBeInViewport();
 });
 
-test("tautan tab Tantangan tetap bisa dibuka offline", async ({ context, page }) => {
+test("peta dunia terbuka di dunia yang sedang dimainkan", async ({ page }) => {
+  await page.addInitScript(chosenAge);
+  await page.addInitScript(() => localStorage.setItem("logika_anak_progress_v1", JSON.stringify({
+    completed: { trains: [1, 2] }, lastCompletedWorld: "trains",
+  })));
+  await page.goto("/play");
+  await expect(page.getByRole("link", { name: /Tukar Gerbong/ })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Lanjut Main", exact: true })).toContainText("Gerbong · Lv 3");
+});
+
+test("tautan Dunia Tantangan tetap bisa dibuka offline", async ({ context, page }) => {
+  await page.addInitScript(chosenAge);
   await page.goto("/play");
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20_000 });
   await context.setOffline(true);
   await page.goto("/play?dunia=tantangan");
-  await expect(page.getByRole("tab", { name: /Tantangan/ })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("link", { name: /Peta Pelangi/ }).click();
-  await expect(page).toHaveURL(/\/play\/rainbow$/);
+  await expect(page.getByRole("link", { name: /Detektif/ })).toBeInViewport();
+  const garden = page.getByRole("link", { name: /Kebun Air/ });
+  await garden.click();
+  await expect(page).toHaveURL(/\/play\/garden$/);
   await page.getByRole("link", { name: "Kembali ke Menu" }).click();
-  await expect(page.getByRole("tab", { name: /Tantangan/ })).toHaveAttribute("aria-selected", "true");
+  await expect(garden).toBeInViewport();
 });
 
 test("label Pemain tetap utuh pada layar 320 piksel", async ({ page }) => {

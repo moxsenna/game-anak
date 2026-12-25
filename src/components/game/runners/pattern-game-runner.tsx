@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   GameHud,
@@ -11,49 +12,41 @@ import {
 import { BRIDGE_STEP_MS, BridgeScene } from "@/components/game/boards/pattern-bridge";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
-import { useAgeGroup } from "@/hooks/use-age-group";
-import { useEntitlements } from "@/hooks/use-entitlements";
+import { PATTERN_LEVELS } from "@/data/levels/pattern";
+import { usePlayingAge } from "@/hooks/use-age-group";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
-import { useLocalProgress } from "@/hooks/use-local-progress";
 import { useScenePhase } from "@/hooks/use-scene-phase";
+import { useWorldLevels } from "@/hooks/use-world-levels";
+import type { AgeGroup } from "@/lib/age-group";
 import { patternHints } from "@/lib/coach-hints";
-import { findNextLevelIndex } from "@/lib/age-group";
-import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
-import type {
-  LevelStepItem,
-  PatternLevelConfig,
-  PatternToken,
-} from "@/lib/game-types";
+import type { PatternToken } from "@/lib/game-types";
+import { tuning } from "@/lib/tuning/pattern";
 
 /** A wrong piece needs this long to fall. */
 const FALL_MS = 950;
 /** One note per plank, always going up. */
 const STEP_NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
-export interface PatternGameRunnerProps {
-  levels: PatternLevelConfig[];
-  worldTitle: string;
+export function PatternGameRunner({ worldTitle }: { worldTitle: string }) {
+  const age = usePlayingAge();
+  // Another age is another puzzle, so the board starts over.
+  return <PatternGame key={age} age={age} worldTitle={worldTitle} />;
 }
 
-export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps) {
+function PatternGame({ age, worldTitle }: { age: AgeGroup; worldTitle: string }) {
+  const router = useRouter();
   const audio = useGameAudio();
-  const ageGroup = useAgeGroup();
-  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
-  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
-  const { progress, totalStars, recordLevelComplete } = useLocalProgress();
+  const world = useWorldLevels({ world: "pattern", levels: PATTERN_LEVELS, tuning, age });
+  const { access, tracking, level, currentIndex, nextIndex, nextLevel, setLockedLevelIndex } = world;
 
-  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [placedValues, setPlacedValues] = useState<(PatternToken | null)[]>([]);
   const [foundWrongTile, setFoundWrongTile] = useState(false);
   const [wrongTile, setWrongTile] = useState<number | null>(null);
   const [selectedBranchIndex, setSelectedBranchIndex] = useState<number | null>(null);
-  const attempt = useLevelAttempt({ moduleId: "pattern", progress, totalStars, recordLevelComplete });
+  const attempt = useLevelAttempt({ moduleId: "pattern", age, ...tracking });
   const scene = useScenePhase(attempt);
 
-  const nextUnfinished = findNextLevelIndex(levels.map(({ id }) => id), progress.completed.pattern, ageGroup, isPaidUnlocked);
-  const currentIdx = getPlayableLevelIndex(levels, nextUnfinished, chosenLevel, isPaidUnlocked);
-  const level = levels[currentIdx];
   const mode = level.mode ?? "fill";
 
   const selectedBranch = mode === "branch" && selectedBranchIndex !== null ? level.branches?.[selectedBranchIndex] : undefined;
@@ -62,19 +55,10 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   const answers = level.answers?.length === gapCount ? level.answers : [level.answer];
   const placed = Array.from({ length: gapCount }, (_, gap) => placedValues[gap] ?? null);
 
-  const isLastLevel = currentIdx === levels.length - 1 && nextUnfinished < 0;
-
-  const steps: LevelStepItem[] = levels.map((lvl) => ({
-    levelNumber: lvl.id,
-    isFree: isFreeLevel(lvl),
-    isCompleted: progress.completed.pattern.includes(lvl.id),
-    stars: progress.starsByModule.pattern[lvl.id],
-  }));
-
-  const goToLevel = (idx: number) => {
+  const goToLevel = (index: number) => {
     attempt.reset();
     setAttemptNumber((number) => number + 1);
-    setChosenLevel(idx);
+    world.choose(index);
     setPlacedValues([]);
     setFoundWrongTile(false);
     setWrongTile(null);
@@ -83,24 +67,22 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   };
 
   const goToNextLevel = () => {
-    const nextIdx = currentIdx + 1 < levels.length ? currentIdx + 1 : Math.max(0, nextUnfinished);
-    if (!isFreeLevel(levels[nextIdx]) && !isPaidUnlocked) {
+    if (!nextLevel) return router.push("/play#worlds-heading");
+    if (!world.canMoveOn) {
       attempt.closeWin();
-      setLockedLevelIndex(nextIdx);
+      setLockedLevelIndex(nextIndex);
       return;
     }
-    goToLevel(nextIdx);
+    goToLevel(nextIndex);
   };
 
   const cross = () => {
-    const next = levels[currentIdx + 1];
-    const canMoveOn = next && (isFreeLevel(next) || isPaidUnlocked);
     sequence.forEach((_, index) => audio.playTone(STEP_NOTES[index % STEP_NOTES.length], 0.14, "triangle", (index * BRIDGE_STEP_MS) / 1000));
-    scene.win(sequence.length * BRIDGE_STEP_MS, level.id, canMoveOn ? goToNextLevel : undefined);
+    scene.win(sequence.length * BRIDGE_STEP_MS, level.id, world.canMoveOn ? goToNextLevel : undefined);
   };
 
   const pickTile = (index: number) => {
-    setChosenLevel(currentIdx);
+    world.stay();
     if (index === level.wrongIndex) {
       audio.playTap();
       setFoundWrongTile(true);
@@ -113,7 +95,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   const pickBranch = (index: number) => {
     const picked = level.branches?.[index];
     if (!picked || index === selectedBranchIndex) return;
-    setChosenLevel(currentIdx);
+    world.stay();
     setSelectedBranchIndex(index);
     setPlacedValues([]);
     if (picked.answer === level.answer && JSON.stringify(picked.sequence) === JSON.stringify(level.sequence)) {
@@ -124,7 +106,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
   };
 
   const place = (value: PatternToken, gap = Math.max(0, placed.indexOf(null))) => {
-    setChosenLevel(currentIdx);
+    world.stay();
     const next = placed.map((item, index) => index === gap ? value : item);
     setPlacedValues(next);
     if (next.includes(null)) {
@@ -149,17 +131,17 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
           renderHud={(levelControl) => (
             <GameHud
               levelControl={levelControl}
-              stars={totalStars}
+              stars={tracking.totalStars}
               isMuted={audio.isMuted}
               onToggleMute={audio.toggleMute}
             />
           )}
           onOpenMap={audio.playTap}
-          levels={steps}
+          levels={world.steps}
           currentLevel={level.id}
-          isPaidUnlocked={isPaidUnlocked}
+          isPaidUnlocked={access.isPaidUnlocked}
           onSelectLevel={(levelNumber, isLocked) => {
-            const index = levels.findIndex((item) => item.id === levelNumber);
+            const index = world.indexOf(levelNumber);
             if (index < 0) return;
             if (isLocked) {
               audio.playTap();
@@ -179,6 +161,7 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
           world="pattern"
           scene
           levelId={level.id}
+          age={age}
           help={{ hints: () => patternHints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
         >
           <BridgeScene
@@ -210,14 +193,15 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
         onClose={attempt.closeWin}
         starsEarned={attempt.starsEarned}
         rewards={attempt.rewards}
-        isLastLevel={isLastLevel}
+        isLastLevel={!nextLevel}
+        nextLevelLabel={nextLevel ? undefined : "Pilih Dunia Lain"}
         title={
-          isLastLevel ? "Semua Level Selesai!" : "Hebat! Jembatan Tersambung!"
+          nextLevel ? "Hebat! Jembatan Tersambung!" : "Semua Level Selesai!"
         }
         message={
-          isLastLevel
-            ? `Luar biasa! Kamu menamatkan semua ${levels.length} level Jembatan Pola!`
-            : `Level ${level.id} selesai! Kamu meraih ${attempt.starsEarned} Bintang.`
+          nextLevel
+            ? `Level ${level.id} selesai! Kamu meraih ${attempt.starsEarned} Bintang.`
+            : `Luar biasa! Kamu menamatkan semua ${PATTERN_LEVELS.length} level Jembatan Pola!`
         }
         onNextLevel={() => {
           audio.playTap();
@@ -225,17 +209,17 @@ export function PatternGameRunner({ levels, worldTitle }: PatternGameRunnerProps
         }}
         onReplay={() => {
           audio.playTap();
-          goToLevel(currentIdx);
+          goToLevel(currentIndex);
         }}
       />
       <PaidUnlockFlow
-        open={lockedLevelIndex !== null}
-        authenticated={authenticated}
-        accessUnavailable={isUnavailable}
-        levelLabel={lockedLevelIndex === null ? undefined : `Level ${levels[lockedLevelIndex].id}`}
-        onRefreshEntitlements={refresh}
+        open={world.lockedLevelIndex !== null}
+        authenticated={access.authenticated}
+        accessUnavailable={access.isUnavailable}
+        levelLabel={world.lockedLabel}
+        onRefreshEntitlements={access.refresh}
         onUnlocked={() => {
-          if (lockedLevelIndex !== null) goToLevel(lockedLevelIndex);
+          if (world.lockedLevelIndex !== null) goToLevel(world.lockedLevelIndex);
         }}
         onClose={() => setLockedLevelIndex(null)}
       />

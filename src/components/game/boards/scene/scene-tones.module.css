@@ -1,0 +1,50 @@
+/* One palette for every card, brick, carriage and piece. Ink on --light and --fill passes AA. */
+.gold { --light: #FFF3B8; --fill: #FFD24A; --edge: #8A5A04; }
+.sky { --light: #D8F0FF; --fill: #86C9F4; --edge: #1F5F8B; }
+.pink { --light: #FFE0EA; --fill: #FAA2BF; --edge: #99305A; }
+.green { --light: #DDF7D8; --fill: #8FD983; --edge: #2B7030; }
+.berry { --light: #EBE0FF; --fill: #BDA0F2; --edge: #5A3A99; }
+.orange { --light: #FFE6CC; --fill: #FFB366; --edge: #914A0C; }
+.teal { --light: #D3F6F0; --fill: #77D5C8; --edge: #146B60; }
+.coral { --light: #FFDAD2; --fill: #F98F7C; --edge: #9E2413; }
+.cream { --light: #FFFDF5; --fill: #FBE3B6; --edge: #9A6A33; }
+.stone { --light: #F0EBE2; --fill: #BDB2A2; --edge: #5B5044; }
+
+.tile {
+  position: relative;
+  display: grid;
+  min-width: 60px;
+  min-height: 60px;
+  padding: 6px 10px;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 3px solid var(--edge);
+  border-radius: 17px;
+  background: linear-gradient(var(--light), var(--fill));
+  color: #2B1F16;
+  font: 700 17px/1.2 var(--font-display);
+  text-align: center;
+  box-shadow: 0 5px 0 var(--edge);
+}
+
+button.tile { cursor: pointer; }
+.tile[aria-pressed="true"] { border-color: #8A4504; background: linear-gradient(#FFF0A8, #FDC63F); box-shadow: 0 9px 0 rgb(43 31 22 / 25%); transform: translateY(-5px); }
+.tile[aria-disabled="true"], .tile:disabled { cursor: default; }
+.tile[data-dim] { opacity: .45; box-shadow: none; }
+.tile[data-dragged] { opacity: .3; }
+.tile[data-state="right"] { border-color: #12693B; background: linear-gradient(#D5FBDF, #6EDB97); box-shadow: 0 5px 0 #12693B; }
+.tile[data-state="wrong"] { border-color: #9E2413; background: linear-gradient(#FFD9D2, #F59A8B); box-shadow: 0 5px 0 #9E2413; }
+.tile:focus-visible { outline: 3px solid #FFFDF5; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink-forest); }
+
+@media (max-height: 700px) {
+  .tile { min-width: 52px; min-height: 52px; padding: 4px 8px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile { transition: transform 140ms ease; }
+  button.tile:not([aria-disabled="true"], :disabled):active { transform: translateY(4px); }
+  .tile[data-state="wrong"] { animation: shake 360ms ease-in-out; }
+}
+
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }

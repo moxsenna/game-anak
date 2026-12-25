@@ -10,7 +10,6 @@ export {
   type InstallGuideModalProps,
 } from "./install-guide-modal";
 export { LevelStepper, type LevelStepperProps } from "./level-stepper";
-export { ModuleCard, type ModuleCardProps } from "./module-card";
 export {
   PaidUnlockFlow,
   type PaidUnlockFlowProps,

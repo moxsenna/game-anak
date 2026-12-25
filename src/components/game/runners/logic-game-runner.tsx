@@ -1,118 +1,88 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ChallengeBoard } from "@/components/game/boards/challenges/challenge-board";
-import { MazeBoard } from "@/components/game/boards/logic/maze-board";
-import { SortingBoard } from "@/components/game/boards/logic/sorting-board";
-import { StoryBoard } from "@/components/game/boards/logic/story-board";
+import { useState, type ComponentType } from "react";
+import type { SceneActions, SceneProps } from "@/components/game/boards/scene";
 import { GameHud } from "@/components/game/game-hud";
 import { GameStageCard } from "@/components/game/game-stage-card";
-import type { KikoPose } from "@/components/game/kiko-mascot";
 import { LevelStepper } from "@/components/game/level-stepper";
 import { PaidUnlockFlow } from "@/components/game/paid-unlock-flow";
 import { useGameAudio } from "@/components/game/game-audio-provider";
 import { WinModal, WinResultButton } from "@/components/game/win-modal";
-import { LOGIC_WORLDS, type LogicWorldId } from "@/data/logic-levels";
-import { CHALLENGE_WORLDS, isChallengeWorld } from "@/data/challenge-worlds";
-import { useAgeGroup } from "@/hooks/use-age-group";
-import { useEntitlements } from "@/hooks/use-entitlements";
+import { usePlayingAge } from "@/hooks/use-age-group";
 import { useLevelAttempt } from "@/hooks/use-level-attempt";
-import { useLocalProgress } from "@/hooks/use-local-progress";
-import { challengeHints, mazeHints, sortingHints, storyHints } from "@/lib/coach-hints";
-import { findNextLevelIndex } from "@/lib/age-group";
-import { getPlayableLevelIndex, isFreeLevel } from "@/lib/level-access";
-import type { ChallengeWorldId } from "@/lib/game-types";
+import { useScenePhase } from "@/hooks/use-scene-phase";
+import { useWorldLevels } from "@/hooks/use-world-levels";
+import type { AgeGroup } from "@/lib/age-group";
+import type { CoachHints } from "@/lib/coach-hints";
+import { isChallengeWorld, type GameModuleId } from "@/lib/game-types";
+import type { LevelTuning } from "@/lib/level-tuning";
 
-const WORLDS = { ...LOGIC_WORLDS, ...CHALLENGE_WORLDS };
-const WIN_TITLE: Partial<Record<keyof typeof WORLDS, string>> = {
-  maze: "Kiko Sampai!",
-  sorting: "Semua Kartu Terpilah!",
-  story: "Ceritanya Sudah Urut!",
-  rainbow: "Peta Berhasil Diwarnai!",
-};
+export interface LogicWorld<Level> {
+  id: GameModuleId;
+  levels: readonly Level[];
+  tuning: LevelTuning<Level>;
+  Scene: ComponentType<SceneProps<Level>>;
+  hints: (level: Level) => CoachHints;
+  winTitle?: string | ((level: Level) => string);
+}
 
-export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | ChallengeWorldId; worldTitle: string }) {
+type PlayableLevel = { id: number; title: string; hint: string; free?: boolean };
+
+/** Plays a world whose scene keeps its own board. Each world has its own page and entry in `game/worlds/`. */
+export function LogicGameRunner<Level extends PlayableLevel>(props: { world: LogicWorld<Level>; worldTitle: string }) {
+  const age = usePlayingAge();
+  // Another age is another puzzle, so the board starts over.
+  return <LogicGame key={age} age={age} {...props} />;
+}
+
+function LogicGame<Level extends PlayableLevel>({ age, world: definition, worldTitle }: { age: AgeGroup; world: LogicWorld<Level>; worldTitle: string }) {
+  const { id: mode, Scene, winTitle = "Tantangan Selesai!" } = definition;
   const router = useRouter();
   const audio = useGameAudio();
-  const ageGroup = useAgeGroup();
-  const { authenticated, isPaidUnlocked, isUnavailable, refresh } = useEntitlements();
-  const progress = useLocalProgress();
-  const attempt = useLevelAttempt({ moduleId: mode, ...progress });
-  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const world = useWorldLevels({ world: mode, levels: definition.levels, tuning: definition.tuning, age });
+  const { access, tracking, level, currentIndex, nextIndex, nextLevel, setLockedLevelIndex } = world;
+  const attempt = useLevelAttempt({ moduleId: mode, age, ...tracking });
+  const scene = useScenePhase(attempt);
   const [attemptNumber, setAttemptNumber] = useState(0);
-  const [lockedLevelIndex, setLockedLevelIndex] = useState<number | null>(null);
-  const [reaction, setReaction] = useState<"idle" | "wrong" | "solved">("idle");
-
-  const world = WORLDS[mode];
   const hubHref = isChallengeWorld(mode) ? "/play?dunia=tantangan" : "/play";
-  const completed = progress.progress.completed[mode];
-  const firstUnfinished = findNextLevelIndex(world.levels.map(({ id }) => id), completed, ageGroup, isPaidUnlocked);
-  const currentIndex = getPlayableLevelIndex(world.levels, firstUnfinished, chosenLevel, isPaidUnlocked);
-  const level = world.levels[currentIndex];
-  const winTitle = "cards" in level && level.mode === "fix-wrong" ? "Gudang Sudah Rapi!" : WIN_TITLE[mode] ?? "Tantangan Selesai!";
-  const nextIndex = currentIndex + 1 < world.levels.length
-    ? currentIndex + 1
-    : world.levels.findIndex((item, index) => index < currentIndex && !completed.includes(item.id));
-  const nextLevel = world.levels[nextIndex];
 
   function changeLevel(index: number) {
     audio.playTap();
     attempt.reset();
-    setChosenLevel(index);
+    scene.reset();
+    world.choose(index);
     setAttemptNumber((previous) => previous + 1);
-    setReaction("idle");
   }
 
-  const actions = {
+  const actions: SceneActions = {
     onMove() {
-      setChosenLevel(currentIndex);
-      setReaction("idle");
+      world.stay();
       audio.playTap();
     },
-    onMistake() {
-      setChosenLevel(currentIndex);
-      setReaction("wrong");
-      attempt.recordMistake();
+    onMistake(duration = 900, recover = () => {}) {
+      world.stay();
+      scene.fail(duration, recover);
     },
-    onSolve() {
-      setChosenLevel(currentIndex);
-      setReaction("solved");
-      attempt.finish(360, level.id);
+    onSolve(duration = 900) {
+      world.stay();
+      scene.win(duration, level.id, world.canMoveOn ? () => changeLevel(nextIndex) : undefined);
     },
   };
 
-  const mascotPose: KikoPose =
-    reaction === "solved" ? "merayakan" : reaction === "wrong" ? "kaget" : "berpikir";
-
-  const boardKey = `${level.id}-${attemptNumber}`;
-  const board = "kind" in level ? <ChallengeBoard key={boardKey} level={level} {...actions} />
-    : "rows" in level ? <MazeBoard key={boardKey} level={level} {...actions} />
-    : "cards" in level ? <SortingBoard key={boardKey} level={level} {...actions} />
-    : <StoryBoard key={boardKey} level={level} {...actions} />;
-
-  const hints = () => "kind" in level ? challengeHints(level)
-    : "rows" in level ? mazeHints(level)
-      : "cards" in level ? sortingHints(level) : storyHints(level);
-
   return (
     <div className="flex flex-1 flex-col px-3.5 pt-3.5 pb-5">
-      <main id="game-content" tabIndex={-1} className="flex w-full flex-col gap-2.5">
+      <main id="game-content" tabIndex={-1} className="flex w-full flex-1 flex-col gap-2.5 outline-none">
         <LevelStepper
           renderHud={(levelControl) => (
-            <GameHud backHref={hubHref} levelControl={levelControl} stars={progress.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
+            <GameHud backHref={hubHref} levelControl={levelControl} stars={tracking.totalStars} isMuted={audio.isMuted} onToggleMute={audio.toggleMute} />
           )}
           onOpenMap={audio.playTap}
-          levels={world.levels.map((item) => ({
-            levelNumber: item.id,
-            isFree: isFreeLevel(item),
-            isCompleted: completed.includes(item.id),
-            stars: progress.progress.starsByModule[mode][item.id],
-          }))}
+          levels={world.steps}
           currentLevel={level.id}
-          isPaidUnlocked={isPaidUnlocked}
+          isPaidUnlocked={access.isPaidUnlocked}
           onSelectLevel={(id, isLocked) => {
-            const index = world.levels.findIndex((item) => item.id === id);
+            const index = world.indexOf(id);
             if (index < 0) return;
             if (isLocked) {
               audio.playTap();
@@ -129,10 +99,18 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
           hint={level.hint}
           world={mode}
           levelId={level.id}
-          help={{ hints, mistakes: attempt.mistakes, attempt: attemptNumber }}
-          mascotPose={mascotPose}
+          age={age}
+          help={{ hints: () => definition.hints(level), mistakes: attempt.mistakes, attempt: attemptNumber }}
+          scene
         >
-          {board}
+          <Scene
+            key={`${level.id}-${attemptNumber}`}
+            level={level}
+            phase={scene.phase}
+            starsEarned={attempt.starsEarned}
+            onNext={scene.movesOn ? () => changeLevel(nextIndex) : undefined}
+            {...actions}
+          />
           {attempt.canReopenWin ? <WinResultButton onClick={attempt.openWin} /> : null}
         </GameStageCard>
       </main>
@@ -143,11 +121,11 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
         starsEarned={attempt.starsEarned}
         rewards={attempt.rewards}
         nextLevelLabel={nextLevel ? `Lanjut ke Level ${nextLevel.id}` : "Pilih Dunia Lain"}
-        title={nextLevel ? winTitle : "Semua Level Selesai!"}
+        title={nextLevel ? (typeof winTitle === "function" ? winTitle(level) : winTitle) : "Semua Level Selesai!"}
         message={`Level ${level.id} selesai. Kamu meraih ${attempt.starsEarned} bintang.`}
         onNextLevel={() => {
           if (nextLevel) {
-            if (!isFreeLevel(nextLevel) && !isPaidUnlocked) {
+            if (!world.canMoveOn) {
               attempt.closeWin();
               setLockedLevelIndex(nextIndex);
               return;
@@ -162,13 +140,13 @@ export function LogicGameRunner({ mode, worldTitle }: { mode: LogicWorldId | Cha
       />
 
       <PaidUnlockFlow
-        open={lockedLevelIndex !== null}
-        authenticated={authenticated}
-        accessUnavailable={isUnavailable}
-        levelLabel={lockedLevelIndex === null ? undefined : `Level ${world.levels[lockedLevelIndex].id}`}
-        onRefreshEntitlements={refresh}
+        open={world.lockedLevelIndex !== null}
+        authenticated={access.authenticated}
+        accessUnavailable={access.isUnavailable}
+        levelLabel={world.lockedLabel}
+        onRefreshEntitlements={access.refresh}
         onUnlocked={() => {
-          if (lockedLevelIndex !== null) changeLevel(lockedLevelIndex);
+          if (world.lockedLevelIndex !== null) changeLevel(world.lockedLevelIndex);
         }}
         onClose={() => setLockedLevelIndex(null)}
       />

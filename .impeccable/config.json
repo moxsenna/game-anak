@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-12-07T22:50:33.081Z",
         "reason": "Codex visual review: the ten vertices form a geometric five-point reward star in the teaser, matching the on-screen three-star game result."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/game/boards/shapes-scene/shapes-scene.module.css"
+        ],
+        "createdAt": "2026-12-24T14:52:47.202Z",
+        "reason": "Claude: false positive; .hole has a full 3px border, the inset top shadow draws a carved wooden hole, no side bar exists"
       }
     ]
   }

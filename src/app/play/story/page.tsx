@@ -1,4 +1,4 @@
-import { LogicGameRunner } from "@/components/game/runners/logic-game-runner";
+import { StoryWorld } from "@/components/game/worlds/story-world";
 import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
 export function generateMetadata() {
@@ -7,5 +7,5 @@ export function generateMetadata() {
 
 export default async function PlayStoryPage() {
   const game = await getPublishedGame("story");
-  return <LogicGameRunner mode="story" worldTitle={game.title} />;
+  return <StoryWorld worldTitle={game.title} />;
 }

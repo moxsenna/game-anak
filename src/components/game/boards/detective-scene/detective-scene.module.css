@@ -1,0 +1,104 @@
+.stage { justify-content: space-between; gap: 12px; padding: 6px 12px 8px; }
+
+.wall { width: 100%; max-width: 460px; margin-inline: auto; padding: 8px 9px 10px; border: 4px solid #7A4B22; border-radius: 16px; background: #C9925A; }
+.wall h2 { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 7px; color: #2B1206; font: 700 17px/1.2 var(--font-display); }
+.wall ul { display: grid; gap: 7px; }
+.wall ul[data-size="columns"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wall ul[data-size="icons"] { gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wall ul[data-size="icons"] .sentence { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.wall li { position: relative; display: flex; min-width: 0; align-items: center; justify-content: center; gap: 8px; padding: 4px 7px; border: 2px solid #D4A94E; border-radius: 9px; background: #FFFBE8; color: #2B1F16; font-size: 14px; font-weight: 700; line-height: 1.2; box-shadow: 0 3px 0 rgb(66 32 6 / 35%); }
+.wall ul[data-size] li { flex-direction: column; gap: 1px; padding: 4px; text-align: center; }
+.wall ul[data-size="icons"] li { padding: 3px 1px; }
+.wall ul[data-size="icons"] .clue { gap: 3px; font-size: 16px; }
+.wall ul[data-size="icons"] .clue { --clue: 27px; }
+.wall li[data-broken] { border-color: #9E2413; background: #FFD9D2; }
+
+.lie { padding: 3px 8px; border: 2px solid #9E2413; border-radius: 999px; background: #FFE1DA; color: #7F1D1D; font-size: 13px; line-height: 1; }
+
+/* --clue is the size of one picture on a note. */
+.clue { --clue: 32px; display: flex; align-items: center; gap: 5px; color: #12693B; font: 700 20px/1 var(--font-display); }
+.pic { flex: none; width: var(--clue); height: var(--clue); }
+.sign[data-not] { color: #B52B19; }
+.or { color: #6B3E12; }
+.stand { display: flex; align-items: flex-end; }
+.stand > * + * { flex: none; margin-left: -5px; }
+.big { width: calc(var(--clue) * .85); height: calc(var(--clue) * .85); }
+.little { width: calc(var(--clue) * .42); height: calc(var(--clue) * .42); }
+/* A piece of the street, read from left to right. */
+.road { display: flex; align-items: center; gap: 3px; padding: 1px 4px; border-bottom: 5px solid #A98B6D; border-radius: 4px; }
+.gap { color: #6B4A2B; font-size: .8em; }
+.ends { display: flex; gap: 2px; }
+.ends i { width: 9px; height: 15px; border: 2px solid #A98B6D; border-radius: 3px; }
+.ends i:first-child, .ends i:last-child { border-color: #12693B; background: #6EDC97; }
+
+.street { display: flex; width: 100%; max-width: 480px; align-items: flex-end; justify-content: center; margin-inline: auto; }
+.kiko { flex: none; width: 72px; height: 72px; margin-right: -4px; }
+.animals { display: flex; min-width: 0; flex: 1; justify-content: center; gap: 4px; }
+
+.animal { display: grid; min-width: 0; max-width: 92px; flex: 1; justify-items: center; align-content: end; padding: 4px 0 5px; border: 3px solid transparent; border-radius: 18px; color: #2B1F16; cursor: pointer; }
+.animal[aria-disabled="true"] { cursor: default; }
+.face { width: 64px; height: 64px; max-width: 100%; }
+.animals:has(> :nth-child(5)) .face { width: 54px; height: 54px; }
+.name { max-width: 100%; padding: 1px 5px; border-radius: 8px; background: #FFFDF5; font: 700 13px/1.25 var(--font-display); text-align: center; }
+.hands { display: grid; width: 48px; height: 44px; margin-top: 4px; place-items: center; border: 3px dashed #7A4B22; border-radius: 13px; background: rgb(255 253 245 / 75%); color: #7A4B22; font: 700 22px/1 var(--font-display); }
+.hands[data-filled] { border-style: solid; background: #FFF3B8; }
+.animal[data-waiting] .hands { border-color: #12693B; background: #D5FBDF; }
+.animal[aria-pressed="true"] { border-color: #8A4504; background: rgb(255 226 102 / 70%); }
+.animal[data-puzzle-over] { outline: none; border-color: #12693B; background: rgb(213 251 223 / 85%); }
+.animal:focus-visible { outline: 3px solid var(--ink-forest); outline-offset: 1px; }
+
+.held { width: 32px; height: 32px; }
+/* The hat hangs above the head, so the face stays visible. */
+.head { display: grid; width: 40px; height: 32px; margin-bottom: -7px; place-items: end center; border: 3px dashed rgb(122 75 34 / 55%); border-bottom: 0; border-radius: 12px 12px 0 0; }
+.head[data-filled] { border-color: transparent; }
+.hat { width: 38px; height: 38px; }
+.animal[data-hatted] .face { width: 50px; height: 50px; }
+.animal[data-hatted] .hands { height: 38px; margin-top: 2px; }
+.tileIcon { width: 36px; height: 36px; }
+.withHats { gap: 6px; }
+/* Two rows of things, so the word stands next to its picture. */
+.withHats .gift.gift { display: flex; min-height: 44px; align-items: center; justify-content: center; padding: 3px 4px; font-size: 12px; }
+.withHats .tileIcon { flex: none; width: 28px; height: 28px; }
+
+.gifts { width: 100%; max-width: 460px; flex-wrap: nowrap; gap: 7px; }
+.gift { flex: 1 1 0; min-width: 0; max-width: 92px; padding: 5px 2px; gap: 1px; font-size: 13px; line-height: 1.1; }
+.check { min-height: 52px; padding-inline: 26px; font-size: 18px; }
+.ghost.ghost { border: 0; background: none; box-shadow: none; }
+
+@media (max-height: 700px) {
+  .stage { gap: 6px; }
+  .wall { padding: 5px 7px 7px; }
+  .wall h2 { margin-bottom: 4px; font-size: 15px; }
+  .wall ul { gap: 5px; }
+  .wall li { padding-block: 2px; font-size: 13px; }
+  .clue { --clue: 25px; }
+  .wall ul[data-size="icons"] .clue { --clue: 23px; }
+  .wall ul[data-size="icons"] .clue { gap: 1px; }
+  .face { width: 46px; height: 46px; }
+  .hands { height: 38px; }
+  .kiko { width: 52px; height: 52px; }
+  .check { min-height: 46px; font-size: 16px; }
+  .wall ul[data-size] li { padding: 2px 1px; }
+  .wall ul[data-size] .sentence { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gift { min-height: 50px; padding-block: 3px; }
+  .gift .tileIcon { width: 28px; height: 28px; }
+  .animal[data-hatted] .face { width: 40px; height: 40px; }
+  .animal[data-hatted] .hands { height: 32px; }
+  .held { width: 26px; height: 26px; }
+  .head { width: 32px; height: 24px; }
+  .hat { width: 30px; height: 30px; }
+  .withHats .gift.gift { min-height: 44px; }
+  .withHats .tileIcon { width: 24px; height: 24px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hands[data-filled] > * { animation: get 260ms cubic-bezier(.34, 1.56, .64, 1); }
+  .animals[data-happy] .face { animation: hop 420ms ease-in-out 3; }
+  .animals[data-happy] .animal:nth-child(even) .face { animation-delay: 160ms; }
+  .wall li[data-broken] { animation: shake 360ms ease-in-out; }
+}
+
+@keyframes get { from { transform: translateY(20px) scale(.4); } }
+@keyframes hop { 45% { transform: translateY(-16px) rotate(5deg); } }
+@keyframes shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }

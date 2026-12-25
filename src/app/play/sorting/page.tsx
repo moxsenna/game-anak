@@ -1,4 +1,4 @@
-import { LogicGameRunner } from "@/components/game/runners/logic-game-runner";
+import { SortingWorld } from "@/components/game/worlds/sorting-world";
 import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
 export function generateMetadata() {
@@ -7,5 +7,5 @@ export function generateMetadata() {
 
 export default async function PlaySortingPage() {
   const game = await getPublishedGame("sorting");
-  return <LogicGameRunner mode="sorting" worldTitle={game.title} />;
+  return <SortingWorld worldTitle={game.title} />;
 }

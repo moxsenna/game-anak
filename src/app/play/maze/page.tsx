@@ -1,4 +1,4 @@
-import { LogicGameRunner } from "@/components/game/runners/logic-game-runner";
+import { MazeWorld } from "@/components/game/worlds/maze-world";
 import { getPublishedGame, getPublishedGameMetadata } from "@/lib/game-catalog";
 
 export function generateMetadata() {
@@ -7,5 +7,5 @@ export function generateMetadata() {
 
 export default async function PlayMazePage() {
   const game = await getPublishedGame("maze");
-  return <LogicGameRunner mode="maze" worldTitle={game.title} />;
+  return <MazeWorld worldTitle={game.title} />;
 }
